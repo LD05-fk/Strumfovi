@@ -20,8 +20,6 @@
 | UC-08 | Objaviti rezultate i dodati u kalendar | Organizator, umjetnik, Google Calendar |
 | UC-09 | Pregledati statistiku i izvještaje | Organizator, administrator, Planer |
 | UC-10 | Upravljati platformom | Administrator |
-| UC-11 | Pregledati obavijesti **(opcionalno)** | Prijavljeni korisnik |
-| UC-12 | Pregledati dnevnik administratorskih radnji **(opcionalno)** | Administrator |
 
 Veze obrazaca sa zahtjevima su u §3.3 i u [sljedivosti zahtjeva](2-Analiza-zahtjeva.md#26-sljedivost-zahtjeva).
 
@@ -274,10 +272,10 @@ Detalji ruta i odgovora bit će u API dokumentaciji prijava.
 | :--- | :--- |
 | **Primarni akter** | Umjetnik |
 | **Vanjski akter** | Google Calendar |
-| **Povezani zahtjevi** | FR-07; CAL-01, CAL-02 |
+| **Povezani zahtjevi** | FR-07; CAL-01 |
 | **Preduvjeti** | Umjetnikova prijava je prihvaćena, a prilika ima datum početka događanja. |
 | **Glavni uspješni tok** | 1. Umjetnik na prihvaćenoj prijavi odabire „Dodaj u Google kalendar”.<br>2. Sustav otvara Google kalendar s popunjenim naslovom, datumom i lokacijom.<br>3. Umjetnik sprema događaj u svoj kalendar. |
-| **Alternativni tokovi** | **1a. Prilika nema datum početka:** gumb se ne prikazuje.<br>**2a. Nema datuma završetka:** događaj traje jedan sat.<br>**2b. Izravno umetanje (opcionalno):** uz odobrenje korisnika sustav sam dodaje događaj putem Google Calendar API-ja. |
+| **Alternativni tokovi** | **1a. Prilika nema datum početka:** gumb se ne prikazuje.<br>**2a. Nema datuma završetka:** događaj traje jedan sat. |
 | **Rezultat** | Događanje je u umjetnikovu kalendaru. |
 
 ### UC-09 Pregledati statistiku i izvještaje
@@ -286,10 +284,10 @@ Detalji ruta i odgovora bit će u API dokumentaciji prijava.
 | :--- | :--- |
 | **Primarni akter** | Organizator (statistika), administrator (izvještaji) |
 | **Vanjski akter** | Planer (mjesečni izvještaj) |
-| **Povezani zahtjevi** | FR-08; STAT-01, REP-01, REP-02 |
+| **Povezani zahtjevi** | FR-08; STAT-01, REP-01 |
 | **Preduvjeti** | Korisnik je prijavljen s ulogom `ORGANIZER` ili `ADMIN`. |
 | **Glavni uspješni tok** | 1. Organizator otvara „Statistika” (`GET /api/v1/me/statistics`) i vidi broj prijava po prilici i po području umjetnosti te broj prihvaćenih umjetnika.<br>2. Planer jednom mjesečno izrađuje izvještaj o korištenju: umjetnici, objavljene prilike i predane prijave, za svaku brojku novi u mjesecu i ukupno.<br>3. Administrator pregledava izvještaje (`GET /api/v1/admin/reports`). |
-| **Alternativni tokovi** | **1a. Organizator nema prilika ni prijava:** prikazuju se nule.<br>**3a. Izvještaj još ne postoji:** prikazuje se prazno stanje.<br>**3b. Grafikoni, povijest i ručno generiranje izvještaja:** opcionalni. |
+| **Alternativni tokovi** | **1a. Organizator nema prilika ni prijava:** prikazuju se nule.<br>**3a. Izvještaj još ne postoji:** prikazuje se prazno stanje. |
 | **Rezultat** | Organizator vidi statistiku svojih prilika, a administrator mjesečne izvještaje. |
 
 ### UC-10 Upravljati platformom
@@ -299,22 +297,22 @@ Detalji ruta i odgovora bit će u API dokumentaciji prijava.
 | **Primarni akter** | Administrator |
 | **Povezani zahtjevi** | FR-09 |
 | **Preduvjeti** | Administrator je prijavljen s ulogom `ADMIN`. |
-| **Glavni uspješni tok** | 1. Administrator pregledava korisnike (`GET /api/v1/admin/users`) i filtrira ih po ulozi, statusu i odobrenju organizatora.<br>2. Odobrava organizatore i mijenja uloge.<br>3. Blokira i odblokira korisnike.<br>4. Sakriva i vraća neprimjeren sadržaj.<br>5. Uređuje šifrarnike i postavke. |
+| **Glavni uspješni tok** | 1. Administrator pregledava korisnike (`GET /api/v1/admin/users`) i filtrira ih po ulozi i statusu.<br>2. Mijenja uloge.<br>3. Blokira i odblokira korisnike.<br>4. Sakriva i vraća neprimjeren sadržaj.<br>5. Uređuje šifrarnike i postavke. |
 | **Alternativni tokovi** | **1a. Neispravni parametri filtra:** `400 VALIDATION_ERROR`. |
 | **Rezultat** | Korisnici, sadržaj, šifrarnici i postavke su ažurirani. |
 
 Detalji su u [API dokumentaciji administracije](api/admin.md).
 
-#### Odobravanje organizatora i promjena uloge
+#### Promjena uloge
 
 | Element specifikacije | Opis |
 | :--- | :--- |
 | **Primarni akter** | Administrator |
-| **Povezani zahtjevi** | FR-09; ADM-01, ADM-02 |
+| **Povezani zahtjevi** | FR-09; ADM-01 |
 | **Preduvjeti** | Administrator je prijavljen; korisnik postoji. |
-| **Glavni uspješni tok** | 1. Administrator filtrira organizatore koji čekaju odobrenje.<br>2. Odobrava organizatora (`POST /api/v1/admin/users/{id}/approve-organizer`); organizator od tada smije objavljivati prilike.<br>3. Po potrebi mijenja ulogu korisnika (`POST /api/v1/admin/users/{id}/role`). |
-| **Alternativni tokovi** | **2a. Korisnik ne čeka odobrenje:** `409 NOT_PENDING_ORGANIZER`.<br>**3a. Korisnik već ima tu ulogu:** `409 SAME_ROLE`.<br>**3b. Umjetnik postaje organizator:** njegove neodlučene prijave automatski se povlače; prihvaćene i odbijene ostaju. |
-| **Rezultat** | Organizator je odobren ili korisnik ima novu ulogu. |
+| **Glavni uspješni tok** | 1. Administrator na popisu korisnika odabire korisnika.<br>2. Mijenja mu ulogu (`POST /api/v1/admin/users/{id}/role`).<br>3. Korisnik pri sljedećem zahtjevu mora se ponovno prijaviti i nakon toga radi s novom ulogom. |
+| **Alternativni tokovi** | **2a. Korisnik već ima tu ulogu:** `409 SAME_ROLE`.<br>**2b. Uklanjanje uloge jedinom administratoru:** `409 LAST_ADMIN`.<br>**2c. Umjetnik postaje organizator:** njegove neodlučene prijave automatski se povlače; prihvaćene i odbijene ostaju. |
+| **Rezultat** | Korisnik ima novu ulogu. |
 
 #### Blokiranje korisnika
 
@@ -323,7 +321,7 @@ Detalji su u [API dokumentaciji administracije](api/admin.md).
 | **Primarni akter** | Administrator |
 | **Povezani zahtjevi** | FR-09; ADM-01 |
 | **Preduvjeti** | Administrator je prijavljen; korisnik je aktivan. |
-| **Glavni uspješni tok** | 1. Administrator odabire „Blokiraj” uz potvrdu (`POST /api/v1/admin/users/{id}/block`).<br>2. Sustav prekida sesije korisnika i odbija njegovu prijavu, skriva njegov portfolio i prilike iz javnih prikaza, a otvorene prilike zatvara.<br>3. „Odblokiraj” (`POST /api/v1/admin/users/{id}/unblock`) vraća vidljivost; zatvorene prilike ostaju zatvorene. |
+| **Glavni uspješni tok** | 1. Administrator odabire „Blokiraj” uz potvrdu (`POST /api/v1/admin/users/{id}/block`).<br>2. Sustav odbija svaki sljedeći zahtjev korisnika porukom „Vaš račun je blokiran.” i odjavljuje ga, ne dopušta ponovnu prijavu, skriva njegov portfolio i prilike iz javnih prikaza, a otvorene prilike zatvara.<br>3. „Odblokiraj” (`POST /api/v1/admin/users/{id}/unblock`) vraća vidljivost; zatvorene prilike ostaju zatvorene. |
 | **Alternativni tokovi** | **1a. Administrator pokuša blokirati sebe:** `409 CANNOT_BLOCK_SELF`.<br>**1b. Korisnik je već blokiran ili obrisan:** `409 INVALID_STATUS_TRANSITION`. |
 | **Rezultat** | Korisnik je blokiran ili ponovno aktivan. |
 
@@ -349,29 +347,6 @@ Detalji su u [API dokumentaciji administracije](api/admin.md).
 | **Alternativni tokovi** | **2a. Stavka se koristi:** brisanje vraća `409 IN_USE`; stavku je moguće deaktivirati.<br>**2b. Šifra ili naziv već postoji:** `409 DUPLICATE_CODE`.<br>**3a. Nevaljana vrijednost postavke:** `400 VALIDATION_ERROR`. |
 | **Rezultat** | Šifrarnici i postavke su ažurirani; deaktivirane stavke više se ne nude u obrascima. |
 
-### UC-11 Pregledati obavijesti (opcionalno)
-
-| Element specifikacije | Opis |
-| :--- | :--- |
-| **Primarni akter** | Prijavljeni korisnik |
-| **Povezani zahtjevi** | FR-10 |
-| **Preduvjeti** | Korisnik je prijavljen. |
-| **Glavni uspješni tok** | 1. Korisnik otvara popis obavijesti.<br>2. Sustav prikazuje obavijesti vezane uz njegov račun i aktivnosti.<br>3. Korisnik označava obavijest pročitanom (NOTIF-01, NOTIF-02). |
-| **Alternativni tokovi** | **2a. Tuđe obavijesti:** nisu vidljive. |
-| **Rezultat** | Korisnik vidi svoje obavijesti. |
-
-### UC-12 Pregledati dnevnik administratorskih radnji (opcionalno)
-
-| Element specifikacije | Opis |
-| :--- | :--- |
-| **Primarni akter** | Administrator |
-| **Povezani zahtjevi** | FR-09 (dodatna mogućnost niskog prioriteta) |
-| **Proširuje** | UC-10 Upravljati platformom |
-| **Preduvjeti** | Administrator je prijavljen s ulogom `ADMIN`. |
-| **Glavni uspješni tok** | 1. Administrator otvara zapisnik administratorskih radnji (ADM-05).<br>2. Sustav prikazuje zapise radnji. |
-| **Alternativni tokovi** | **2a. Ostali korisnici:** ne mogu pregledavati zapisnik. |
-| **Rezultat** | Administrator vidi zapisnik radnji. |
-
 ## 3.3 Provjera dosljednosti obrazaca uporabe
 
 **Obrasci i zahtjevi.** Svaki obrazac povezan je s barem jednim zahtjevom, a svaki zahtjev visokog prioriteta (FR-01–FR-06, FR-09) ima obrazac.
@@ -388,8 +363,6 @@ Detalji su u [API dokumentaciji administracije](api/admin.md).
 | UC-08 Objaviti rezultate i dodati u kalendar | FR-07 | 2. |
 | UC-09 Pregledati statistiku i izvještaje | FR-08 | 2. |
 | UC-10 Upravljati platformom | FR-09 | 2. |
-| UC-11 Pregledati obavijesti (opcionalno) | FR-10 | 2. |
-| UC-12 Pregledati dnevnik administratorskih radnji (opcionalno) | FR-09 | 2. |
 
 **Akteri i nazivi.** Akteri i nazivi obrazaca u tablici §3.1, na dijagramima i u specifikacijama su isti, a odgovaraju akterima iz [§2.3](2-Analiza-zahtjeva.md#23-dionici-i-akteri).
 
@@ -402,3 +375,4 @@ Detalji su u [API dokumentaciji administracije](api/admin.md).
 | UC-08 je kao preduvjet imao samo prihvaćene prijave, a rezultati se objavljuju tek u statusu prilike `SELECTION`. | Preduvjet uključuje status `SELECTION`. |
 | UC-07 nije spominjao „Potrebna dopuna” ni obaveznu poruku ili razlog. | Dodani su svi statusi i pravilo o poruci. |
 | Brisanje računa (FR-01) nije imalo opis toka. | Dodan je podobrazac „Brisanje vlastitog računa”. |
+| Obrasci UC-11 (obavijesti) i UC-12 (dnevnik administratorskih radnji) opisivali su mogućnosti koje su 6. 12. 2026. stavljene izvan opsega. | Obrasci su uklonjeni iz tablice, specifikacija i dijagrama §3.1; odluka je zapisana u [§2.5](2-Analiza-zahtjeva.md). |

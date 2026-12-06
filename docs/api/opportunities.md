@@ -403,11 +403,11 @@ transakciji i odbijeni zahtjev ne mijenja podatke.
 | 409 | `INVALID_STATUS_TRANSITION` | nedopušten prijelaz ili arhivirana prilika |
 | 409 | `DEADLINE_PASSED` | pokušaj prvog ili ponovnog otvaranja na isteku roka ili nakon njega |
 
-Prema dogovoru u [issueu #131](https://github.com/LD05-fk/Strumfovi/issues/131),
-do implementacije ADM-02-BE svi organizatori smatraju se odobrenima za objavu,
-uključujući postojeći `PENDING` račun. `OpportunityStatusMachine` već prima
-`organizerApproved`; ADM-02-BE treba proslijediti stvarno odobrenje. Tada prva
-objava bez odobrenja vraća `403 ORGANIZER_NOT_APPROVED`.
+Prema dogovoru u [issueu #131](https://github.com/LD05-fk/Strumfovi/issues/131)
+i odluci tima od 6. 12. 2026. (odobravanje organizatora je izvan opsega), svi
+organizatori smatraju se odobrenima za objavu, uključujući postojeći `PENDING`
+račun. `OpportunityStatusMachine` prima `organizerApproved`, ali mu se uvijek
+prosljeđuje `true`, pa se `403 ORGANIZER_NOT_APPROVED` u praksi ne vraća.
 
 `OpportunityStatusMachine` sadrži pravila bez Springa i pristupa bazi. Posao
 automatskog zatvaranja (OPP-04-BE1) može koristiti istu provjeru za `OPEN → CLOSED`;

@@ -66,10 +66,9 @@ Kod je organiziran **paket po modulu** (`hr.fer.artconnect.<modul>`). Moduli zas
 | `file` | Pohrana datoteka na volumenu `/data/uploads` i provjera vrste |
 | `catalog` | Šifrarnici (područja umjetnosti, vrste prilika) |
 | `admin` | Administracija korisnika, uloga, blokiranja i skrivanja sadržaja |
-| `calendar` | Poveznica i događaj u Google kalendaru |
+| `calendar` | Poveznica „Dodaj u Google kalendar” |
 | `statistics` | Statistika organizatora |
 | `report` | Automatski mjesečni izvještaj |
-| `notification` | Obavijesti u aplikaciji (opcionalno) |
 | `common` | Zajednički dijelovi: omotnica grešaka, straničenje, sigurnosna konfiguracija |
 
 Unutar svakog modula kod je podijeljen u tri sloja:
@@ -248,8 +247,8 @@ Ručne prijelaze provjerava čista Java klasa `OpportunityStatusMachine`.
 jednoj transakciji sprema status i `updatedAt`. Prvo otvaranje postavlja
 `publishedAt`; ponovno otvaranje čuva taj datum. Arhivirana prilika, isti status
 i nedopušten par daju `INVALID_STATUS_TRANSITION`; otvaranje na isteku roka ili
-nakon njega daje `DEADLINE_PASSED`. Do ADM-02-BE svi organizatori smatraju se
-odobrenima; klasa već ima ulaz za buduću provjeru odobrenja pri prvoj objavi.
+nakon njega daje `DEADLINE_PASSED`. Svi organizatori smatraju se
+odobrenima (odobravanje organizatora je izvan opsega); klasa ima ulaz za provjeru odobrenja pri prvoj objavi koji se ne koristi.
 `FINISHED` i automatsko zatvaranje prikazuju zasebne zadatke RES-01-BE1 i OPP-04-BE1.
 Ugovor rute opisan je u [API dokumentaciji prilika](api/opportunities.md#post-opportunitiesopportunityidstatus).
 Pravila pokriva [jedinični test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityStatusMachineTest.java),
