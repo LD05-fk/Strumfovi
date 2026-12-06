@@ -113,6 +113,19 @@ textarea.in{min-height:96px}
   .menu{right:8px;width:calc(100% - 16px)}
 }
 .split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* ---- APP-01: graditelj zahtjeva ---- */
+.rq{display:grid;grid-template-columns:2fr 1.6fr auto;gap:12px;align-items:end;padding:12px 0;border-top:1px solid var(--divider)}
+.rq .fld{margin:0}.rq .ctl{display:flex;gap:12px;align-items:center;flex-wrap:nowrap}
+.stp{display:inline-flex;align-items:center;border:1px solid #78716C;border-radius:8px;height:44px;background:#fff}.stp button{width:44px;height:42px;border:0;background:none;font:600 20px Inter,sans-serif;color:var(--primary);cursor:pointer}.stp button:disabled{color:#A8A29E;cursor:not-allowed}.stp b{min-width:28px;text-align:center}
+.stl{font-size:12px;font-weight:600;display:block;margin-bottom:2px}
+.sw{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:600;min-height:44px}.sw i{width:40px;height:24px;border-radius:12px;background:#78716C;position:relative;flex:none}.sw i:after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px}.sw.on i{background:var(--primary)}.sw.on i:after{left:19px}
+.rq .acts{display:flex;gap:0}.rq .acts .btn{min-width:44px;padding:0 8px}.rq .kb{display:none}
+.fcnt{display:inline-flex;gap:8px;align-items:center;font-weight:600;font-size:14px}.fcnt.er{color:var(--error)}
+.req li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--divider);flex-wrap:wrap}
+.npop{width:360px;max-height:480px;padding:0;overflow:hidden;right:72px}.xs-only{display:none!important}
+@container f (max-width:599px){.npop{right:8px;width:calc(100% - 16px);max-height:80%}.xs-only{display:inline-flex!important}}
+@container f (max-width:899px){.rq{grid-template-columns:1fr 1fr}.rq .ctl{grid-column:1/-1}}
+@container f (max-width:599px){.rq{grid-template-columns:1fr}.rq .ctl{flex-wrap:wrap}.rq .acts{display:none}.rq .kb{display:inline-flex;margin-left:auto}}
 </style>
 </head>
 <body>
@@ -306,6 +319,455 @@ else if(m==='empty')b=`<div class="empty"><div class="ic">📊</div><b>Još nema
 else if(m==='err')b=`${err('Statistika se nije mogla učitati.')}<button class="btn s">Pokušaj ponovno</button>`;
 else b=`<div class="card" style="max-width:360px"><p style="margin:0;font-weight:600;color:var(--text)">Prihvaćeni umjetnici</p><div class="kpi">18</div><p>Različiti umjetnici s barem jednom prihvaćenom prijavom.</p></div><div class="split mt" style="align-items:start"><table class="tb"><caption>Prijave po području umjetnosti</caption><thead><tr><th scope="col">Područje</th><th scope="col">Prijave</th></tr></thead><tbody><tr><td>Slikarstvo</td><td>42</td></tr><tr><td>Grafika</td><td>25</td></tr><tr><td>Ilustracija</td><td>19</td></tr><tr><td>Street art</td><td>11</td></tr></tbody></table><table class="tb"><caption>Prijave po prilici</caption><thead><tr><th scope="col">Prilika</th><th scope="col">Prijave</th></tr></thead><tbody><tr><td><a href="#" style="color:var(--primary);font-weight:600">Natječaj za mural „Grad”</a></td><td>41</td></tr><tr><td><a href="#" style="color:var(--primary);font-weight:600">Izložba „Svjetlo”</a></td><td>23</td></tr><tr><td><a href="#" style="color:var(--primary);font-weight:600">Pop-up izložba</a></td><td>0</td></tr></tbody></table></div><p class="note mt">Povučene prijave nisu uključene.</p>`;
 return `<h2 class="mb">Statistika</h2>${b}`}
+
+/* ---------- APP-01: zahtjevi prijave ---------- */
+const RT={IMAGES:['🖼','Slike (JPG/PNG)','Slike'],PDF:['📄','PDF dokument','PDF'],TEXT:['📝','Tekst','Tekst'],LINK:['🔗','Poveznica (npr. YouTube, Vimeo)','Poveznica'],PORTFOLIO_WORKS:['🎨','Djela iz portfolija','Djela iz portfolija']};
+const typeIcon=t=>`<span role="img" aria-label="${RT[t][2]}" style="font-size:20px;width:28px;text-align:center;flex:none">${RT[t][0]}</span>`; /* RequirementTypeIcon */
+const stepper=(n,lbl,minOff,maxOff)=>`<div><span class="stl" id="st-${lbl}">Najviše</span><div class="stp" role="group" aria-labelledby="st-${lbl}"><button aria-label="Smanji" ${minOff?'disabled':''}>−</button><b aria-live="polite">${n}</b><button aria-label="Povećaj" ${maxOff?'disabled':''}>+</button></div></div>`; /* CountStepper */
+const isFile=t=>t==='IMAGES'||t==='PDF';
+function reqRow(r,i,len,o={}){const [label,type,max,req]=r;const id='r'+i;const plusOff=max>=10||(isFile(type)&&o.full);  /* RequirementRow */
+ return `<div class="rq">${fld('Naziv stavke',label,{er:o.er&&!label,ph:'Npr. Portfolio u PDF-u',hint:o.er&&!label?'Naziv stavke je obavezan.':''})}<div class="fld"><label>Vrsta</label><div class="in">${typeIcon(type)} ${RT[type][1]} ▾</div></div><div class="ctl">${stepper(max,id,max<=1,plusOff)}<span class="sw ${req?'on':''}" role="switch" aria-checked="${req}" tabindex="0"><i></i>Obavezno</span><span class="acts"><button class="btn t sm" aria-label="Pomakni gore" ${i===0?'disabled':''}>↑</button><button class="btn t sm" aria-label="Pomakni dolje" ${i===len-1?'disabled':''}>↓</button><button class="btn t sm" aria-label="Ukloni" style="color:var(--error)">✕</button></span><button class="btn t sm kb" aria-label="Radnje stavke">⋮</button></div></div>`}
+const RQ=[['Portfolio u PDF-u','PDF',1,true],['Fotografije radova','IMAGES',5,true],['Motivacijsko pismo','TEXT',1,true],['Video rada','LINK',2,false]];
+function reqBuilder(m){const LIM=10;
+ let rows=m==='full'?[['Portfolio u PDF-u','PDF',1,true],['Fotografije radova','IMAGES',9,true],['Motivacijsko pismo','TEXT',1,true],['Video rada','LINK',2,false]]:m==='err'?[['','PDF',2,true],['Fotografije radova','IMAGES',10,true],['Motivacijsko pismo','TEXT',1,true]]:RQ;
+ const files=rows.filter(r=>isFile(r[1])).reduce((a,r)=>a+r[2],0);const over=files>LIM,full=files>=LIM;
+ const help=`<div class="hint" style="font-size:14px;line-height:20px;margin:4px 0 12px">„Najviše” je broj priloga po stavci (1–10). Slike i PDF-ovi zajedno smiju imati najviše ${LIM} datoteka po prijavi; slika do 5 MB, PDF do 10 MB. Video se prilaže kao poveznica (YouTube, Vimeo), ne kao datoteka.</div>`;
+ const head=`<div class="row"><h4>Zahtjevi prijave</h4><span class="sp"></span>${m==='empty'?'':`<span class="fcnt ${over?'er':''}" ${over?'role="alert"':''}>${over?'⚠ ':''}Datoteke: ${files} / ${LIM}</span>`}</div>`;
+ const pub=m==='pub'?`<div class="al in2" style="margin-top:12px"><span>ⓘ</span><span>Zahtjeve možete mijenjati i nakon objave.</span></div>`:'';
+ const saveErr=m==='saveErr'?err('Zahtjevi nisu spremljeni. Pokušajte ponovno.'):'';
+ if(m==='empty')return `${saveErr}<div class="card mt">${head}${help}<div class="empty" style="padding:24px"><div class="ic">📎</div>Prilika nema zahtjeva – umjetnici predaju prijavu bez priloga.<div style="margin-top:16px"><button class="btn s">+ Dodaj stavku</button></div></div></div>`;
+ const overMsg=over?`<div class="hint er" style="font-size:14px;margin-top:8px">⚠ Slike i PDF-ovi zajedno imaju ${files} datoteka, a dopušteno je najviše ${LIM}. Smanjite „Najviše” na nekoj stavci.</div>`:full?`<div class="hint" style="font-size:14px;margin-top:8px">ⓘ Dosegnuta je granica od ${LIM} datoteka, pa se slike i PDF-ovi ne mogu povećati.</div>`:'';
+ const add=m==='full'?`<button class="btn s" disabled aria-describedby="max20">+ Dodaj stavku</button><span class="note" id="max20">Najviše 20 stavki (20 / 20).</span>`:`<button class="btn s">+ Dodaj stavku</button>`;
+ return `<div class="mt">${saveErr}</div><div class="card">${head}${pub}${help}${overMsg}${rows.map((r,i)=>reqRow(r,i,rows.length,{er:m==='err',full})).join('')}<div class="row" style="margin-top:12px">${add}</div></div>`}
+function reqEditPage(m){return `<div style="max-width:800px"><h2>${m==='pub'?'Uredi priliku':'Nova prilika'}</h2><p class="sub">Osnovni podaci, lokacija i datumi su iznad (OPP-01); ovdje je prikazan samo odjeljak „Zahtjevi prijave”.</p>${reqBuilder(m)}<div class="row mt"><button class="btn p full-xs" ${m==='saving'?'disabled':''}>${m==='saving'?'Spremanje…':'Spremi'}</button><button class="btn s">Odustani</button></div></div>`}
+function reqDetail(m){return `<div style="max-width:800px"><div class="card" style="padding:24px"><div class="row">${chip('OPEN')}<span class="note">Natječaj</span></div><h2 style="margin-top:8px">Natječaj za mural „Grad”</h2><p class="sub">Gradska galerija Zagreb</p><p class="note" style="margin-top:8px">… opis, kriteriji i lokacija kao u OPP-02 …</p>${reqCard(m)}</div></div>`}
+function reqCard(m){if(!m)return '';let b;
+ if(m==='load')b=skel(3);else if(m==='empty')b='<p style="font-size:16px">Prijava ne zahtijeva priloge.</p>';
+ else if(m==='err')b=`<p style="font-size:16px;color:var(--error)">⚠ Zahtjevi se nisu mogli učitati.</p><button class="btn s sm" style="margin-top:8px">Pokušaj ponovno</button>`;
+ else b=`<ul class="req" style="list-style:none;margin:8px 0 0;padding:0">${RQ.map(r=>`<li>${typeIcon(r[1])}<div style="flex:1;min-width:140px"><b>${r[0]}</b><div class="note">${RT[r[1]][2]} · najviše ${r[2]}</div></div><span class="chip" style="background:${r[3]?'#EEF2FF':'#E7E5E4'};color:${r[3]?'#312E81':'#44403C'}">${r[3]?'Obavezno':'Neobavezno'}</span></li>`).join('')}</ul>`;
+ return `<h4 class="mt">Što treba priložiti</h4>${b}`}
+
+S.push({id:'app1',title:'APP-01 · Zahtjevi prijave: graditelj i „Što treba priložiti” (#165)',info:'Odjeljak obrasca prilike (ispod lokacije i datuma): redak = naziv, vrsta, „Najviše” (CountStepper 1–10), „Obavezno”, pomicanje i uklanjanje. Slike i PDF-ovi zajedno ≤ applicationMaxFiles (GET /settings/public). Tablet: dva retka po stavci; mobitel: polja jedno ispod drugog, radnje u izborniku „⋮”. Tab redoslijed: naziv → vrsta → − → + → Obavezno → ↑ → ↓ → ✕.',states:{
+'Zadano':()=>page('organizer','Moje prilike',reqEditPage('def')),
+'Prazno':()=>page('organizer','Moje prilike',reqEditPage('empty')),
+'Granice (10 datoteka, 20 stavki)':()=>page('organizer','Moje prilike',reqEditPage('full')),
+'Greška validacije':()=>page('organizer','Moje prilike',reqEditPage('err')),
+'Spremanje':()=>page('organizer','Moje prilike',reqEditPage('saving')),
+'Greška spremanja':()=>page('organizer','Moje prilike',reqEditPage('saveErr')),
+'Uspjeh':()=>page('organizer','Moje prilike',reqEditPage('def'),`<div style="position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:20"><div class="al ok" role="status" style="box-shadow:0 4px 12px rgba(0,0,0,.2);margin:0"><span>✓</span><span>Zahtjevi su spremljeni.</span></div></div>`),
+'Uređivanje objavljene':()=>page('organizer','Moje prilike',reqEditPage('pub')),
+'Izbornik ⋮ (mobitel)':()=>page('organizer','Moje prilike',reqEditPage('def'),`<div class="menu" style="top:auto;bottom:120px"><a href="#">↑ Pomakni gore</a><a href="#">↓ Pomakni dolje</a><a href="#" style="color:var(--error)">✕ Ukloni</a></div>`),
+'Detalj: popis':()=>page('artist','Prilike',reqDetail('list')),
+'Detalj: učitavanje':()=>page('artist','Prilike',reqDetail('load')),
+'Detalj: prazno':()=>page('artist','Prilike',reqDetail('empty')),
+'Detalj: greška':()=>page('artist','Prilike',reqDetail('err'))
+}});
+
+/* ---------- zajednički dodaci (APP, ADM, RES, CAL, STAT, REP, NOTIF) ---------- */
+Object.assign(CH,{SUBMITTED:['Predana','#DBEAFE','#1E40AF'],UNDER_REVIEW:['U pregledu','#FEF3C7','#92400E'],NEEDS_INFO:['Potrebna dopuna','#FEF3C7','#92400E'],ACCEPTED:['Prihvaćena','#DCFCE7','#166534'],REJECTED:['Odbijena','#FEE2E2','#991B1B'],WITHDRAWN:['Povučena','#E7E5E4','#44403C'],AUTO:['Automatski','#EEF2FF','#312E81'],MAN:['Ručno','#E7E5E4','#44403C'],INACT:['Neaktivno','#E7E5E4','#44403C'],REQ:['Obavezno','#EEF2FF','#312E81'],OPT:['Neobavezno','#E7E5E4','#44403C']});
+const toast=(m,k='ok')=>`<div style="position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;width:max-content;max-width:90%"><div class="al ${k}" role="status" style="box-shadow:0 4px 12px rgba(0,0,0,.2);margin:0"><span>${k==='er'?'⚠':'✓'}</span><span>${m}</span></div></div>`;
+const inf=m=>`<div class="al in2"><span>ⓘ</span><span>${m}</span></div>`;
+const wrn=m=>`<div class="al wa"><span>⚠</span><span>${m}</span></div>`;
+const emp=(ic,t,txt='',act='')=>`<div class="empty"><div class="ic">${ic}</div><b>${t}</b>${txt}${act?`<div style="margin-top:16px">${act}</div>`:''}</div>`;
+const forb=(role='artist')=>page(role,'',`<div style="margin-top:32px">${emp('⛔','Pristup zabranjen','Nemate ovlasti za ovu stranicu.','<a class="btn p" href="#">Na početnu</a>')}</div>`);
+const retry=m=>`${err(m)}<button class="btn s">Pokušaj ponovno</button>`;
+const dlg=(t,body,acts,w)=>`<div class="ov fs"><div class="dlg" role="dialog" aria-label="${t}" ${w?`style="width:${w}px"`:''}><h4>${t}</h4>${body}<div class="act">${acts}</div></div></div>`;
+const spin='<span aria-hidden="true" style="width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block"></span>';
+const srOnly=t=>`<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${t}</span>`;
+const lnk=(t,c='var(--primary)')=>`<a href="#" style="color:${c};font-weight:600">${t}</a>`;
+const ADMNAV=['Korisnici','Organizatori','Sakriveno','Šifrarnici','Postavke','Izvještaji','Dnevnik'];
+const admin=(act,body)=>`<div class="side"><nav aria-label="Administracija">${ADMNAV.map(n=>`<a class="${n===act?'on':''}" href="#">${n}</a>`).join('')}</nav><div style="min-width:0">${body}</div></div>`;
+const oppHead=(st='OPEN')=>`<div class="row">${chip(st)}<span class="note">Natječaj · Gradska galerija Zagreb</span></div><h2 style="margin-top:8px">Natječaj za mural „Grad”</h2>`;
+const tbl=(heads,rows)=>`<table class="tb resp"><thead><tr>${heads.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+
+/* ---------- APP-02: gumb za prijavu i obrazac prijave ---------- */
+function applySide(m){let b;
+ if(m==='mine')b='<a class="btn s" style="width:100%" href="#">Pogledaj moju prijavu</a>';
+ else if(m==='closed')b='<button class="btn p" style="width:100%" disabled>Prijave su zatvorene</button><div class="hint">Rok za prijavu je istekao.</div>';
+ else if(m==='guest')b='<a class="btn gbtn" style="width:100%" href="#"><b>G</b> Prijavi se Googleom za prijavu</a>';
+ else if(m==='org')b='<p class="note">Organizator i administrator ne vide gumb za prijavu.</p>';
+ else b='<a class="btn p" style="width:100%" href="#">Prijavi se</a>';
+ return `<div class="split" style="grid-template-columns:2fr 1fr;align-items:start"><div class="card" style="padding:24px">${oppHead(m==='closed'?'CLOSED':'OPEN')}<p class="note" style="margin-top:8px">… opis, kriteriji i „Što treba priložiti” (APP-01) …</p></div><div class="card"><p style="margin:0">Rok prijave</p><b style="font-size:20px">30.11.2026. 23:59</b><div style="margin-top:16px">${b}</div></div></div>`}
+const itemCard=(label,req,cnt,max,body,er='')=>`<div class="card" style="${er?'border:2px solid var(--error)':''}"><div class="row"><h4 style="font-size:16px">${label}</h4>${chip(req?'REQ':'OPT')}<span class="sp"></span><span class="note" style="font-weight:600">${cnt} / ${max}</span></div>${er?`<div class="hint er" style="font-size:14px">⚠ ${er}</div>`:''}<div style="margin-top:12px">${body}</div></div>`;
+const dropzone=t=>`<div class="empty" style="padding:20px"><div class="ic">⬆</div>Povucite datoteke ovdje ili <button class="btn s sm">Odaberi datoteke</button><div class="note" style="margin-top:8px">${t}</div></div>`; /* FileDropzone */
+function applyForm(m){
+ if(m==='load')return `<div style="max-width:1100px"><h2>Prijava</h2><div class="split mt" style="grid-template-columns:2fr 1fr;align-items:start"><div class="stack">${[1,2,3].map(()=>`<div class="card">${skel(3)}</div>`).join('')}</div><div class="card">${skel(3)}</div></div></div>`;
+ if(m==='loadErr')return `<div style="max-width:800px"><h2>Prijava</h2><div class="mt">${retry('Obrazac prijave se nije mogao učitati.')}</div></div>`;
+ if(m==='notOpen')return `<div style="max-width:800px"><h2>Prijava: Natječaj za mural „Grad”</h2><div class="mt">${emp('🔒','Prijave na ovu priliku nisu otvorene','Rok je istekao ili organizator još nije otvorio prijave.','<a class="btn s" href="#">Natrag na priliku</a>')}</div></div>`;
+ const miss=m==='missing';
+ const thumbs=`<div class="row" style="margin-top:12px;align-items:flex-start">${[1,2].map(i=>`<div style="width:112px"><div class="img v${i}" role="img" aria-label="skica-${i}.jpg"></div><div class="note" style="margin-top:4px">skica-${i}.jpg</div><button class="btn t sm" style="color:var(--error);padding:0">Ukloni</button></div>`).join('')}<div style="width:112px"><div class="img v3" style="opacity:.5" role="img" aria-label="zid.png, učitavanje"></div><div class="note" style="margin-top:4px">zid.png · 64%</div><div role="progressbar" aria-valuenow="64" aria-valuemin="0" aria-valuemax="100" aria-label="Učitavanje zid.png" style="height:6px;border-radius:3px;background:#E7E5E4;margin-top:4px"><div style="width:64%;height:100%;background:var(--primary);border-radius:3px"></div></div></div></div>`;
+ const items=[
+  itemCard('Portfolio u PDF-u',true,miss?0:1,1,miss?dropzone('PDF do 10 MB'):`<div class="row" style="flex-wrap:nowrap"><span aria-hidden="true">📄</span><div style="flex:1;min-width:0"><b>portfolio-horvat.pdf</b><div class="note">2,4 MB</div></div><button class="btn t sm" style="color:var(--error)">Ukloni</button></div>`,miss?'Ova stavka je obavezna.':''),
+  itemCard('Fotografije radova',true,3,5,dropzone('JPG ili PNG, do 5 MB po slici')+thumbs,m==='fileErr'?'„mural.gif” nije dodana: dopuštene su samo JPG i PNG slike do 5 MB.':''),
+  itemCard('Motivacijsko pismo',true,1,1,`<textarea class="in" rows="4" aria-label="Motivacijsko pismo">Mural vidim kao razgovor grada sa svjetlom…</textarea><div class="hint">46 / 5000</div>`),
+  itemCard('Video rada',false,1,2,`<div class="fld" style="margin-bottom:8px"><label>Poveznica 1</label><div class="in">https://vimeo.com/123456</div><div class="hint">npr. YouTube ili Vimeo</div></div><button class="btn s sm">+ Dodaj poveznicu</button>`),
+  itemCard('Odabrana djela',false,2,3,`<div class="row"><span class="chip" style="background:var(--primary-light);color:#312E81">Plavi horizont ✕</span><span class="chip" style="background:#E7E5E4;color:#44403C">Grad u magli · Privatno ✕</span><button class="btn s sm">Odaberi djela</button></div>`)
+ ].join('');
+ const top=m==='sendErr'?err('Prijava nije poslana. Pokušajte ponovno; uneseni podaci su sačuvani.'):miss?err('Nedostaje obavezna stavka: Portfolio u PDF-u.'):'';
+ return `<div style="max-width:1100px"><a href="#" class="note">← Natrag na priliku</a><h2 style="margin-top:8px">Prijava: Natječaj za mural „Grad”</h2><p class="sub">Rok prijave: 30.11.2026. 23:59 (po zagrebačkom vremenu)</p><div class="split mt" style="grid-template-columns:2fr 1fr;align-items:start"><div class="stack">${top}${items}</div><div class="card" style="position:sticky;top:16px"><h4 style="font-size:16px">Sažetak</h4><p>Datoteke: <b style="color:var(--text)">4 / 10</b></p><p>Obavezne stavke: <b style="color:var(--text)">${miss?'2 / 3':'3 / 3'}</b></p><button class="btn p" style="width:100%;margin-top:16px" ${m==='sending'?'disabled':''}>${m==='sending'?spin+' Slanje…':'Predaj prijavu'}</button></div></div></div>`}
+const picker=`<div class="ov fs"><div class="dlg" role="dialog" aria-label="Odaberi djela" style="width:720px"><div class="row"><h4>Odaberi djela</h4><span class="sp"></span><span class="note">Odabrano 2 / 3</span></div>${inf('Organizator ove prilike vidjet će i privatna djela koja priložite.')}<div class="cols">${[['Plavi horizont','2025',0,1],['Grad u magli','2024',1,1],['Tihi dvor','2024',0,0]].map((a,i)=>`<label class="card" style="border:2px solid ${a[3]?'var(--primary)':'var(--divider)'};box-shadow:none;cursor:pointer"><div class="img v${i+1}" role="img" aria-label="${a[0]}"></div><div class="row" style="margin-top:8px;gap:8px"><input type="checkbox" ${a[3]?'checked':''}><b style="font-size:14px">${a[0]}</b></div><p>${a[1]}. ${a[2]?chip('PRIV'):''}</p></label>`).join('')}</div><div class="act"><button class="btn s">Odustani</button><button class="btn p">Potvrdi odabir</button></div></div></div>`; /* ArtworkPickerDialog */
+
+S.push({id:'app2',title:'APP-02 · Gumb „Prijavi se” i obrazac prijave (#177)',info:'Gumb na /opportunities/:id ovisi o ulozi, statusu, roku i myApplicationId. /opportunities/:id/apply: kartica po stavci zahtjeva (unos prema vrsti), bočni sažetak s pokazateljem datoteka. Mobitel: jedan stupac, dijalog odabira djela preko cijelog zaslona.',states:{
+'Gumb: umjetnik':()=>page('artist','Prilike',applySide('def')),
+'Gumb: već prijavljen':()=>page('artist','Prilike',applySide('mine')),
+'Gumb: prijave zatvorene':()=>page('artist','Prilike',applySide('closed')),
+'Gumb: posjetitelj':()=>page('guest','Prilike',applySide('guest')),
+'Gumb: organizator/admin':()=>page('organizer','Prilike',applySide('org')),
+'Obrazac':()=>page('artist','Prilike',applyForm('def')),
+'Učitavanje':()=>page('artist','Prilike',applyForm('load')),
+'Greška učitavanja':()=>page('artist','Prilike',applyForm('loadErr')),
+'Prilika nije otvorena':()=>page('artist','Prilike',applyForm('notOpen')),
+'Greška datoteke':()=>page('artist','Prilike',applyForm('fileErr')),
+'Nedostaje obavezna stavka':()=>page('artist','Prilike',applyForm('missing')),
+'Slanje':()=>page('artist','Prilike',applyForm('sending')),
+'Greška slanja':()=>page('artist','Prilike',applyForm('sendErr')),
+'Odabir djela':()=>page('artist','Prilike',applyForm('def'),picker),
+'Napuštanje stranice':()=>page('artist','Prilike',applyForm('def'),dlg('Napustiti prijavu?','<p style="margin:0;color:var(--text2)">Uneseni podaci i priložene datoteke neće biti spremljeni.</p>','<button class="btn s">Ostani</button><button class="btn d">Napusti</button>')),
+'Uspjeh':()=>page('artist','Prilike',applySide('mine'),toast('Prijava je predana.'))
+}});
+
+/* ---------- APP-03: Moje prijave i detalj prijave (umjetnik) ---------- */
+const MYAPPS=[['Natječaj za mural „Grad”','SUBMITTED','02.11.2026.','—','15.01.2027.'],['Izložba „Svjetlo”','NEEDS_INFO','20.10.2026.','—','10.12.2026.'],['Rezidencija Vis','ACCEPTED','01.09.2026.','15.09.2026.','01.06.2027.'],['Ljetni salon','REJECTED','10.08.2026.','01.09.2026.','—']];
+function myApplications(m){let b;
+ if(m==='load')b=`<div class="stack">${[1,2,3].map(()=>`<div class="card">${skel(2)}</div>`).join('')}</div>`;
+ else if(m==='empty')b=emp('📨','Još nemate prijava','Pronađite priliku i pošaljite prvu prijavu.','<a class="btn p" href="#">Pregledaj prilike</a>');
+ else if(m==='err')b=retry('Prijave se nisu mogle učitati.');
+ else b=`<div class="stack">${MYAPPS.map(a=>`<a href="#" class="card hov" style="text-decoration:none;color:inherit;display:block"><div class="row">${chip(a[1])}<span class="sp"></span><span class="note">Predano ${a[2]}</span></div><h4 style="margin-top:8px">${a[0]}</h4><p>Odluka: ${a[3]} · Događanje: ${a[4]}</p></a>`).join('')}</div><div class="pag"><span class="on">1</span><span>2</span><span>›</span></div>`;
+ return `<div style="max-width:800px"><div class="row mb"><h2>Moje prijave</h2><span class="sp"></span><div class="fld" style="margin:0;min-width:200px"><div class="in" style="min-height:36px;padding:4px 12px">Status: Svi ▾</div></div></div>${b}</div>`}
+const timeline=ev=>`<ol style="list-style:none;margin:8px 0 0 6px;padding:0;border-left:2px solid var(--divider)">${ev.map(e=>`<li style="position:relative;padding:0 0 16px 20px"><span style="position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--primary)"></span><div class="row" style="gap:6px">${e[0]?chip(e[0])+'<span aria-label="u">→</span>':''}${chip(e[1])}</div><div class="note" style="margin-top:4px">${e[2]}${e[3]?' · Automatski (sustav)':''}</div>${e[4]?`<p style="margin:4px 0 0;font-size:14px">${e[4]}</p>`:''}</li>`).join('')}</ol>`; /* StatusTimeline */
+const HIST=[[null,'SUBMITTED','02.11.2026. 14:05'],['SUBMITTED','UNDER_REVIEW','04.11.2026. 09:12']];
+function attachments(org,missing){const mk=t=>missing&&t==='Portfolio u PDF-u'?' <span class="chip" style="background:#FEF3C7;color:#92400E">Nedostaje</span>':'';return `<div class="stack" style="gap:16px">
+<div><b>Portfolio u PDF-u</b>${mk('Portfolio u PDF-u')}<div class="row" style="margin-top:4px"><span aria-hidden="true">📄</span>${lnk('portfolio-horvat.pdf'+(org?' · Otvori PDF ↗':''))}</div></div>
+<div><b>Fotografije radova</b><div class="row" style="margin-top:4px">${[1,2].map(i=>`<button style="border:0;padding:0;background:none;cursor:zoom-in;width:96px" aria-label="Povećaj skica-${i}.jpg"><div class="img v${i}"></div></button>`).join('')}<div style="width:96px;aspect-ratio:4/3;border:1px dashed var(--divider);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center" class="note">Više nije dostupno</div></div></div>
+<div><b>Motivacijsko pismo</b><p style="margin:4px 0 0;font-size:14px">Mural vidim kao razgovor grada sa svjetlom…</p></div>
+<div><b>Video rada</b><div>${lnk('https://vimeo.com/123456 ↗')}</div></div>
+<div><b>Odabrana djela</b><div class="row" style="margin-top:4px"><span class="chip" style="background:var(--primary-light);color:#312E81">Plavi horizont</span><span class="chip" style="background:#E7E5E4;color:#44403C">Grad u magli · Privatno djelo</span></div></div></div>`} /* AttachmentViewer */
+function appDetail(st,o={}){
+ if(o.load)return `<div style="max-width:1000px"><div class="card">${skel(2)}</div><div class="split mt" style="grid-template-columns:2fr 1fr"><div class="card">${skel(6)}</div><div class="card">${skel(4)}</div></div></div>`;
+ const msg=st==='NEEDS_INFO'?`<div class="al wa"><span>⚠</span><div><b>Organizator traži dopunu</b><div>Molimo priložite noviji portfolio.</div><div style="margin-top:4px">Nezadovoljene stavke:</div><ul style="color:#92400E;margin:4px 0"><li>Portfolio u PDF-u</li></ul></div></div>`:st==='REJECTED'?`<div class="al er"><span>⚠</span><div><b>Razlog odbijanja</b><div>Rad ne odgovara temi natječaja.</div></div></div>`:'';
+ const acts=(st==='NEEDS_INFO'?'<button class="btn p full-xs">Dopuni i ponovno predaj</button>':'')+(['SUBMITTED','UNDER_REVIEW','NEEDS_INFO'].includes(st)?'<button class="btn s full-xs" style="color:var(--error);border-color:var(--error)">Povuci prijavu</button>':'');
+ const h=HIST.slice();
+ if(st==='NEEDS_INFO')h.push(['UNDER_REVIEW','NEEDS_INFO','06.11.2026. 10:00',false,'Molimo priložite noviji portfolio.']);
+ if(st==='REJECTED')h.push(['UNDER_REVIEW','REJECTED','06.11.2026. 10:00',false,'Rad ne odgovara temi natječaja.']);
+ if(st==='ACCEPTED')h.push(['UNDER_REVIEW','ACCEPTED','06.11.2026. 10:00']);
+ if(st==='SUBMITTED')h.splice(1);
+ return `<div style="max-width:1000px"><a href="#" class="note">← Moje prijave</a><div class="row" style="margin-top:8px"><h2>Natječaj za mural „Grad”</h2>${chip(st)}${o.cal||''}</div><p class="sub">Gradska galerija Zagreb · predano 02.11.2026.</p><div class="mt">${o.top||''}${msg}</div><div class="split" style="grid-template-columns:2fr 1fr;align-items:start"><div class="card"><h4 class="mb">Priloženo</h4>${attachments(false,st==='NEEDS_INFO')}</div><div class="stack"><div class="card"><h4 style="font-size:16px">Povijest</h4>${timeline(h)}</div>${acts?`<div class="row">${acts}</div>`:''}</div></div></div>`}
+
+S.push({id:'app3',title:'APP-03 · Moje prijave i detalj prijave za umjetnika (#184)',info:'/applications: kartice s čipom statusa, datumima i filtrom. /applications/:id: poruka za „Potrebna dopuna” i „Odbijena”, prilozi po stavkama, StatusTimeline i radnje prema statusu.',states:{
+'Moje prijave':()=>page('artist','Moje prijave',myApplications('def')),
+'Učitavanje':()=>page('artist','Moje prijave',myApplications('load')),
+'Prazno':()=>page('artist','Moje prijave',myApplications('empty')),
+'Greška':()=>page('artist','Moje prijave',myApplications('err')),
+'Detalj: Predana':()=>page('artist','Moje prijave',appDetail('SUBMITTED')),
+'Detalj: Potrebna dopuna':()=>page('artist','Moje prijave',appDetail('NEEDS_INFO')),
+'Detalj: Odbijena':()=>page('artist','Moje prijave',appDetail('REJECTED')),
+'Detalj: učitavanje':()=>page('artist','Moje prijave',appDetail('SUBMITTED',{load:true})),
+'Povlačenje prijave':()=>page('artist','Moje prijave',appDetail('UNDER_REVIEW'),dlgConfirm('Povući prijavu?','Prijava na „Natječaj za mural „Grad”” bit će povučena. Ovo se ne može poništiti.','Povuci prijavu')),
+'Detalj: greška':()=>page('artist','Moje prijave',`<div style="max-width:800px">${retry('Prijava se nije mogla učitati.')}</div>`),
+'Nije pronađena (404)':()=>page('artist','Moje prijave',`<div style="margin-top:32px">${emp('🔍','Prijava nije pronađena','Možda je obrisana ili adresa nije ispravna.','<a class="btn p" href="#">Moje prijave</a>')}</div>`),
+'Pristup zabranjen (403)':()=>forb('artist')
+}});
+
+/* ---------- APP-04: prijave za organizatora ---------- */
+const cntChips=(t,a)=>`<div class="row" style="gap:4px"><b style="margin-right:4px">${t}</b>${a.map(x=>`<span class="chip" style="background:${CH[x[0]][1]};color:${CH[x[0]][2]};padding:0 8px">${CH[x[0]][0]} ${x[1]}</span>`).join('')}</div>`; /* ApplicationCountsChips */
+function orgOppsCounts(){const rows=[['Natječaj za mural „Grad”','OPEN','30.11.2026.',[['SUBMITTED',5],['UNDER_REVIEW',3],['NEEDS_INFO',1]],9],['Izložba „Svjetlo”','SELECTION','01.11.2026.',[['ACCEPTED',4],['REJECTED',6]],10],['Rezidencija Vis','PREPARATION','15.01.2027.',[],0]];
+ return `<div class="row mb"><h2>Moje prilike</h2><span class="sp"></span><button class="btn p">+ Nova prilika</button></div>${tbl(['Naslov','Status','Rok','Prijave',''],rows.map(r=>[`<b>${r[0]}</b>`,chip(r[1]),r[2],r[4]?cntChips(r[4],r[3]):'<span class="note">0</span>',r[4]?'<a class="btn s sm" href="#">Prijave</a>':'']))}`}
+const ORGAPPS=[['Marta Horvat','SUBMITTED','02.11.2026.','—'],['Ivan Perić','UNDER_REVIEW','01.11.2026.','—'],['','NEEDS_INFO','30.10.2026.','—'],['Lea Novak','ACCEPTED','28.10.2026.','05.11.2026.'],['Tin Božić','REJECTED','27.10.2026.','05.11.2026.']];
+function appList(m){let b;
+ if(m==='load')b=`<div class="card">${skel(5)}</div>`;
+ else if(m==='empty')b=emp('📭','Još nema prijava','Prijave će se pojaviti ovdje kad ih umjetnici pošalju.');
+ else if(m==='err')b=retry('Prijave se nisu mogle učitati.');
+ else b=tbl(['Umjetnik','Status','Predano ▾','Odluka'],ORGAPPS.map(a=>[a[0]?lnk(a[0]):'<span style="color:var(--text2)">Obrisani korisnik</span>',chip(a[1]),a[2],a[3]]))+'<div class="pag"><span class="on">1</span></div>';
+ const f=['Sve osim povučenih','Predane','U pregledu','Potrebna dopuna','Prihvaćene','Odbijene','Povučene'];
+ return `<a href="#" class="note">← Moje prilike</a><div class="row" style="margin-top:8px"><h2>Prijave: Natječaj za mural „Grad”</h2>${chip('OPEN')}</div><div class="row mt mb" role="group" aria-label="Filtar statusa" style="gap:8px">${f.map((x,i)=>`<button aria-pressed="${!i}" class="chip" style="border:1px solid ${i?'var(--divider)':'var(--primary)'};background:${i?'#fff':'var(--primary)'};color:${i?'var(--text)':'#fff'};cursor:pointer;font:600 13px Inter,sans-serif;min-height:32px">${x}</button>`).join('')}</div>${b}`}
+function statusPanel(m){ /* StatusChangePanel */
+ if(m==='final')return `<div class="card"><h4 style="font-size:16px">Promijeni status</h4><p>Odluka je donesena.</p></div>`;
+ const needs=m==='needs'||m==='needsErr',rej=m==='rej';const opts=['U pregledu','Potrebna dopuna','Prihvati','Odbij'];const sel=needs?1:rej?3:0;
+ const lab=needs?'Poruka umjetniku (obavezno)':rej?'Razlog odbijanja (obavezno)':'Poruka umjetniku';
+ return `<div class="card"><h4 style="font-size:16px" id="scp">Promijeni status</h4>${m==='409'?`<div style="margin-top:8px">${err('Status se u međuvremenu promijenio. Podaci su osvježeni.')}</div>`:''}<div role="radiogroup" aria-labelledby="scp" class="stack" style="gap:0;margin:8px 0 12px">${opts.map((o,i)=>`<label class="row" style="gap:8px;font-size:14px;min-height:40px"><input type="radio" name="st" ${i===sel?'checked':''}> ${o}</label>`).join('')}</div>${fld(lab,m==='needsErr'?'':needs?'Molimo priložite noviji portfolio.':rej?'Rad ne odgovara temi natječaja.':'',{area:true,er:m==='needsErr',hint:m==='needsErr'?'Poruka je obavezna za „Potrebna dopuna”.':'Umjetnik će vidjeti ovu poruku. · najviše 2000 znakova'})}<button class="btn p" style="width:100%" ${m==='sending'?'disabled':''}>${m==='sending'?spin+' Spremanje…':'Potvrdi'}</button></div>`}
+function orgAppDetail(m,st='UNDER_REVIEW'){return `<div style="max-width:1100px"><a href="#" class="note">← Prijave na priliku</a><div class="row" style="margin-top:8px"><span class="av" style="width:48px;height:48px">MH</span><div><h2>Marta Horvat</h2>${lnk('Javni portfolio ↗')}</div>${chip(st)}</div><div class="split mt" style="grid-template-columns:2fr 1fr;align-items:start"><div class="card"><h4 class="mb">Priloženo</h4>${attachments(true,st==='NEEDS_INFO')}</div><div class="stack">${statusPanel(m)}<div class="card"><h4 style="font-size:16px">Povijest</h4>${timeline(st==='ACCEPTED'?HIST.concat([['UNDER_REVIEW','ACCEPTED','06.11.2026. 10:00']]):HIST)}</div></div></div></div>`}
+
+S.push({id:'app4',title:'APP-04 · Pregled prijava za organizatora (#191)',info:'Moje prilike dobivaju stupac „Prijave” s brojevima po statusu. /organizer/opportunities/:id/applications: tablica (desktop) ili kartice, filtar čipovima (povučene zasebno). /applications/:id: prilozi i ploča „Promijeni status” s dopuštenim prijelazima (desno na desktopu, ispod sadržaja na mobitelu).',states:{
+'Moje prilike s brojevima':()=>page('organizer','Moje prilike',orgOppsCounts()),
+'Popis prijava':()=>page('organizer','Moje prilike',appList('def')),
+'Učitavanje':()=>page('organizer','Moje prilike',appList('load')),
+'Prazno':()=>page('organizer','Moje prilike',appList('empty')),
+'Greška':()=>page('organizer','Moje prilike',appList('err')),
+'Pristup zabranjen (403)':()=>forb('organizer'),
+'Pregled prijave':()=>page('organizer','Moje prilike',orgAppDetail('def')),
+'Potrebna dopuna':()=>page('organizer','Moje prilike',orgAppDetail('needs')),
+'Greška: prazna poruka':()=>page('organizer','Moje prilike',orgAppDetail('needsErr')),
+'Odbij':()=>page('organizer','Moje prilike',orgAppDetail('rej')),
+'Slanje':()=>page('organizer','Moje prilike',orgAppDetail('sending')),
+'Greška 409':()=>page('organizer','Moje prilike',orgAppDetail('409')),
+'Uspjeh':()=>page('organizer','Moje prilike',orgAppDetail('final','ACCEPTED'),toast('Status prijave je promijenjen.')),
+'Završno stanje':()=>page('organizer','Moje prilike',orgAppDetail('final','ACCEPTED'))
+}});
+
+/* ---------- APP-05: izmjena zahtjeva nakon prijava ---------- */
+const APP5='Ako izmjena znači da neke predane prijave više ne zadovoljavaju zahtjeve, one će automatski prijeći u „Potrebna dopuna” s porukom o tome što nedostaje.';
+const app5=()=>reqEditPage('pub').replace('Zahtjeve možete mijenjati i nakon objave.',APP5);
+S.push({id:'app5',title:'APP-05 · Upozorenje i rezultat izmjene zahtjeva (#196)',info:'Dopuna graditelja iz APP-01: za priliku koja nije u pripremi informativni Alert iznad stavki; nakon spremanja toast s brojem prijava prebačenih u „Potrebna dopuna”.',states:{
+'Upozorenje':()=>page('organizer','Moje prilike',app5()),
+'Spremljeno, prijave prebačene':()=>page('organizer','Moje prilike',app5(),toast('Zahtjevi spremljeni. 3 prijave prebačene u „Potrebna dopuna”.')),
+'Spremljeno, bez promjena prijava':()=>page('organizer','Moje prilike',app5(),toast('Zahtjevi spremljeni.'))
+}});
+
+/* ---------- AUTH-04: brisanje računa ---------- */
+const DELTXT={artist:'Obrisat će se profil, portfolio, djela, prethodne izložbe, sudjelovanja i sve datoteke. Prijave ostaju organizatorima kao ‘Obrisani korisnik’.',organizer:'Otvorene prilike bit će zatvorene. Prilike i prijave ostaju, a vi ćete biti prikazani kao ‘Obrisani korisnik’.',admin:'Vaš račun i osobni podaci bit će trajno obrisani. Ova radnja se ne može poništiti.'};
+function delDlg(role,m){const typed=m!=='def';return `<div class="ov fs"><div class="dlg" role="dialog" aria-label="Brisanje računa"><h4>Brisanje računa</h4><p style="margin:0;color:var(--text2)">${DELTXT[role]}</p>${m==='last'?`<div style="margin-top:16px">${err('Vi ste jedini aktivni administrator. Prije brisanja dodijelite ulogu administratora drugom korisniku.')}</div>`:m==='err'?`<div style="margin-top:16px">${err('Račun nije obrisan. Pokušajte ponovno.')}</div>`:''}<div class="fld" style="margin-top:16px"><label>Upišite OBRISI za potvrdu</label><div class="in" style="${typed?'':'color:#78716C'}">${typed?'OBRISI':''}</div></div><div class="act"><button class="btn s" ${m==='busy'?'disabled':''}>Odustani</button><button class="btn d" ${typed&&m!=='busy'?'':'disabled'}>${m==='busy'?spin+' Brisanje…':'Obriši račun'}</button></div></div></div>`} /* ConfirmByTypingDialog */
+const delMenu=`<div class="menu"><div class="who"><b>Marta Horvat</b><div class="note">marta.horvat@gmail.com</div></div><a href="#">Profil</a><a href="#">Odjava</a><hr style="border:0;border-top:1px solid var(--divider);margin:4px 0"><a href="#" style="color:var(--error)">Obriši račun</a></div>`;
+S.push({id:'auth4',title:'AUTH-04 · Dijalog za brisanje računa (#264)',info:'Stavka „Obriši račun” u korisničkom izborniku, odvojena od „Odjava”. Tekst posljedica ovisi o ulozi; gumb se omogućuje tek kad je upisano točno „OBRISI”. Na mobitelu dijalog preko cijelog zaslona.',states:{
+'Izbornik':()=>page('artist','Prilike','<h1>Bok, Marta!</h1>',delMenu),
+'Dijalog: umjetnik':()=>page('artist','Prilike','<h1>Bok, Marta!</h1>',delDlg('artist','def')),
+'Dijalog: organizator':()=>page('organizer','Prilike','<h1>Bok, Goran!</h1>',delDlg('organizer','def')),
+'Upisano OBRISI':()=>page('artist','Prilike','<h1>Bok, Marta!</h1>',delDlg('artist','typed')),
+'Brisanje u tijeku':()=>page('artist','Prilike','<h1>Bok, Marta!</h1>',delDlg('artist','busy')),
+'Greška: zadnji admin':()=>page('admin','Prilike','<h1>Bok!</h1>',delDlg('admin','last')),
+'Opća greška':()=>page('artist','Prilike','<h1>Bok, Marta!</h1>',delDlg('artist','err')),
+'Nakon brisanja':()=>page('guest','Prilike',`<div style="max-width:720px;margin:48px auto;text-align:center"><h1>Umjetnici i prilike na jednom mjestu</h1></div>`,toast('Vaš račun je obrisan.'))
+}});
+
+/* ---------- ADM-02: odobravanje organizatora ---------- */
+const PEND='Vaš račun organizatora čeka odobrenje administratora. Prilike možete pripremati, ali ih ne možete objaviti.';
+function pendingOrgs(m){let b;const rows=[['Goran Grgić','goran@gradec.hr','Galerija Gradec','10.10.2026.'],['Iva Marić','iva@kultura.hr','Udruga Kultura','12.10.2026.']];
+ if(m==='load')b=`<div class="card">${skel(4)}</div>`;else if(m==='empty')b=emp('✅','Nema organizatora na čekanju');
+ else b=(m==='err'?err('Organizator je već odobren.'):'')+tbl(['Ime','E-mail','Organizacija','Registriran',''],(m==='ok'?rows.slice(1):rows).map(r=>[`<b>${r[0]}</b>`,r[1],r[2],r[3],'<button class="btn p sm">Odobri</button>']));
+ return admin('Organizatori',`<h2 class="mb">Organizatori na čekanju</h2>${b}`)}
+const pubBar=e=>`${inf(PEND)}${e?err('Vaš račun nije odobren za objavu. Obratite se administratoru.'):''}<div class="bar"><b>Vi ste vlasnik prilike</b>${chip('PREPARATION')}<span class="sp"></span><a class="btn s sm" href="#">Uredi</a><button class="btn p sm" ${e?'':'disabled'} aria-describedby="pubh" title="Objava je moguća nakon odobrenja računa">Objavi</button></div><div class="hint" id="pubh" style="margin:-8px 0 16px">Objava je moguća nakon što administrator odobri vaš račun.</div><div class="card" style="padding:24px">${oppHead('PREPARATION')}<p class="note" style="margin-top:8px">… ostatak detalja prilike …</p></div>`;
+S.push({id:'adm2',title:'ADM-02 · Odobravanje organizatora (#209, opcionalno)',info:'/admin/organizers: popis organizatora na čekanju s gumbom „Odobri”. Organizator na čekanju vidi info-banner na Mojim prilikama, obrascu prilike i profilu, a „Objavi” je onemogućen uz tekst ispod gumba.',states:{
+'Na čekanju':()=>page('admin','Administracija',pendingOrgs('def')),
+'Učitavanje':()=>page('admin','Administracija',pendingOrgs('load')),
+'Prazno':()=>page('admin','Administracija',pendingOrgs('empty')),
+'Potvrda odobrenja':()=>page('admin','Administracija',pendingOrgs('def'),dlgConfirm('Odobriti organizatora?','Goran Grgić (Galerija Gradec) moći će objavljivati prilike.','Odobri').replace('btn d','btn p')),
+'Greška: već odobren':()=>page('admin','Administracija',pendingOrgs('err')),
+'Uspjeh':()=>page('admin','Administracija',pendingOrgs('ok'),toast('Organizator Goran Grgić je odobren.')),
+'Banner: Moje prilike':()=>page('organizer','Moje prilike',inf(PEND)+orgOppsCounts()),
+'Banner: profil':()=>page('organizer','',`<div style="max-width:640px"><h2 class="mb">Moj profil</h2>${inf(PEND)}<div class="card">${skel(3)}</div></div>`),
+'Objava onemogućena':()=>page('organizer','Moje prilike',pubBar(false)),
+'Greška: nije odobren':()=>page('organizer','Moje prilike',pubBar(true))
+}});
+
+/* ---------- ADM-03: skrivanje sadržaja ---------- */
+const HIDTXT='Sadržaj je skrio administrator i nije javno vidljiv. Za pojašnjenje se obratite administratoru.';
+const hidChip=()=>chip('HID'); /* HiddenByAdminChip */
+function admOpp(hidden){return `${hidden?wrn('<b>Skriveno od administratora.</b> Prilika nije javno vidljiva.'):''}<div class="bar"><b>Pogled administratora</b><span class="sp"></span><button class="btn ${hidden?'p':'s'} sm">${hidden?'Vrati priliku':'Sakrij priliku'}</button></div><div class="card" style="padding:24px">${oppHead('OPEN')}<p class="note" style="margin-top:8px">… ostatak detalja kao u OPP-02 …</p></div>`}
+const admArt=()=>`<div class="bar"><b>Pogled administratora</b> · javni portfolio</div><h2 class="mb">Marta Horvat</h2><div class="cols g4">${art(0,'Plavi horizont','2025','Ulje na platnu','<button class="btn s sm">Sakrij djelo</button>')}${art(1,'Grad u magli','2024','Akvarel',hidChip()+'<button class="btn p sm">Vrati djelo</button>')}${art(2,'Tihi dvor','2024','Grafika','<button class="btn s sm">Sakrij djelo</button>')}</div>`;
+const ownerPortfolio=()=>`<h2 class="mb">Moj portfolio</h2>${wrn(HIDTXT)}<div class="cols g4">${art(0,'Plavi horizont','2025','Ulje na platnu',chip('PUB'))}${art(1,'Grad u magli','2024','Akvarel',chip('PUB')+' '+hidChip())}</div>`;
+const ownerOpps=()=>`<h2 class="mb">Moje prilike</h2>${tbl(['Naslov','Status','Rok'],[['<b>Natječaj za mural „Grad”</b>',chip('OPEN'),'30.11.2026.'],['<b>Izložba „Svjetlo”</b>',chip('OPEN')+' '+hidChip(),'01.12.2026.']])}<p class="note mt">„Skriveno od administratora”: ${HIDTXT}</p>`;
+function hiddenList(m){let b;const rows=[['Prilika','Izložba „Svjetlo”','Goran Grgić','05.11.2026.'],['Djelo','Grad u magli','Marta Horvat','03.11.2026.']];
+ if(m==='load')b=`<div class="card">${skel(3)}</div>`;else if(m==='empty')b=emp('👁','Nema sakrivenog sadržaja');else if(m==='err')b=retry('Popis se nije mogao učitati.');
+ else b=tbl(['Vrsta','Naslov','Vlasnik','Skriveno',''],(m==='ok'?rows.slice(1):rows).map(r=>[r[0],lnk(r[1]),r[2],r[3],'<button class="btn s sm">Vrati</button>']));
+ return admin('Sakriveno',`<div class="row mb"><h2>Sakriveni sadržaj</h2><span class="sp"></span><div class="seg2" role="group" aria-label="Vrsta"><span class="on">Sve</span><span>Prilike</span><span>Djela</span></div></div>${b}`)}
+S.push({id:'adm3',title:'ADM-03 · Skrivanje sadržaja (#215)',info:'Administrator na detalju prilike i javnom portfoliju sakriva ili vraća sadržaj (uz potvrdu). Vlasnik vidi HiddenByAdminChip uz objašnjenje. /admin/hidden: popis s filtrom vrste i gumbom „Vrati”.',states:{
+'Admin: detalj prilike':()=>page('admin','Prilike',admOpp(false)),
+'Potvrda skrivanja':()=>page('admin','Prilike',admOpp(false),dlgConfirm('Sakriti priliku?','Prilika „Natječaj za mural „Grad”” neće biti javno vidljiva. Vlasnik će vidjeti oznaku „Skriveno od administratora”.','Sakrij')),
+'Admin: skrivena prilika':()=>page('admin','Prilike',admOpp(true)),
+'Admin: portfolio':()=>page('admin','',admArt()),
+'Vlasnik: moj portfolio':()=>page('artist','Portfolio',ownerPortfolio()),
+'Vlasnik: moje prilike':()=>page('organizer','Moje prilike',ownerOpps()),
+'Sakriveni sadržaj':()=>page('admin','Administracija',hiddenList('def')),
+'Učitavanje':()=>page('admin','Administracija',hiddenList('load')),
+'Prazno':()=>page('admin','Administracija',hiddenList('empty')),
+'Greška':()=>page('admin','Administracija',hiddenList('err')),
+'Uspjeh (vraćeno)':()=>page('admin','Administracija',hiddenList('ok'),toast('Sadržaj je vraćen.'))
+}});
+
+/* ---------- ADM-04: šifrarnici i postavke ---------- */
+const CATS=[['painting','Slikarstvo',1,10],['sculpture','Kiparstvo',1,20],['street-art','Street art',1,30],['ceramics','Keramika',0,40]];
+function catalogs(m){let t;
+ if(m==='load')t=`<div class="card">${skel(4)}</div>`;else if(m==='empty')t=emp('🗂','Šifrarnik je prazan','Dodajte prvu stavku.');else if(m==='err')t=retry('Šifrarnik se nije mogao učitati.');
+ else t=`<table class="tb resp"><thead><tr><th scope="col">Kod</th><th scope="col">Naziv</th><th scope="col">Aktivno</th><th scope="col">Poredak</th><th></th></tr></thead><tbody>${CATS.map(c=>`<tr style="${c[2]?'':'color:var(--text2)'}"><td><code>${c[0]}</code></td><td>${c[1]}</td><td>${c[2]?'Da':chip('INACT')}</td><td>${c[3]}</td><td><button class="btn t sm">Uredi</button><button class="btn t sm" style="color:var(--error)">Obriši</button></td></tr>`).join('')}</tbody></table>`;
+ return admin('Šifrarnici',`<div class="row mb"><h2>Šifrarnici</h2><span class="sp"></span><button class="btn p sm">+ Dodaj</button></div><div class="seg2 mb" role="tablist"><span class="on" role="tab" aria-selected="true">Područja umjetnosti</span><span role="tab">Vrste prilika</span></div><div style="margin-top:16px">${t}</div>`)}
+const catDlg=dup=>dlg('Nova stavka',`${dup?err('Stavka s ovim kodom već postoji.'):''}${fld('Kod',dup?'painting':'textile',{er:dup,hint:dup?'Kod „painting” je zauzet.':'2–40 znakova: mala slova, brojke i crtica.'})}${fld('Naziv','Tekstil',{hint:'2–80 znakova'})}<div class="split"><div class="fld"><label>Aktivno</label><span class="sw on" role="switch" aria-checked="true" tabindex="0"><i></i>Aktivno</span></div><div>${fld('Poredak','50',{hint:'0–999'})}</div></div>`,'<button class="btn s">Odustani</button><button class="btn p">Spremi</button>');
+function settings(m){
+ if(m==='load')return admin('Postavke',`<h2 class="mb">Postavke prijenosa datoteka</h2><div class="card" style="max-width:640px">${skel(5)}</div>`);
+ const er=m==='err';
+ return admin('Postavke',`<h2 class="mb">Postavke prijenosa datoteka</h2><div style="max-width:640px">${m==='ok'?ok('Postavke su spremljene.'):''}<div class="card">${fld('Najveća slika djela (MB)','5',{hint:'0,1–50 MB'})}${fld('Najviše slika po djelu','3',{hint:'1–10'})}${fld('Najveća slika u prijavi (MB)',er?'80':'5',{er,hint:er?'Vrijednost mora biti od 0,1 do 50 MB.':'0,1–50 MB'})}${fld('Najveći PDF u prijavi (MB)','10',{hint:'0,1–50 MB'})}${fld('Najviše datoteka po prijavi',er?'0':'10',{er,hint:er?'Vrijednost mora biti od 1 do 30.':'1–30'})}<button class="btn p full-xs">Spremi</button></div></div>`)}
+S.push({id:'adm4',title:'ADM-04 · Šifrarnici i postavke (#220)',info:'/admin/catalogs: kartice „Područja umjetnosti” i „Vrste prilika”, tablica s neaktivnim stavkama označenima, dijalog obrasca. /admin/settings: pet granica UploadLimits, veličine u MB.',states:{
+'Šifrarnici':()=>page('admin','Administracija',catalogs('def')),
+'Učitavanje':()=>page('admin','Administracija',catalogs('load')),
+'Prazno':()=>page('admin','Administracija',catalogs('empty')),
+'Greška':()=>page('admin','Administracija',catalogs('err')),
+'Dodaj stavku':()=>page('admin','Administracija',catalogs('def'),catDlg(false)),
+'Greška: zauzet kod':()=>page('admin','Administracija',catalogs('def'),catDlg(true)),
+'Stavka se koristi':()=>page('admin','Administracija',catalogs('def'),dlg('Obrisati stavku?',`<p style="margin:0">Keramika</p><div style="margin-top:12px">${wrn('Stavka se koristi; možete je samo deaktivirati.')}</div>`,'<button class="btn s">Odustani</button><button class="btn p">Deaktiviraj</button>')),
+'Uspjeh':()=>page('admin','Administracija',catalogs('def'),toast('Stavka je spremljena.')),
+'Postavke':()=>page('admin','Administracija',settings('def')),
+'Postavke: učitavanje':()=>page('admin','Administracija',settings('load')),
+'Postavke: greška validacije':()=>page('admin','Administracija',settings('err')),
+'Postavke: uspjeh':()=>page('admin','Administracija',settings('ok'))
+}});
+
+/* ---------- ADM-05: dnevnik administratorskih radnji ---------- */
+const AUDIT=[['06.12.2026. 10:15','Ana Admin','Promjena uloge','Goran Grgić','Organizator → Umjetnik'],['05.12.2026. 18:02','Ana Admin','Skrivanje sadržaja','Izložba „Svjetlo”','Prilika'],['04.12.2026. 09:30','Ana Admin','Blokiranje korisnika','Ivo Babić','—'],['03.12.2026. 12:00','Ana Admin','Izmjena postavki','',"Najviše datoteka po prijavi: 10 → 12"]];
+function auditLog(m){let b;
+ if(m==='load')b=`<div class="card">${skel(5)}</div>`;else if(m==='empty')b=emp('📜','Nema zapisa');else if(m==='err')b=retry('Dnevnik se nije mogao učitati.');
+ else b=tbl(['Vrijeme','Administrator','Radnja','Cilj','Detalji'],AUDIT.map(a=>[a[0],a[1],`<b>${a[2]}</b>`,a[3]?lnk(a[3]):'Postavke',a[4]]))+'<div class="pag"><span class="on">1</span><span>2</span><span>›</span></div>';
+ return admin('Dnevnik',`<div class="row mb"><h2>Dnevnik radnji</h2><span class="sp"></span><div class="fld" style="margin:0;min-width:220px"><div class="in" style="min-height:36px;padding:4px 12px">Radnja: Sve ▾</div></div></div>${b}`)}
+S.push({id:'adm5',title:'ADM-05 · Dnevnik administratorskih radnji (#282, opcionalno)',info:'/admin/audit-log: tablica (desktop) ili popis (mobitel), vrijeme u zoni Europe/Zagreb, filtar „Radnja” (Sve + osam vrijednosti AuditAction), cilj kao poveznica gdje postoji.',states:{
+'Dnevnik':()=>page('admin','Administracija',auditLog('def')),
+'Učitavanje':()=>page('admin','Administracija',auditLog('load')),
+'Prazno':()=>page('admin','Administracija',auditLog('empty')),
+'Greška':()=>page('admin','Administracija',auditLog('err')),
+'Pristup zabranjen (403)':()=>forb('organizer')
+}});
+
+/* ---------- RES-01 / RES-03: objava rezultata i plasman ---------- */
+const PARTS=[['Marta Horvat',1,1],['Lea Novak',1,2],['Ivan Perić',0,null],['',0,null]];
+const rankBadge=r=>`<span class="chip" style="background:${['#FEF3C7','#E7E5E4','#FFEDD5'][r-1]};color:${['#92400E','#44403C','#9A3412'][r-1]}"><span aria-hidden="true">${['🥇','🥈','🥉'][r-1]}</span> ${r}. mjesto</span>`; /* RankBadge */
+function resForm(m){
+ if(m==='load')return `<div style="max-width:800px"><h2>Objavi rezultate</h2><div class="card mt">${skel(6)}</div></div>`;
+ const fix=m==='fix',rank=m==='rank'||m==='rankErr'||m==='rankMenu';
+ const top=m==='409'?err('Rezultati se mogu objaviti samo u statusu U procesu odabira.'):m==='partErr'?err('Neki označeni umjetnici nemaju prihvaćenu prijavu. Provjerite označene retke.'):m==='rankErr'?err('Plasman „1. mjesto” dodijeljen je više puta.'):'';
+ const row=(p,i)=>{const del=!p[0];const val=m==='rankErr'&&i===1?1:p[2];
+  const menu=m==='rankMenu'&&i===1?`<ul role="listbox" style="list-style:none;margin:4px 0 0;padding:4px 0;background:#fff;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.2);font-size:14px">${['Bez plasmana','1. mjesto · dodijeljeno: Marta Horvat','2. mjesto','3. mjesto'].map((o,k)=>`<li role="option" aria-disabled="${k===1}" aria-selected="${k===2}" style="padding:8px 12px;${k===1?'color:#78716C':''}${k===2?'background:var(--primary-light)':''}">${o}</li>`).join('')}</ul>`:'';
+  const rk=rank&&p[1]&&!del?`<div class="fld" style="margin:0;min-width:180px"><label class="stl">Plasman</label><div class="in ${m==='rankErr'&&i===1?'er':''}" style="min-height:36px;padding:4px 12px">${val?val+'. mjesto':'Bez plasmana'} ▾</div>${m==='rankErr'&&i===1?'<div class="hint er">⚠ Plasman je već dodijeljen.</div>':''}${menu}</div>`:'';
+  const bad=m==='partErr'&&i===0;
+  return `<div class="row" style="padding:10px 8px;border-top:1px solid var(--divider);${bad?'background:#FEE2E2;':''}"><label class="row" style="gap:8px;flex:1;min-width:200px;${del?'color:var(--text2)':''}"><input type="checkbox" ${p[1]?'checked':''} ${del?'disabled':''}><span class="av" style="width:32px;height:32px;${del?'background:#78716C':''}">${del?'?':p[0].split(' ').map(x=>x[0]).join('')}</span>${del?'Obrisani korisnik':p[0]}${bad?' <span class="hint er" style="margin:0">⚠ Prijava nije prihvaćena</span>':''}</label>${rk}</div>`};
+ const list=m==='empty'?inf('Nema prihvaćenih prijava. Rezultate možete objaviti bez sudionika.'):`<div role="group" aria-labelledby="ph">${PARTS.map(row).join('')}</div>`;
+ return `<div style="max-width:800px"><a href="#" class="note">← Moje prilike</a><div class="row" style="margin-top:8px"><h2>${fix?'Uredi rezultate':'Objavi rezultate'}</h2>${chip(fix?'FINISHED':'SELECTION')}</div><p class="sub">Natječaj za mural „Grad”${fix?' · Objavljeno: 20.11.2026. 18:00':''}</p><div class="mt">${top}</div><div class="card">${fld('Objava rezultata',m==='valErr'?'':'Zahvaljujemo svima na prijavama! Odabrani su sljedeći umjetnici…',{area:true,er:m==='valErr',hint:m==='valErr'?'Objava rezultata je obavezna.':'61 / 10000'})}<div class="row"><h4 style="font-size:16px" id="ph">Prihvaćeni umjetnici</h4><span class="sp"></span>${m==='empty'?'':'<span class="note">Označeno: 2</span>'}</div><div class="hint mb">Označite tko je sudjelovao/la.</div>${list}<div class="row mt"><button class="btn p full-xs">${fix?'Spremi ispravak':'Objavi rezultate'}</button><button class="btn s full-xs">Odustani</button></div></div></div>`} /* ParticipantCheckboxList */
+const resConfirm=dlg('Objaviti rezultate?','<p style="margin:0;color:var(--text2)">Objavom se prilika prebacuje u status Završeno i sudjelovanja se dodaju na profile označenih umjetnika. Rezultate možete poslije ispraviti.</p>','<button class="btn s">Odustani</button><button class="btn p">Objavi</button>');
+function resSection(m,rank){let b; /* ResultsSection */
+ if(m==='load')b=skel(3);else if(m==='err')b=retry('Rezultati se nisu mogli učitati.');
+ else{const ps=rank?[['Marta Horvat',1],['Lea Novak',2],['Ivan Perić'],['']]:[['Lea Novak'],['Marta Horvat'],['Ivan Perić'],['']];
+  b=`<p style="font-size:16px;line-height:24px;white-space:pre-line;color:var(--text);margin:8px 0 0">Zahvaljujemo svima na prijavama!\nOdabrani su sljedeći umjetnici.</p><p class="note">Objavljeno 20.11.2026. 18:00 · Ažurirano 22.11.2026. 09:10</p><h4 style="font-size:16px;margin-top:16px">Sudionici</h4>${m==='empty'?'<p style="margin:4px 0 0">Nema označenih sudionika.</p>':`<ul style="list-style:none;padding:0;margin:8px 0 0">${ps.map(p=>`<li class="row" style="padding:6px 0">${p[0]?lnk(p[0]):'<span style="color:var(--text2)">Obrisani korisnik</span>'}${p[1]?rankBadge(p[1]):''}</li>`).join('')}</ul>`}`}
+ return `<div style="max-width:800px"><div class="card" style="padding:24px">${oppHead('FINISHED')}<p class="note" style="margin-top:8px">… opis i detalji prilike …</p><h3 class="mt" id="results">Rezultati</h3>${b}</div></div>`}
+const resEntry=()=>`<h2 class="mb">Moje prilike</h2>${tbl(['Naslov','Status',''],[['<b>Izložba „Svjetlo”</b>',chip('SELECTION'),'<a class="btn p sm" href="#">Objavi rezultate</a>'],['<b>Ljetni salon</b>',chip('FINISHED'),'<a class="btn s sm" href="#">Uredi rezultate</a>'],['<b>Natječaj za mural „Grad”</b>',chip('OPEN'),'']])}<p class="note mt">Isti gumb je i u zaglavlju stranice prijava prilike.</p>`;
+S.push({id:'res1',title:'RES-01 · Objava i prikaz rezultata (#234)',info:'Gumb „Objavi rezultate” (SELECTION) ili „Uredi rezultate” (FINISHED). /organizer/opportunities/:id/results: objava, popis prihvaćenih s kvačicama, potvrda prve objave. Na detalju prilike odjeljak „Rezultati”, a na detalju prijave obavijest. Mobitel: jednostupčani popis, gumbi pune širine.',states:{
+'Gumbi za ulaz':()=>page('organizer','Moje prilike',resEntry()),
+'Obrazac':()=>page('organizer','Moje prilike',resForm('def')),
+'Ispravak':()=>page('organizer','Moje prilike',resForm('fix')),
+'Potvrda objave':()=>page('organizer','Moje prilike',resForm('def'),resConfirm),
+'Učitavanje':()=>page('organizer','Moje prilike',resForm('load')),
+'Prazno':()=>page('organizer','Moje prilike',resForm('empty')),
+'Greška validacije':()=>page('organizer','Moje prilike',resForm('valErr')),
+'Greška 409: status':()=>page('organizer','Moje prilike',resForm('409')),
+'Greška 409: sudionik':()=>page('organizer','Moje prilike',resForm('partErr')),
+'Uspjeh':()=>page('organizer','Moje prilike',resEntry(),toast('Rezultati su objavljeni.')),
+'Pristup zabranjen (403)':()=>forb('artist'),
+'Detalj: rezultati':()=>page('guest','Prilike',resSection('def')),
+'Detalj: bez sudionika':()=>page('guest','Prilike',resSection('empty')),
+'Detalj: učitavanje':()=>page('guest','Prilike',resSection('load')),
+'Detalj: greška':()=>page('guest','Prilike',resSection('err')),
+'Obavijest na prijavi':()=>page('artist','Moje prijave',appDetail('ACCEPTED',{top:inf(`<b>Rezultati su objavljeni.</b> ${lnk('Pogledaj rezultate','#1E40AF')}`)}))
+}});
+S.push({id:'res3',title:'RES-03 · Izbor i prikaz plasmana (#267, opcionalno)',info:'Uz označenog umjetnika izbornik „Plasman” (Bez plasmana, 1.–3. mjesto); već dodijeljen plasman je onemogućen uz ime. RankBadge uvijek ima tekst, ne samo boju. Mobitel: izbornik ispod imena.',states:{
+'Obrazac s plasmanom':()=>page('organizer','Moje prilike',resForm('rank')),
+'Izbornik plasmana':()=>page('organizer','Moje prilike',resForm('rankMenu')),
+'Greška plasmana':()=>page('organizer','Moje prilike',resForm('rankErr')),
+'Rezultati s plasmanom':()=>page('guest','Prilike',resSection('def',true)),
+'Sudjelovanja s plasmanom':()=>page('guest','',participations(true))
+}});
+
+/* ---------- RES-02: Sudjelovanja na javnom portfoliju ---------- */
+const MANUAL='<h3 class="mt mb">Prethodne izložbe i projekti</h3><div class="card"><b>Skupna izložba „Svjetlo”</b><div class="note">2024. · Zagreb · uneseno ručno</div></div>';
+function participations(rank,none){
+ if(none)return `<div style="max-width:900px"><h2>Marta Horvat</h2><p class="note">… zaglavlje profila i djela (PORT-05) …</p>${MANUAL}<p class="note mt">Bez sudjelovanja odjeljak „Sudjelovanja” se ne prikazuje.</p></div>`;
+ const P=[['Natječaj za mural „Grad”','Natječaj','Gradska galerija Zagreb','15.01.2027.',1],['Izložba „Svjetlo”','Izložba','Galerija Gradec','10.12.2026.',null],['Rezidencija Vis','Rezidencija','Goran Grgić','01.06.2026.',3]];
+ return `<div style="max-width:900px"><h2>Marta Horvat</h2><p class="note">… zaglavlje profila i djela (PORT-05) …</p><h3 class="mt mb">Sudjelovanja</h3><div class="stack" style="gap:12px">${P.map(p=>`<div class="card" style="border-left:4px solid var(--success)"><div class="row"><a href="#" style="color:var(--primary);font-weight:600;font-size:16px">${p[0]}</a><span class="sp"></span>${chip('DONE')}${rank&&p[4]?rankBadge(p[4]):''}</div><p>${p[1]} · ${p[2]} · ${p[3]}</p></div>`).join('')}</div>${MANUAL}</div>`} /* ParticipationChip = chip DONE */
+S.push({id:'res2',title:'RES-02 · Odjeljak „Sudjelovanja” na javnom portfoliju (#239)',info:'/artists/:artistId: kartica po sudjelovanju (naslov prilike kao poveznica, vrsta, organizator, datum događanja) s ParticipationChip „Ostvareno preko ArtConnecta”, vizualno odvojeno od ručno unesenih izložbi.',states:{
+'Sudjelovanja':()=>page('guest','',participations(false)),
+'Bez sudjelovanja':()=>page('guest','',participations(false,true))
+}});
+
+/* ---------- CAL-01 / CAL-02: Google kalendar ---------- */
+function cal1(m){const b=m==='hidden'?'':`<div><button class="btn s full-xs" ${m==='load'?'disabled':''}>${m==='load'?spin:'<span aria-hidden="true">📅</span>'} Dodaj u Google kalendar <span aria-hidden="true">↗</span>${srOnly('(otvara se u novoj kartici)')}</button></div>`;
+ return `<div style="max-width:800px"><div class="card"><div class="row">${chip(m==='hidden'?'UNDER_REVIEW':'ACCEPTED')}<div><b>Natječaj za mural „Grad”</b><div class="note">Događanje: 15.01.2027. 10:00 (Europe/Zagreb)</div></div><span class="sp"></span>${b}</div>${m==='err'?`<div style="margin-top:12px">${err('Prilika više nema datum događanja.')}</div>`:''}${m==='hidden'?'<p class="note" style="margin-top:12px">Gumb se ne prikazuje: prijava nije prihvaćena ili prilika nema datum događanja.</p>':''}</div></div>`}
+S.push({id:'cal1',title:'CAL-01 · Gumb „Dodaj u Google kalendar” (#243)',info:'/applications/:id, blok statusa prihvaćene prijave. Gumb outlined s ikonom kalendara i vanjske poveznice; čitač zaslona dobiva „(otvara se u novoj kartici)”. Mobitel: gumb preko cijele širine ispod statusa.',states:{
+'Zadano':()=>page('artist','Moje prijave',cal1('def')),
+'Učitavanje':()=>page('artist','Moje prijave',cal1('load')),
+'Greška':()=>page('artist','Moje prijave',cal1('err')),
+'Skriveno':()=>page('artist','Moje prijave',cal1('hidden'))
+}});
+function cal2(m){const link=lnk('Dodaj preko poveznice ↗');let b;
+ if(m==='ok')b=`<div class="al ok" role="status"><span>✓</span><span>Događaj je dodan u tvoj Google kalendar. ${lnk('Otvori u Google kalendaru ↗','#166534')}</span></div>`;
+ else{const ld=m==='back';b=`<div class="row"><button class="btn p full-xs" ${ld?'disabled':''}>${ld?spin+' Dodavanje…':'<span aria-hidden="true">📅</span> Dodaj u Google kalendar'}</button>${link}</div>`;
+  if(m==='denied')b+=`<div class="al in2" style="margin-top:16px"><span>ⓘ</span><span>Niste dali dozvolu za kalendar, pa događaj nije dodan. Možete ga dodati ručno: ${link}</span></div>`;
+  if(m==='502')b+=`<div class="al wa" style="margin-top:16px"><span>⚠</span><div>Google kalendar trenutno nije dostupan.<div class="row" style="margin-top:8px"><button class="btn s sm">Pokušaj ponovno</button>${link}</div></div></div>`;
+  if(m==='409')b+=`<div style="margin-top:16px">${err('Prilika više nema datum događanja.')}</div>`;}
+ return `<div style="max-width:800px"><div class="card"><div class="row mb">${chip('ACCEPTED')}<div><b>Natječaj za mural „Grad”</b><div class="note">Događanje: 15.01.2027. 10:00 (Europe/Zagreb)</div></div></div>${b}</div></div>`}
+S.push({id:'cal2',title:'CAL-02 · Dozvola i umetanje u Google kalendar (#273, opcionalno)',info:'Primarni gumb umeće događaj preko API-ja (uz dozvolu), a poveznica „Dodaj preko poveznice” je TEMPLATE iz CAL-01. Povratak s Googlea (?calendar=continue / denied) i greške prikazuju se u istom bloku.',states:{
+'Zadano':()=>page('artist','Moje prijave',cal2('def')),
+'Potrebna dozvola':()=>page('artist','Moje prijave',cal2('def'),dlg('Dozvola za Google kalendar','<p style="margin:0;color:var(--text2)">Google će zatražiti dozvolu za dodavanje događaja u tvoj kalendar. Dozvola vrijedi do odjave.</p>','<button class="btn s full-xs">Odustani</button><button class="btn p full-xs">Nastavi na Google</button>')),
+'Povratak s Googlea':()=>page('artist','Moje prijave',cal2('back')),
+'Uspjeh':()=>page('artist','Moje prijave',cal2('ok')),
+'Dozvola odbijena':()=>page('artist','Moje prijave',cal2('denied')),
+'Google nedostupan (502)':()=>page('artist','Moje prijave',cal2('502')),
+'Greška (409)':()=>page('artist','Moje prijave',cal2('409'))
+}});
+
+/* ---------- STAT-02: stupčasti grafikoni ---------- */
+function bars(title,data,sum){const mx=Math.max(...data.map(d=>d[1]));
+ return `<figure class="card" style="margin:0"><figcaption><h4 style="font-size:16px">${title}</h4></figcaption>${srOnly(sum)}<div style="max-height:${data.length>15?'480px':'none'};overflow:auto;margin-top:12px" aria-hidden="true">${data.map(d=>`<div style="display:grid;grid-template-columns:minmax(72px,140px) 1fr;gap:8px;align-items:center;height:32px" title="${d[0]}: ${d[1]}"><span style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d[0].length>40?d[0].slice(0,40)+'…':d[0]}</span><div class="row" style="gap:6px;flex-wrap:nowrap">${d[1]?`<span style="height:20px;width:${Math.max(2,d[1]/mx*80)}%;background:var(--primary);border-radius:0 4px 4px 0"></span>`:''}<b style="font-size:13px">${d[1]}</b></div></div>`).join('')}</div><div class="note" style="display:flex;justify-content:space-between;margin-left:148px;border-top:1px solid var(--divider);padding-top:4px" aria-hidden="true"><span>0</span><span>${mx}</span></div></figure>`}
+function stat2(m){const af=[['Slikarstvo',42],['Grafika',25],['Kiparstvo',12],['Fotografija',7]];
+ let op=[['Natječaj za mural „Grad”',18],['Izložba „Svjetlo”',12],['Rezidencija Vis',5],['Ljetni salon mladih umjetnika u Splitu i okolici 2026.',3],['Radionica keramike',0]];
+ if(m==='many')op=Array.from({length:22},(_,i)=>['Prilika '+(i+1),22-i]);
+ const g=m==='load'?'<div class="card"><div class="sk" style="height:200px"></div></div><div class="card"><div class="sk" style="height:200px"></div></div>':bars('Prijave po području umjetnosti',af,'Stupčasti grafikon: najviše prijava ima Slikarstvo (42). Isti podaci nalaze se u tablici ispod.')+bars('Prijave po prilici',op,`Stupčasti grafikon: najviše prijava ima ${op[0][0]} (${op[0][1]}). Isti podaci nalaze se u tablici ispod.`);
+ return `<h2 class="mb">Statistika</h2><div class="card" style="max-width:360px"><p style="margin:0;font-weight:600;color:var(--text)">Prihvaćeni umjetnici</p><div class="kpi">18</div></div><div class="split mt" style="align-items:start">${g}</div><p class="note mt">Ispod grafikona ostaju tablice iz STAT-01 (#247); prazno stanje i greška su isti kao tamo.</p>`}
+S.push({id:'stat2',title:'STAT-02 · Stupčasti grafikoni statistike (#276, opcionalno)',info:'Grafikoni iznad tablica iz STAT-01: vodoravni stupci, oznaka vrijednosti na kraju, puni naslov u tooltipu. Svaki grafikon je figure s naslovom i skrivenim tekstualnim sažetkom. Iznad ~15 prilika blok ima vlastito pomicanje. Desktop: dva grafikona jedan uz drugi.',states:{
+'Zadano':()=>page('organizer','Statistika',stat2('def')),
+'Učitavanje':()=>page('organizer','Statistika',stat2('load')),
+'Mnogo prilika':()=>page('organizer','Statistika',stat2('many'))
+}});
+
+/* ---------- REP-01 / REP-02: mjesečni izvještaji ---------- */
+const kpiCard=(t,n,tot)=>`<div class="card"><h4 style="font-size:16px">${t}</h4><div class="kpi">${n}</div><div class="note" style="font-weight:600">Novih u mjesecu</div><p>Ukupno na kraju mjeseca: <b style="color:var(--text)">${tot}</b></p></div>`; /* KpiCard */
+const REPEMPTY=['📊','Još nema mjesečnih izvještaja','Prvi se generira automatski 1. u mjesecu u 01:00 za prethodni mjesec.'];
+function rep1(m,hist=''){let b;
+ if(m==='load')b=`<div class="cols">${[1,2,3].map(()=>`<div class="card">${skel(3)}</div>`).join('')}</div>`;
+ else if(m==='empty')b=emp(...REPEMPTY);else if(m==='err')b=retry('Izvještaj se ne može učitati.');
+ else b=`<p class="sub" style="margin-bottom:4px">Izvještaj za studeni 2026.</p><div class="row mb"><span class="note">Generirano 1. 12. 2026. 01:00</span>${chip('AUTO')}</div><div class="cols">${kpiCard('Umjetnici',4,20)}${kpiCard('Objavljene prilike',6,31)}${kpiCard('Predane prijave',48,212)}</div>`;
+ return admin('Izvještaji',`<div class="row mb"><h2>Mjesečni izvještaji</h2>${hist?'<span class="sp"></span><button class="btn p">Generiraj izvještaj</button>':''}</div>${b}${hist}`)}
+S.push({id:'rep1',title:'REP-01 · Mjesečni izvještaji: KPI kartice (#253)',info:'/admin/reports (samo ADMIN): najnoviji izvještaj u tri KpiCard kartice. Mobitel jedna ispod druge, tablet dvije, desktop tri u retku. Bez ovlasti: postojeća stranica 403.',states:{
+'Zadano':()=>page('admin','Administracija',rep1('def')),
+'Učitavanje':()=>page('admin','Administracija',rep1('load')),
+'Prazno':()=>page('admin','Administracija',rep1('empty')),
+'Greška':()=>page('admin','Administracija',rep1('err')),
+'Pristup zabranjen (403)':()=>forb('organizer')
+}});
+const REPROWS=[['studeni 2026.','4 / 20','6 / 31','48 / 212','1. 12. 2026. 01:00','AUTO'],['listopad 2026.','5 / 16','9 / 25','70 / 164','1. 11. 2026. 01:00','AUTO'],['rujan 2026.','11 / 11','16 / 16','94 / 94','3. 10. 2026. 12:30','MAN']];
+function repHist(m){let t;
+ if(m==='load')t=`<div class="card">${skel(4)}</div>`;else if(m==='empty')t=emp(...REPEMPTY);else if(m==='err')t=retry('Povijest izvještaja se ne može učitati.');
+ else t=`<table class="tb resp"><caption>Povijest izvještaja</caption><thead><tr><th scope="col">Mjesec</th><th scope="col">Umjetnici (novi / ukupno)</th><th scope="col">Prilike (novi / ukupno)</th><th scope="col">Prijave (novi / ukupno)</th><th scope="col">Generirano</th><th scope="col">Način</th></tr></thead><tbody>${REPROWS.map((r,i)=>`<tr style="${m==='ok'&&i===2?'background:var(--primary-light)':''}"><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${chip(m==='ok'&&i===2?'MAN':r[5])}</td></tr>`).join('')}</tbody></table><div class="pag"><span class="on">1</span></div>`;
+ return `<div class="mt">${t}</div>`}
+function repDlg(m){const ex=m!=='def';return `<div class="ov fs"><div class="dlg" role="dialog" aria-labelledby="gd" style="width:400px"><h4 id="gd">Generiraj izvještaj</h4><div class="split">${fld('Godina','2026')}${fld('Mjesec',ex?'rujan':'kolovoz')}</div><div class="hint" style="margin:-8px 0 16px">Tekući i budući mjeseci nisu dostupni.</div>${ex?wrn('Izvještaj za rujan 2026. već postoji i bit će prepisan.'):''}${m==='err'?err('Izvještaj nije generiran. Pokušajte ponovno.'):''}<div class="act"><button class="btn s" ${m==='send'?'disabled':''}>Odustani</button><button class="btn p" ${m==='send'?'disabled':''}>${m==='send'?spin+' Generiranje…':'Generiraj'}</button></div></div></div>`} /* MonthPicker = Godina + Mjesec */
+const rep2=(m,extra='')=>page('admin','Administracija',rep1('def',repHist(m)),extra);
+S.push({id:'rep2',title:'REP-02 · Povijest izvještaja i ručno generiranje (#286, opcionalno)',info:'Ispod KPI kartica tablica „Povijest izvještaja” (12 po stranici; na mobitelu kartice). Dijalog „Generiraj izvještaj” s MonthPicker (godina + mjesec), upozorenjem o prepisivanju i stanjem slanja. Fokus se po zatvaranju vraća na gumb.',states:{
+'Povijest':()=>rep2('def'),
+'Učitavanje':()=>rep2('load'),
+'Prazno':()=>rep2('empty'),
+'Greška':()=>rep2('err'),
+'Dijalog':()=>rep2('def',repDlg('def')),
+'Dijalog: mjesec postoji':()=>rep2('def',repDlg('exists')),
+'Dijalog: slanje':()=>rep2('def',repDlg('send')),
+'Dijalog: greška':()=>rep2('def',repDlg('err')),
+'Uspjeh':()=>rep2('ok',toast('Izvještaj za rujan 2026. je generiran.'))
+}});
+
+/* ---------- NOTIF-02: zvono i popis obavijesti ---------- */
+const plural=n=>n%10===1&&n%100!==11?'nepročitana obavijest':[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?'nepročitane obavijesti':'nepročitanih obavijesti';
+const bell=(n,open)=>`<button class="btn t" style="position:relative;min-width:44px;padding:0;font-size:22px" aria-label="${n?`Obavijesti, ${n} ${plural(n)}`:'Obavijesti, nema nepročitanih'}" aria-haspopup="true" aria-expanded="${!!open}"><span aria-hidden="true">🔔</span>${n?`<span aria-hidden="true" style="position:absolute;top:2px;right:0;background:var(--error);color:#fff;border-radius:10px;font:700 11px/18px Inter,sans-serif;min-width:18px;padding:0 4px">${n>99?'99+':n}</span>`:''}</button>`; /* NotificationBell */
+const withBell=(html,n,open)=>html.replace('<span class="av"',bell(n,open)+'<span class="av"');
+const NT=[['📄','Prijava na „Izložba Svjetlo” prebačena je u „Potrebna dopuna”','prije 5 min',1,1],['📥','Nova prijava na „Natječaj za mural”','prije 2 h',1,1],['🏆','Objavljeni su rezultati „Ljetni salon”','jučer',1,1],['✔','Vaš račun organizatora je odobren','28. 11. 2026.',0,0],['👤','Uloga vam je promijenjena','20. 11. 2026.',0,1]];
+const nItem=n=>{const tag=n[4]?'a href="#"':'div',end=n[4]?'a':'div';return `<li><${tag} class="row" style="gap:12px;padding:10px 16px;text-decoration:none;color:var(--text);flex-wrap:nowrap;align-items:flex-start;${n[3]?'background:#F5F5FF':''}"><span aria-hidden="true" style="font-size:18px">${n[0]}</span><span style="flex:1;font-size:14px;line-height:20px;${n[3]?'font-weight:700':''}">${n[3]?srOnly('Nepročitano: '):''}${n[1]}<span class="note" style="display:block;font-weight:400">${n[2]}</span></span>${n[3]?'<span aria-hidden="true" style="width:10px;height:10px;border-radius:50%;background:var(--primary);margin-top:6px;flex:none"></span>':''}</${end}></li>`}; /* NotificationListItem */
+function nPanel(m){let b;
+ if(m==='load')b=`<div style="padding:0 16px">${skel(3)}</div>`;else if(m==='empty')b='<p style="padding:16px;margin:0;color:var(--text2)">Nemate obavijesti.</p>';
+ else if(m==='err')b='<div style="padding:16px"><p style="margin:0 0 8px;color:var(--error)">⚠ Obavijesti se ne mogu učitati.</p><button class="btn s sm">Pokušaj ponovno</button></div>';
+ else b=`<ul style="list-style:none;margin:0;padding:0;max-height:360px;overflow:auto">${NT.map(nItem).join('')}</ul><div style="padding:8px 16px;border-top:1px solid var(--divider)"><button class="btn t sm" style="width:100%" ${m==='more'?'disabled':''}>${m==='more'?spin+' Učitavanje…':'Prikaži starije'}</button></div>`;
+ const unread=m==='list'||m==='more'||m==='markErr';
+ return `<div class="menu npop" role="dialog" aria-label="Obavijesti"><div class="row" style="padding:8px 16px;border-bottom:1px solid var(--divider)"><b>Obavijesti</b><span class="sp"></span><button class="btn t sm" ${unread?'':'disabled'}>Označi sve kao pročitano</button><button class="btn t sm xs-only" aria-label="Zatvori">✕</button></div>${b}</div>`}
+const nPage=(n,m,extra='')=>withBell(page('artist','Prilike','<h1>Bok, Marta!</h1>',(m?nPanel(m):'')+extra),n,!!m);
+S.push({id:'notif2',title:'NOTIF-02 · Zvono i popis obavijesti (#295, opcionalno)',info:'Zvono u zaglavlju s oznakom broja (najviše „99+”) i aria-label s hrvatskom množinom. Popis: Popover 360 px (do 480 px visine); na mobitelu preko cijele širine s gumbom „Zatvori”. Nepročitano: podebljano, točka i skriveni tekst. Escape zatvara popis i vraća fokus na zvono.',states:{
+'Bez nepročitanih':()=>nPage(0),
+'S nepročitanima':()=>nPage(3),
+'Popis':()=>nPage(3,'list'),
+'Učitavanje':()=>nPage(3,'load'),
+'Prazno':()=>nPage(0,'empty'),
+'Greška':()=>nPage(3,'err'),
+'Prikaži starije':()=>nPage(3,'more'),
+'Greška označavanja':()=>nPage(3,'markErr',toast('Obavijest nije označena kao pročitana.','er'))
+}});
 
 /* ---------- upravljanje pregledom ---------- */
 const $=s=>document.querySelector(s);let cur=0,stName=null;
