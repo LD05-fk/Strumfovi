@@ -1,0 +1,130 @@
+package hr.fer.artconnect.application.domain;
+
+import hr.fer.artconnect.auth.domain.User;
+import hr.fer.artconnect.opportunity.domain.Opportunity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+@Entity
+@Table(name = "applications")
+public class Application {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "opportunity_id", nullable = false)
+    private Opportunity opportunity;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "artist_id", nullable = false)
+    private User artist;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private ApplicationStatus status = ApplicationStatus.SUBMITTED;
+
+    @Column(columnDefinition = "text")
+    private String statusMessage;
+
+    // Zadnja (ponovna) predaja; created_at ostaje na prvoj i po njemu se broji mjesečni izvještaj.
+    @Column(nullable = false)
+    private OffsetDateTime submittedAt;
+
+    private OffsetDateTime decidedAt;
+
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
+    @Column(nullable = false)
+    private OffsetDateTime updatedAt;
+
+    protected Application() {}
+
+    public static Application create(Opportunity opportunity, User artist) {
+        Application application = new Application();
+        application.opportunity = opportunity;
+        application.artist = artist;
+        application.status = ApplicationStatus.SUBMITTED;
+        return application;
+    }
+
+    /** Dopuna i ponovna predaja: status se vraća na SUBMITTED, a submitted_at pokazuje na zadnju predaju. */
+    public void resubmit() {
+        this.status = ApplicationStatus.SUBMITTED;
+        this.statusMessage = null;
+        this.submittedAt = OffsetDateTime.now();
+    }
+
+    public void changeStatus(ApplicationStatus newStatus, String message) {
+        this.status = newStatus;
+        this.statusMessage = message;
+        if (newStatus == ApplicationStatus.ACCEPTED || newStatus == ApplicationStatus.REJECTED) {
+            this.decidedAt = OffsetDateTime.now();
+        }
+    }
+
+    @PrePersist
+    void onCreate() {
+        OffsetDateTime now = OffsetDateTime.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+        if (this.submittedAt == null) {
+            this.submittedAt = now;
+        }
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        this.updatedAt = OffsetDateTime.now();
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public Opportunity getOpportunity() {
+        return opportunity;
+    }
+
+    public User getArtist() {
+        return artist;
+    }
+
+    public ApplicationStatus getStatus() {
+        return status;
+    }
+
+    public String getStatusMessage() {
+        return statusMessage;
+    }
+
+    public OffsetDateTime getSubmittedAt() {
+        return submittedAt;
+    }
+
+    public OffsetDateTime getDecidedAt() {
+        return decidedAt;
+    }
+
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public OffsetDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+}
