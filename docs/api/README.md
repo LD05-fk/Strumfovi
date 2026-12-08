@@ -16,7 +16,7 @@ ArtConnect ima jedan REST API. Ovdje su zajednička pravila, a pojedine rute opi
 | Prilike | [opportunities.md](opportunities.md) | Objava, uređivanje, pretraga, statusi, arhiviranje, brisanje, geokodiranje |
 | Administracija | [admin.md](admin.md) | Popis korisnika, uređivanje šifrarnika |
 
-**2. ciklus:** prijave na prilike, rezultati, Google kalendar, statistika, mjesečni izvještaji, ostatak administracije i obavijesti (opcionalno). Te domene dokumentiraju se uz implementaciju.
+**2. ciklus:** prijave na prilike, rezultati, Google kalendar, statistika, mjesečni izvještaji i ostatak administracije. Te domene dokumentiraju se uz implementaciju.
 
 **OpenAPI:** [openapi.yaml](openapi.yaml) je strojno čitljiva snimka API-ja generirana iz koda (springdoc) za predaju 1. ciklusa. Sadrži putanje, parametre i oblike podataka, ali ne i poslovna pravila ni kodove grešaka, koji su u datotekama domena. Ne održava se uz svaki PR, nego se ponovno generira pred predaju.
 

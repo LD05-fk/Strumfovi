@@ -28,10 +28,12 @@ Zahtjevi su grupirani u deset povezanih korisničkih ciljeva. Svaki ima stabilan
 | FR-06 | Organizator može pregledati prijave i odlučivati o njima, a umjetnik pratiti odluke. | Visok | 2. ciklus | G06; odluka tima | Prihvaćen je kada organizator može prihvatiti ili odbiti prijavu, a umjetnik vidi odluku. |
 | FR-07 | Organizator može objaviti rezultate, a umjetnik pregledati ishode, sudjelovanja na portfoliju i dodati prihvaćeno događanje u kalendar. | Srednji | 2. ciklus | G06; odluka tima | Prihvaćen je kada su objavljeni rezultati vidljivi sudionicima, ostvareno sudjelovanje prikazano na umjetnikovu portfoliju, a umjetnik može otvoriti Google kalendar s podacima prihvaćenog događanja. |
 | FR-08 | Organizator može pregledati statistiku svojih prilika, a administrator izvještaje o korištenju platforme. | Srednji | 2. ciklus | G06; odluka tima | Prihvaćen je kada organizator vidi statistiku svojih prilika, a administrator mjesečni izvještaj. |
-| FR-09 | Administrator može upravljati korisnicima, odobrenjem organizatora, sadržajem i postavkama platforme; pregled zapisnika administratorskih radnji dodatna je mogućnost niskog prioriteta. | Visok | 2. ciklus | G06; odluka tima | Prihvaćen je kada samo administrator može upravljati korisnicima i odobrenjem organizatora, sakriti neprimjeren sadržaj te urediti šifrarnike i postavke; ako se dodatna mogućnost uključi, samo administrator može pregledavati zapisnik. |
-| FR-10 | Sustav može prikazivati korisniku obavijesti o promjenama vezanim uz njegov račun i aktivnosti. | Nizak | 2. ciklus; opcionalno | Odluka tima | Prihvaćen je kada se korisniku prikazuju samo njegove obavijesti. |
+| FR-09 | Administrator može upravljati korisnicima, sadržajem, šifrarnicima i postavkama platforme. | Visok | 2. ciklus | G06; odluka tima | Prihvaćen je kada samo administrator može upravljati korisnicima i ulogama, blokirati korisnike, sakriti neprimjeren sadržaj te urediti šifrarnike i postavke. |
+| FR-10 | Sustav može prikazivati korisniku obavijesti o promjenama vezanim uz njegov račun i aktivnosti. | — | Izvan opsega (odluka tima, 6. 12. 2026.) | Odluka tima | Ne ostvaruje se; status prijave korisnik vidi na stranici prijave (AS-01). |
 
-**Niskoprioritetne dodatne mogućnosti:** plasman sudionika (1., 2. ili 3. mjesto), izravno umetanje događanja putem Google Calendar API-ja, grafikoni statistike, povijest i ručno generiranje izvještaja, zapisnik administratorskih radnji te obavijesti unutar aplikacije. Njihovo uključivanje ovisi o raspoloživom vremenu i kapacitetu tima.
+**Niskoprioritetna dodatna mogućnost:** plasman sudionika (1., 2. ili 3. mjesto) u rezultatima.
+
+**Izvan opsega (odluka tima, 6. 12. 2026.):** obavijesti unutar aplikacije (FR-10), odobravanje novih organizatora, zapisnik administratorskih radnji, grafikoni statistike, izravno umetanje događanja putem Google Calendar API-ja te povijest i ručno generiranje izvještaja. Tim ih ponovno procjenjuje nekoliko tjedana prije završne predaje.
 
 ## 2.2 Nefunkcijski zahtjevi
 
@@ -59,9 +61,9 @@ Akteri su isti kao na dijagramu obrazaca uporabe ([§3.1](3-Obrasci-uporabe.md#3
 | ID uloge ili aktera | Odnos prema sustavu | Relevantni zahtjevi |
 | --- | --- | --- |
 | Posjetitelj | Akter. Neprijavljeni korisnik; pregledava prilike i javne portfolije, može se prijaviti. | FR-01, FR-02, FR-04 |
-| Umjetnik | Akter. Uređuje portfolio, prijavljuje se na prilike i prati ishode. | FR-02, FR-05–FR-07, FR-10 |
-| Organizator | Akter. Objavljuje prilike, odlučuje o prijavama, objavljuje rezultate i vidi statistiku. | FR-02–FR-08, FR-10 |
-| Administrator | Akter. Upravlja korisnicima, odobrenjem organizatora, sadržajem i postavkama; vidi mjesečni izvještaj. | FR-08, FR-09 |
+| Umjetnik | Akter. Uređuje portfolio, prijavljuje se na prilike i prati ishode. | FR-02, FR-05–FR-07 |
+| Organizator | Akter. Objavljuje prilike, odlučuje o prijavama, objavljuje rezultate i vidi statistiku. | FR-02–FR-08 |
+| Administrator | Akter. Upravlja korisnicima, sadržajem, šifrarnicima i postavkama; vidi mjesečni izvještaj. | FR-08, FR-09 |
 | Google OAuth 2.0 | Vanjski sustav. Potvrđuje identitet korisnika pri prijavi. | FR-01, NF-01 |
 | OpenStreetMap / Nominatim | Vanjski sustav. Karta i pretvaranje adrese u koordinate. | FR-03, FR-04, NF-10 |
 | Google Calendar | Vanjski sustav. Prima prihvaćeno događanje umjetnika. | FR-07 |
@@ -85,7 +87,7 @@ Otvorena pitanja iz početka projekta (C-02, C-03, C-05–C-07, AS-01) potvrđen
 | C-05 | Ograničenje | Datum rođenja umjetnika ne prikuplja se. | Odluka tima, potvrđeno s asistenticom | Dobni kriteriji prilike samo su informativni tekst, bez automatske provjere. |
 | C-06 | Ograničenje | Brisanje računa anonimizira osobne podatke, a prijave i rezultati ostaju sačuvani. | Odluka tima, potvrđeno s asistenticom | FR-01, NF-02. |
 | C-07 | Ograničenje | Google aplikacija je u testnom načinu. Prijava radi s bilo kojim Google računom, ali Google Calendar (2. ciklus) mogu koristiti samo dodani testni korisnici. | Odluka tima, potvrđeno s asistenticom | Za demonstraciju kalendara tim dodaje račune u Google Cloud. |
-| AS-01 | Pretpostavka | Obavijesti unutar aplikacije nisu nužne; status prijave vidi se na stranici prijave. | Odluka tima, potvrđeno s asistenticom | FR-10 je opcionalan (Nizak prioritet). |
+| AS-01 | Pretpostavka | Obavijesti unutar aplikacije nisu nužne; status prijave vidi se na stranici prijave. | Odluka tima, potvrđeno s asistenticom | FR-10 je izvan opsega. |
 | AS-02 | Pretpostavka | Besplatni OpenStreetMap i Nominatim dovoljni su za opterećenje projekta. | Procjena tima | Test geokodiranja; ručni unos položaja ako usluga ne radi (NF-10). |
 | AS-03 | Pretpostavka | Korisnici koriste aktualne inačice preglednika Chrome, Firefox ili Edge. | Procjena tima | Ručna provjera glavnih tokova (NF-04). |
 
@@ -98,6 +100,7 @@ Otvorena pitanja iz početka projekta (C-02, C-03, C-05–C-07, AS-01) potvrđen
 | Datum | ID zahtjeva | Promjena i razlog | Dogovoreno s / dokaz |
 | --- | --- | --- | --- |
 | 1. 11. 2026. | FR-01–FR-10 | 52 detaljna funkcijska zahtjeva sažeta su u 10 korisničkih ciljeva s kratkim kriterijima prihvaćanja, a prioriteti MoSCoW zamijenjeni su s Visok/Srednji/Nizak. Razlog: zahtjevi trebaju biti kratki i razumljivi; detalji ostaju u obrascima uporabe, API dokumentaciji i ispitivanju. | Povratna informacija asistentice na vježbi 26. 10. 2026.; [PR #357](https://github.com/LD05-fk/Strumfovi/pull/357) (DOC-10) |
+| 6. 12. 2026. | FR-09, FR-10 | Izvan opsega su obavijesti unutar aplikacije (FR-10), odobravanje novih organizatora, zapisnik administratorskih radnji (prije dodatna mogućnost uz FR-09), grafikoni statistike, izravno umetanje u Google kalendar putem API-ja te povijest i ručno generiranje izvještaja. FR-09 više ne uključuje odobravanje organizatora; svi organizatori smatraju se odobrenima. Obrasci UC-11 i UC-12 uklonjeni su iz poglavlja 3. Razlog: tim se usmjerava na obavezne funkcionalnosti 2. ciklusa; izbačeno se ponovno procjenjuje nekoliko tjedana prije završne predaje. | Odluka tima |
 
 ---
 
@@ -119,8 +122,8 @@ Sljedivost se vodi vezama, bez zasebne matrice: zahtjev `FR-xx` → obrazac upor
 | FR-06 | UC-07 | `application` | Planirano (2. ciklus) |
 | FR-07 | UC-08 | `result`, `calendar` | Planirano (2. ciklus) |
 | FR-08 | UC-09 | `statistics`, `report` | Planirano (2. ciklus) |
-| FR-09 | UC-10, UC-12 | `admin` | Planirano (2. ciklus) |
-| FR-10 | UC-11 | `notification` | Planirano (2. ciklus; opcionalno) |
+| FR-09 | UC-10 | `admin` | Planirano (2. ciklus) |
+| FR-10 | — | — | Izvan opsega |
 
 ---
 
@@ -141,7 +144,7 @@ Sljedivost se vodi vezama, bez zasebne matrice: zahtjev `FR-xx` → obrazac upor
 | --- | --- | --- | --- |
 | Visok | 4 (FR-01–FR-04, dijelom) | 3 (FR-05, FR-06, FR-09) | 7 |
 | Srednji | — | 2 (FR-07, FR-08) | 2 |
-| Nizak | — | 1 (FR-10, opcionalno) | 1 |
+| Izvan opsega | — | 1 (FR-10) | 1 |
 
 ---
 

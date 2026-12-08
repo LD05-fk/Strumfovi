@@ -22,8 +22,8 @@ Očekivana korist za umjetnika je što jednom unesen portfolio može koristiti z
 | --- | --- |
 | Posjetitelj (neprijavljen) | Pregledati objavljene prilike i javne portfolije umjetnika bez prijave. Za prijavu na priliku treba se prijaviti. |
 | Umjetnik | Izraditi i urediti portfolio (biografija, djela, izložbe, vidljivost po djelu), pretraživati prilike i prijaviti se na njih, pratiti status prijave, dodati prihvaćeno događanje u svoj kalendar. |
-| Organizator | Objaviti priliku (s lokacijom na karti), odrediti što prijava mora sadržavati, pregledati prijave i promijeniti im status uz razlog odbijanja, objaviti rezultate, vidjeti osnovnu statistiku. Novog organizatora mora odobriti administrator. |
-| Administrator | Upravljati korisnicima i ulogama, odobravati organizatore, blokirati korisnike, sakriti neprikladan sadržaj, održavati popise područja umjetnosti i vrsta prilika te ograničenja učitavanja datoteka, pratiti mjesečni izvještaj o korištenju. |
+| Organizator | Objaviti priliku (s lokacijom na karti), odrediti što prijava mora sadržavati, pregledati prijave i promijeniti im status uz razlog odbijanja, objaviti rezultate, vidjeti osnovnu statistiku. |
+| Administrator | Upravljati korisnicima i ulogama, blokirati korisnike, sakriti neprikladan sadržaj, održavati popise područja umjetnosti i vrsta prilika te ograničenja učitavanja datoteka, pratiti mjesečni izvještaj o korištenju. |
 | Nositelj kolegija i asistentica (dionici) | Ocjenjuju projekt prema zadatku i kriterijima kolegija. Ne koriste aplikaciju, ali njihovi zahtjevi (OAuth prijava, vanjska integracija, javno postavljanje, dokumentacija) određuju ograničenja projekta. |
 
 ## 1.3 Granice projekta
@@ -35,11 +35,11 @@ Očekivana korist za umjetnika je što jednom unesen portfolio može koristiti z
 Projekt se isporučuje u dva ciklusa.
 
 - **Prvi ciklus** (predaja 20. 11. 2026.): prijava putem Googlea s odabirom uloge (umjetnik ili organizator), portfolio umjetnika (profil, djela s slikama, prethodne izložbe, javni portfolio), objava i uređivanje prilika s lokacijom na karti, javni popis prilika s pretraživanjem i filtrima. Aplikacija je javno postavljena.
-- **Drugi ciklus** (predaja 22. 1. 2027.): prijave na prilike prema zahtjevima koje određuje organizator, pregled prijava i promjena statusa, objava rezultata, dodavanje događanja u Google kalendar, statistika za organizatora, administracija (korisnici, uloge, odobravanje organizatora, blokiranje korisnika, skrivanje sadržaja, šifrarnici, postavke), mjesečni izvještaj za administratora te brisanje vlastitog računa. Automatsko zatvaranje prijava nakon isteka roka i zaštita prilika s prijavama od brisanja isporučuju se također u drugom ciklusu.
+- **Drugi ciklus** (predaja 22. 1. 2027.): prijave na prilike prema zahtjevima koje određuje organizator, pregled prijava i promjena statusa, objava rezultata, dodavanje događanja u Google kalendar, statistika za organizatora, administracija (korisnici, uloge, blokiranje korisnika, skrivanje sadržaja, šifrarnici, postavke), mjesečni izvještaj za administratora te brisanje vlastitog računa. Automatsko zatvaranje prijava nakon isteka roka i zaštita prilika s prijavama od brisanja isporučuju se također u drugom ciklusu.
 
 **Izvan opsega ili odgođeno:**
 
-- Obavijesti e-poštom: korisnici status prijave vide na stranici prijave (obavijesti unutar aplikacije su opcionalne).
+- Obavijesti e-poštom i obavijesti unutar aplikacije: korisnici status prijave vide na stranici prijave.
 - Učitavanje videa: video se prilaže samo kao poveznica (npr. YouTube ili Vimeo), jer bi pohrana i obrada videa zahtijevala neproporcionalno puno resursa.
 - Više jezika: sučelje je samo na hrvatskom.
 - Automatska provjera dobnih kriterija: kriteriji prijave su informativni tekst, jer bi za provjeru trebalo prikupljati datum rođenja umjetnika.
@@ -48,13 +48,15 @@ Projekt se isporučuje u dva ciklusa.
 - Filtar statistike po razdoblju i izvoz statistike: statistika prikazuje trenutne brojeve.
 - Plaćanje i naplata: korištenje platforme je besplatno.
 
-**Opcionalni dijelovi** (ako tim zaostane, odustaje se redom): 1. obavijesti unutar aplikacije, 2. poredak sudionika (1., 2., 3. mjesto) u rezultatima, 3. zapisnik radnji administratora, 4. grafikoni u statistici (ostaju samo brojevi), 5. integracija s Google Calendar API-jem (zamjenjuje je poveznica „Dodaj u kalendar"), 6. povijest i generiranje mjesečnih izvještaja na zahtjev (ostaje automatski izvještaj). Nikad se ne izostavljaju: prijava putem Googlea, portfolio, prilike s kartom, prijave sa zahtjevima po prilici, odobravanje organizatora, upravljanje ulogama, ispitivanje, javno postavljanje i dokumentacija.
+**Opcionalni dio:** poredak sudionika (1., 2., 3. mjesto) u rezultatima. Nikad se ne izostavljaju: prijava putem Googlea, portfolio, prilike s kartom, prijave sa zahtjevima po prilici, upravljanje ulogama, ispitivanje, javno postavljanje i dokumentacija.
+
+**Izvan opsega (odluka tima, 6. 12. 2026.; ponovna procjena nekoliko tjedana prije završne predaje):** obavijesti unutar aplikacije, zapisnik radnji administratora, grafikoni u statistici (ostaju brojevi u tablicama), izravno umetanje događanja putem Google Calendar API-ja (ostaje poveznica „Dodaj u Google kalendar”), povijest i ručno generiranje mjesečnih izvještaja (ostaje automatski izvještaj) te odobravanje novih organizatora (svi organizatori smatraju se odobrenima).
 
 **Vanjske ovisnosti:**
 
 - **Google (OpenID Connect / OAuth 2.0):** prijava i odjava korisnika; registracija i prijava rade isključivo putem Googlea.
 - **OpenStreetMap:** prikaz karte (biblioteka Leaflet, pločice karte) i pretvaranje adrese u koordinate (Nominatim), umjesto Google Maps API-ja koji traži obračunski račun.
-- **Google Calendar API:** dodavanje prihvaćenog događanja u kalendar umjetnika, uz odobrenje korisnika pri prvom korištenju.
+- **Google kalendar:** poveznica „Dodaj u Google kalendar” otvara Google kalendar s popunjenim događajem; aplikacija ne koristi Google Calendar API i ne traži dodatnu dozvolu.
 - **Poslužitelj:** AWS EC2 s javnom adresom, na kojem radi aplikacija i baza.
 
 ## 1.4 Postojeći pristupi i opravdanost projekta

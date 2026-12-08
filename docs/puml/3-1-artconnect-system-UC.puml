@@ -1,6 +1,6 @@
 @startuml
 ' Dijagram obrazaca uporabe sustava ArtConnect (§3.1).
-' Akteri su lijevo, vanjski sustavi i Planer desno; svaki obrazac (UC-01 … UC-12)
+' Akteri su lijevo, vanjski sustavi i Planer desno; svaki obrazac (UC-01 … UC-10)
 ' pojavljuje se jednom, a njegova specifikacija je u §3.2.
 '
 ' Napomena o slici: veza UC-06 <<extend>> UC-05 ovdje prolazi kroz nevidljivu
@@ -43,7 +43,6 @@ rectangle "ArtConnect" {
     usecase "UC-01\nPrijaviti se i\nupravljati računom" as UC01
     usecase "UC-03\nPregledati javne\nprofile i portfolije" as UC03
     usecase "UC-05\nPregledati prilike" as UC05
-    usecase "UC-11\nPregledati obavijesti\n(opcionalno)" as UC11 #line.dashed
     usecase "UC-02\nUrediti profil\ni portfolio" as UC02
     usecase "UC-06\nPostaviti uvjete i\nprijaviti se na priliku" as UC06
     usecase "UC-07\nOdlučivati o prijavama" as UC07
@@ -53,7 +52,6 @@ rectangle "ArtConnect" {
     usecase "UC-10\nUpravljati platformom" as UC10
     ' Nevidljiva točka, služi samo za raspored (vidi napomenu na vrhu)
     usecase " " as Pregib #transparent;line:transparent
-    usecase "UC-12\nPregledati dnevnik\nadministratorskih radnji\n(opcionalno)" as UC12 #line.dashed
 }
 
 ' Generalizacija (isti stupac)
@@ -66,7 +64,6 @@ Posjetitelj -- UC01
 Posjetitelj -- UC03
 Posjetitelj -- UC05
 Prijavljeni -- UC01
-Prijavljeni -- UC11
 Umjetnik -- UC02
 Umjetnik -- UC05
 Umjetnik -- UC06
@@ -84,7 +81,6 @@ Administrator -- UC10
 ' Veze između obrazaca
 UC06 .. Pregib : <<extend>>\n[umjetnik se prijavljuje\nna otvorenu priliku]
 UC05 <.. Pregib
-UC10 <.. UC12 : <<extend>>
 
 ' Vanjski sustavi
 UC01 -- Google
@@ -99,5 +95,6 @@ UC01 -[hidden]--- Google
 UC05 -[hidden]--- OSM
 UC08 -[hidden]--- Calendar
 UC09 -[hidden]--- Planer
-Pregib -[hidden]- UC12
+' Drži UC-10 gore desno, kao prije uklanjanja UC-11 i UC-12
+Pregib -[hidden]- UC10
 @enduml

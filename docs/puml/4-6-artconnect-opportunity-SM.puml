@@ -12,8 +12,8 @@ SELECTION --> FINISHED : objava rezultata (RES-01-BE1)
 note right of PREPARATION
   Prva objava postavlja publishedAt.
   Ponovno otvaranje ga ne mijenja.
-  Do ADM-02-BE organizatori se
-  smatraju odobrenima za objavu.
+  Svi organizatori smatraju se
+  odobrenima za objavu.
 end note
 
 note bottom of CLOSED
