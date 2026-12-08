@@ -135,17 +135,18 @@ Svi pozivi backenda idu kroz `apiFetch` iz `api/client.ts`, nikad kroz vlastiti 
 
 ![ER dijagram podataka sustava ArtConnect](assets/diagrams/4-2-artconnect-data-ERD.svg)
 
-**Slika 4.2. ER dijagram tablica 1. ciklusa**
+**Slika 4.2. ER dijagram tablica sheme**
 
 **Izvor dijagrama:** [`docs/puml/4-2-artconnect-data-ERD.puml`](puml/4-2-artconnect-data-ERD.puml)
 
-Dijagram prikazuje tablice koje postoje nakon 1. ciklusa, s ključevima i najvažnijim stupcima. Svi stupci i ograničenja su u Liquibase changelogovima ([`db/changelog/changes/`](../backend/src/main/resources/db/changelog/changes/)), a tablice za prijave, rezultate, izvještaje i obavijesti dodaju se u 2. ciklusu.
+Dijagram prikazuje tablice koje postoje u shemi, s ključevima i najvažnijim stupcima. Svi stupci i ograničenja su u Liquibase changelogovima ([`db/changelog/changes/`](../backend/src/main/resources/db/changelog/changes/)), a tablice za rezultate, izvještaje i obavijesti dodaju se uz svoje zadatke.
 
 | Skupina | Tablice | Što pohranjuju |
 | --- | --- | --- |
 | Korisnici | `users`, `organizer_profiles` | Korisnički račun s ulogom, statusom i odobrenjem organizatora; naziv organizacije. |
 | Portfolio umjetnika | `artist_profiles`, `artist_links`, `past_exhibitions`, `artist_profile_art_fields`, `artworks`, `artwork_images`, `stored_files` | Profil umjetnika, poveznice, prethodne izložbe, područja umjetnosti, djela i njihove slike. `stored_files` čuva podatke o datoteci, a sama datoteka je na disku. |
 | Prilike | `opportunities`, `opportunity_art_fields` | Prilika s rokom, lokacijom, statusom i područjima umjetnosti. |
+| Prijave | `application_requirements`, `applications`, `application_items`, `application_status_history` | Zahtjevi prijave koje organizator definira na prilici, prijava umjetnika sa statusom, prilozi prijave (tekst, poveznica, datoteka ili djelo iz portfolija) i povijest prijelaza statusa. |
 | Šifrarnici i postavke | `art_fields`, `opportunity_types`, `system_settings` | Područja umjetnosti, vrste prilika i postavke koje mijenja administrator (npr. ograničenja datoteka). |
 | Sesije | `spring_session`, `spring_session_attributes` | Prijavljene sesije; njima izravno upravlja Spring Session. |
 
@@ -155,6 +156,9 @@ Dijagram prikazuje tablice koje postoje nakon 1. ciklusa, s ključevima i najva�
 - Stavke šifrarnika se ne brišu nego isključuju (`active = false`), da postojeće prilike i profili ne izgube vezu.
 - Brisanjem korisnika brišu se i njegovi profili, djela i datoteke. Korisnik koji ima prilike ne može se izbrisati iz baze (račun se anonimizira), a stavka šifrarnika ne može se izbrisati dok je netko koristi.
 - Prilike i djela imaju oznaku `hidden_by_admin`, a prilike i `archived`. Takav se sadržaj ne briše, nego se ne prikazuje javno.
+- Umjetnik može imati samo jednu nepovučenu prijavu na istu priliku, to provodi parcijalni jedinstveni indeks `ux_app_active` nad `applications`, pa povučene prijave ne sprječavaju novu.
+- Prilog prijave (`application_items`) drži najviše jednu vrijednost: tekst, poveznicu, datoteku ili djelo. Datoteka i djelo i dalje pripadaju umjetniku, pa ih brisanje samo odveže od priloga (`ON DELETE SET NULL`) — zato baza dopušta i stavku bez vrijednosti, a pravilo "točno jedna vrijednost" provjerava servis pri predaji.
+- Prijava preživljava brisanje računa jer organizator mora zadržati zapis odluke, račun se anonimizira.
 - Javna pretraga prilika koristi indekse za status i rok, grad, područja umjetnosti i pretragu teksta naslova i opisa, pa ostaje brza i uz više podataka.
 
 ### 4.3.2 Reprezentativni UML dijagram razreda
