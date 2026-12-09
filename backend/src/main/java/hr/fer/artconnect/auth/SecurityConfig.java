@@ -1,5 +1,7 @@
 package hr.fer.artconnect.auth;
 
+import java.io.IOException;
+
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +16,8 @@ import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -24,7 +28,9 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 
 import hr.fer.artconnect.auth.domain.UserStatus;
 import hr.fer.artconnect.auth.domain.UserRepository;
+import hr.fer.artconnect.common.ErrorCode;
 import hr.fer.artconnect.common.SecurityErrorHandler;
+import jakarta.servlet.http.HttpServletResponse;
 import tools.jackson.databind.ObjectMapper;
 
 @Configuration
@@ -70,7 +76,7 @@ public class SecurityConfig {
                 }
             })
             .failureHandler((request, response, exception) ->
-                    response.sendRedirect("/?login=error"))
+                    handleGoogleLoginFailure(response, exception))
         );
         // API ne treba spremati zahtjev radi preusmjeravanja nakon prijave.
         http.requestCache(cache -> cache.disable());
@@ -103,6 +109,16 @@ public class SecurityConfig {
         http.addFilterBefore(new OnboardingEnforcementFilter(users, errors), AuthorizationFilter.class);
         http.securityContext(context -> context.securityContextRepository(securityContextRepository));
         return http.build();
+    }
+
+    void handleGoogleLoginFailure(HttpServletResponse response, AuthenticationException exception) throws IOException {
+        // Početna stranica iz ovog koda može prepoznati blokirani račun.
+        if (exception instanceof OAuth2AuthenticationException oauthError
+                && ErrorCode.USER_BLOCKED.name().equals(oauthError.getError().getErrorCode())) {
+            response.sendRedirect("/?error=USER_BLOCKED");
+        } else {
+            response.sendRedirect("/?login=error");
+        }
     }
 
     @Bean

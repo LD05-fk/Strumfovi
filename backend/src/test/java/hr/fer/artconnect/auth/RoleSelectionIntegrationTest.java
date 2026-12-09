@@ -130,7 +130,9 @@ class RoleSelectionIntegrationTest extends IntegrationTestBase {
                     String.class, id)).isNull();
         }
 
-        mockMvc.perform(post("/api/v1/me/role").with(authentication(auth)).cookie(csrfCookie)
+        // Nakon prvog odabira aplikacija u istoj sesiji koristi novu ulogu.
+        var updatedAuth = TestPrincipals.authentication(user);
+        mockMvc.perform(post("/api/v1/me/role").with(authentication(updatedAuth)).cookie(csrfCookie)
                         .header("X-XSRF-TOKEN", csrfCookie.getValue())
                         .contentType("application/json").content("{\"role\":\"ARTIST\"}"))
                 .andExpect(status().isConflict())
@@ -148,8 +150,10 @@ class RoleSelectionIntegrationTest extends IntegrationTestBase {
             var first = executor.submit(() -> chooseOrganizer(auth, start, csrfCookie));
             var second = executor.submit(() -> chooseOrganizer(auth, start, csrfCookie));
             start.countDown();
+            // Drugi zahtjev može doći do servisa (409) ili zateći već promijenjenu ulogu (401).
             assertThat(new Integer[] {first.get(30, TimeUnit.SECONDS), second.get(30, TimeUnit.SECONDS)})
-                    .containsExactlyInAnyOrder(200, 409);
+                    .contains(200)
+                    .anyMatch(status -> status == 409 || status == 401);
         }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM organizer_profiles WHERE user_id = ?",
                 Integer.class, id)).isEqualTo(1);

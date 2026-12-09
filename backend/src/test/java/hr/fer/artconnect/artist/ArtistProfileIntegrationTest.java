@@ -108,8 +108,7 @@ class ArtistProfileIntegrationTest extends IntegrationTestBase {
 
     @Test
     void korisnikuKojiJosNijeOdabraoUloguVracaOnboardingRequired() throws Exception {
-        UUID artistId = loginAs("ARTIST");
-        jdbc.update("UPDATE users SET status = 'ONBOARDING', role = NULL WHERE id = ?", artistId);
+        loginOnboarding();
 
         mockMvc.perform(get(PATH))
                 .andExpect(status().isForbidden())

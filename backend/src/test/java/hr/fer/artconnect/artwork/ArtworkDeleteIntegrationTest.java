@@ -78,7 +78,7 @@ class ArtworkDeleteIntegrationTest extends IntegrationTestBase {
     void onboardingIblokiraniUmjetnikDobivajuForbidden() throws Exception {
         UUID artistId = loginAs("ARTIST");
         UUID artworkId = createArtwork(artistId);
-        jdbc.update("UPDATE users SET status = 'ONBOARDING', role = NULL WHERE id = ?", artistId);
+        loginOnboarding();
 
         mockMvc.perform(deleteRequest(artworkId).with(withCsrf()))
                 .andExpect(status().isForbidden())

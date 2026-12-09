@@ -186,8 +186,7 @@ class ArtworkIntegrationTest extends IntegrationTestBase {
 
     @Test
     void korisnikuKojiJosNijeOdabraoUloguVracaOnboardingRequired() throws Exception {
-        UUID artistId = loginAs("ARTIST");
-        jdbc.update("UPDATE users SET status = 'ONBOARDING', role = NULL WHERE id = ?", artistId);
+        loginOnboarding();
 
         send(body("Morska tišina", 2024, "Ulje", null, null, "PRIVATE"))
                 .andExpect(status().isForbidden())

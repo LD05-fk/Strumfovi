@@ -81,9 +81,7 @@ class OrganizerProfileIntegrationTest extends IntegrationTestBase {
 
     @Test
     void onboardingKorisnikuVracaOnboardingRequired() throws Exception {
-        UUID organizerId = loginAs("ORGANIZER");
-        jdbc.update("UPDATE users SET status = 'ONBOARDING', role = NULL, organizer_approval = NULL WHERE id = ?",
-                organizerId);
+        loginOnboarding();
 
         mockMvc.perform(get(PATH))
                 .andExpect(status().isForbidden())

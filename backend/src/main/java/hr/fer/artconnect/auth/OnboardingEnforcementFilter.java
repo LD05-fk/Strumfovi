@@ -20,12 +20,13 @@ public class OnboardingEnforcementFilter extends OncePerRequestFilter {
     // Istu obradu kodiranih segmenata putanje koristi Springovo usmjeravanje zahtjeva.
     private static final PathPatternRequestMatcher.Builder PATHS = PathPatternRequestMatcher.withDefaults();
     private static final RequestMatcher API = PATHS.matcher("/api/v1/**");
-    private static final RequestMatcher ALLOWED = new OrRequestMatcher(
+    private static final RequestMatcher SKIP_ACCOUNT_CHECK = new OrRequestMatcher(
+            PATHS.matcher(HttpMethod.POST, "/api/v1/auth/logout"),
+            PATHS.matcher(HttpMethod.GET, "/api/v1/auth/csrf"));
+    private static final RequestMatcher ALLOWED_DURING_ONBOARDING = new OrRequestMatcher(
             PATHS.matcher(HttpMethod.GET, "/api/v1/me"),
             PATHS.matcher(HttpMethod.DELETE, "/api/v1/me"),
             PATHS.matcher(HttpMethod.POST, "/api/v1/me/role"),
-            PATHS.matcher(HttpMethod.POST, "/api/v1/auth/logout"),
-            PATHS.matcher(HttpMethod.GET, "/api/v1/auth/csrf"),
             PATHS.matcher(HttpMethod.GET, "/api/v1/opportunities/{opportunityId}"));
 
     private final UserRepository users;
@@ -40,16 +41,26 @@ public class OnboardingEnforcementFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (API.matches(request) && !ALLOWED.matches(request)
+        if (API.matches(request) && !SKIP_ACCOUNT_CHECK.matches(request)
                 && authentication != null && authentication.isAuthenticated()
                 && authentication.getPrincipal() instanceof ArtConnectPrincipal principal) {
-            // Status iz sesije može biti zastario, zato odlučujemo prema bazi.
-            var user = users.findById(principal.getUserId());
-            if (user.isEmpty()) {
-                errors.write(response, ErrorCode.UNAUTHENTICATED);
+            // Sesija pamti stanje pri prijavi, a baza ima trenutačni status i ulogu.
+            var user = users.findById(principal.getUserId()).orElse(null);
+            boolean blocked = user != null && user.getStatus() == UserStatus.BLOCKED;
+            if (user == null || user.getStatus() == UserStatus.DELETED || blocked
+                    || user.getRole() != principal.getRole()) {
+                // Svaki uređaj gubi svoju sesiju tek kad pošalje zahtjev.
+                var session = request.getSession(false);
+                if (session != null) {
+                    session.invalidate();
+                }
+                SecurityContextHolder.clearContext();
+                errors.write(response, blocked ? ErrorCode.USER_BLOCKED : ErrorCode.UNAUTHENTICATED);
                 return;
             }
-            if (user.get().getStatus() == UserStatus.ONBOARDING) {
+
+            // Ove iznimke dopuštaju dovršetak onboardinga nakon provjere računa.
+            if (user.getStatus() == UserStatus.ONBOARDING && !ALLOWED_DURING_ONBOARDING.matches(request)) {
                 errors.write(response, ErrorCode.ONBOARDING_REQUIRED);
                 return;
             }

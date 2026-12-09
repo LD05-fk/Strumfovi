@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,6 +30,43 @@ class DevLoginIntegrationTest extends IntegrationTestBase {
 
     @Autowired
     JdbcTemplate jdbcTemplate;
+    @Autowired
+    FindByIndexNameSessionRepository<?> sessions;
+
+    @Test
+    void blokiranjePonistavaSvakuSesijuPriNjezinomSljedecemZahtjevu() throws Exception {
+        String email = "blokirani@artconnect.test";
+        UUID userId = addUser(email, "ARTIST", "ACTIVE");
+        Cookie[] logins = {login(email), login(email)};
+
+        jdbcTemplate.update("UPDATE users SET status = 'BLOCKED' WHERE id = ?", userId);
+
+        // Druga sesija mora dobiti vlastiti 403 kad prvi put pošalje zahtjev.
+        for (Cookie session : logins) {
+            mockMvc.perform(get("/api/v1/me").cookie(session))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.error.code").value("USER_BLOCKED"))
+                    .andExpect(jsonPath("$.error.message").value("Vaš račun je blokiran."));
+        }
+        assertThat(sessions.findByPrincipalName(userId.toString())).isEmpty();
+    }
+
+    @Test
+    void promjenaUlogeIBrisanjeRacunaPonistavajuSesiju() throws Exception {
+        String email = "stara-sesija@artconnect.test";
+        UUID userId = addUser(email, "ARTIST", "ACTIVE");
+        Cookie artistSession = login(email);
+
+        jdbcTemplate.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", userId);
+        expectInvalidSession(userId, artistSession);
+        Cookie adminSession = login(email);
+        mockMvc.perform(get("/api/v1/me").cookie(adminSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("ADMIN"));
+
+        jdbcTemplate.update("UPDATE users SET status = 'DELETED' WHERE id = ?", userId);
+        expectInvalidSession(userId, adminSession);
+    }
 
     @Test
     void prijavaPostavljaPrincipalUSesijuINormaliziraEmail() throws Exception {
@@ -162,6 +200,24 @@ class DevLoginIntegrationTest extends IntegrationTestBase {
                         .content("{\"email\":\"" + emailAtLimit + "\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("NOT_FOUND"));
+    }
+
+    private Cookie login(String email) throws Exception {
+        Cookie cookie = mockMvc.perform(post(LOGIN_PATH)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getCookie("SESSION");
+        assertThat(cookie).isNotNull();
+        return cookie;
+    }
+
+    private void expectInvalidSession(UUID userId, Cookie oldSession) throws Exception {
+        mockMvc.perform(get("/api/v1/me").cookie(oldSession))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("UNAUTHENTICATED"));
+        // Sam 401 ne pokazuje je li sesija stvarno uklonjena iz baze.
+        assertThat(sessions.findByPrincipalName(userId.toString())).isEmpty();
     }
 
     private UUID addUser(String email, String role, String status) {

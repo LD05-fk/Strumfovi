@@ -31,7 +31,7 @@ postoji sesija, prijavljeni korisnik uzima se u obzir pri odluci o vidljivosti.
 | Pozivatelj | Umjetnik | Djela koja može vidjeti |
 | --- | --- | --- |
 | Posjetitelj ili drugi korisnik | aktivan umjetnik | samo `PUBLIC` i `hiddenByAdmin: false` |
-| Vlasnik portfolija | umjetnik s bilo kojim statusom | sva djela, uključujući `PRIVATE` i skrivena |
+| Vlasnik portfolija s valjanom sesijom | aktivan umjetnik | sva djela, uključujući `PRIVATE` i skrivena |
 | Administrator | umjetnik s bilo kojim statusom | sva djela, uključujući `PRIVATE` i skrivena |
 | Posjetitelj ili drugi korisnik | blokiran ili obrisan umjetnik | ništa; popis i detalj vraćaju `404 NOT_FOUND` |
 
@@ -40,6 +40,9 @@ Za popis, nepostojeći korisnik ili korisnik koji nije umjetnik također vraća
 pozivatelj ne smije vidjeti; time se ne otkriva postojanje privatnih ili
 skrivenih djela. Neispravni parametri straničenja vraćaju
 `400 VALIDATION_ERROR`.
+
+Ako je pozivateljev račun blokiran ili obrisan, njegova se sesija poništava pri
+sljedećem zahtjevu i vraća se `403 USER_BLOCKED` ili `401 UNAUTHENTICATED`.
 
 ## POST /artworks
 

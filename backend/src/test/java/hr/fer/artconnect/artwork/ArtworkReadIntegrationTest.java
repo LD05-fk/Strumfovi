@@ -83,7 +83,7 @@ class ArtworkReadIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void blokiranIObrisanUmjetnikNisuJavnoDostupniAliDostupniSuVlasnikuIAdminu() throws Exception {
+    void djelaBlokiranogIObrisanogUmjetnikaDostupnaSuAdministratoru() throws Exception {
         UUID artistId = loginAs("ARTIST");
         UUID artworkId = createArtwork(artistId, "PUBLIC", false);
         jdbc.update("UPDATE users SET status = 'BLOCKED' WHERE id = ?", artistId);
@@ -94,7 +94,8 @@ class ArtworkReadIntegrationTest extends IntegrationTestBase {
         mockMvc.perform(get(ARTWORKS_PATH + artworkId).with(anonymous()))
                 .andExpect(status().isNotFound());
         mockMvc.perform(get(ARTWORKS_PATH + artworkId))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("USER_BLOCKED"));
 
         loginAs("ADMIN");
         mockMvc.perform(get(ARTISTS_PATH + artistId + "/artworks"))

@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import hr.fer.artconnect.auth.domain.User;
 import hr.fer.artconnect.auth.domain.UserRepository;
 import hr.fer.artconnect.auth.domain.UserStatus;
+import hr.fer.artconnect.common.ErrorCode;
 
 @Service
 public class ArtConnectOidcUserService extends OidcUserService {
@@ -57,12 +58,14 @@ public class ArtConnectOidcUserService extends OidcUserService {
 
         if (existingUser.isPresent()) {
             var user = existingUser.get();
+            rejectBlocked(user);
             user.updateGoogleProfile(email, displayName, avatarUrl);
             return new ArtConnectPrincipal(user, oidcUser);
         }
         var userByEmail = userRepository.findByEmailIgnoreCase(email);
         if (userByEmail.isPresent()) {
             var user = userByEmail.get();
+            rejectBlocked(user);
 
             if (user.getStatus() != UserStatus.INVITED) {
                 throw new OAuth2AuthenticationException(new OAuth2Error("account_conflict"),
@@ -76,5 +79,12 @@ public class ArtConnectOidcUserService extends OidcUserService {
         user = userRepository.save(user);
         return new ArtConnectPrincipal(user, oidcUser);
 
+    }
+
+    private void rejectBlocked(User user) {
+        // Greška zaustavlja Google prijavu prije spremanja korisnika u sesiju.
+        if (user.getStatus() == UserStatus.BLOCKED) {
+            throw new OAuth2AuthenticationException(new OAuth2Error(ErrorCode.USER_BLOCKED.name()));
+        }
     }
 }

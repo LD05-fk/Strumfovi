@@ -43,11 +43,10 @@ class AuthEndpointsIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.id").value(userId.toString()))
                 .andExpect(jsonPath("$.role").value("ARTIST"));
 
-        jdbc.update("UPDATE users SET role = 'ORGANIZER', organizer_approval = 'PENDING' WHERE id = ?", userId);
+        jdbc.update("UPDATE users SET display_name = 'Novo ime' WHERE id = ?", userId);
         mockMvc.perform(get("/api/v1/me").cookie(sessionCookie))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.role").value("ORGANIZER"))
-                .andExpect(jsonPath("$.organizerApproval").value("PENDING"));
+                .andExpect(jsonPath("$.displayName").value("Novo ime"));
 
         var csrfCookie = csrfCookie();
         mockMvc.perform(get("/api/v1/auth/csrf").cookie(csrfCookie))

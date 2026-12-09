@@ -110,7 +110,7 @@ class ArtworkUpdateIntegrationTest extends IntegrationTestBase {
     void onboardingKorisnikuVracaOnboardingRequired() throws Exception {
         UUID artistId = loginAs("ARTIST");
         UUID artworkId = createArtwork(artistId);
-        jdbc.update("UPDATE users SET status = 'ONBOARDING', role = NULL WHERE id = ?", artistId);
+        loginOnboarding();
 
         update(artworkId, validBody("Naslov", "PUBLIC"))
                 .andExpect(status().isForbidden())

@@ -47,8 +47,11 @@ kad ga vlasnik ili administrator smije vidjeti.
 | --- | --- | --- | --- | --- |
 | Posjetitelj (neprijavljen) | 200 | `404 NOT_FOUND` | `404 NOT_FOUND` | `403 FORBIDDEN` |
 | Drugi prijavljeni korisnik | 200 | `404 NOT_FOUND` | `404 NOT_FOUND` | `403 FORBIDDEN` |
-| Vlasnik datoteke | 200 | 200 | 200 | 200 |
+| Vlasnik datoteke | 200 | 200 | `403 USER_BLOCKED` ili `401 UNAUTHENTICATED` | 200 |
 | Administrator | 200 | 200 | 200 | 200 |
+
+Ako je pozivateljev račun blokiran ili obrisan, njegova se sesija poništava pri
+sljedećem zahtjevu, neovisno o vrsti datoteke.
 
 Slika djela koristi isto pravilo vidljivosti kao samo djelo (vidi
 [djela](artworks.md#pravila-vidljivosti-za-oba-get-endpointa)): odbijanje je
