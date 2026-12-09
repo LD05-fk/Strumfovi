@@ -49,11 +49,14 @@ class AuthControllerTest {
 
     @Test
     void odabirUlogeVracaAktualnogKorisnika() throws Exception {
+        // Prije odabira uloge filter učitava istog onboarding korisnika iz baze.
+        var onboarding = user(null, UserStatus.ONBOARDING);
+        when(userRepository.findById(onboarding.getId())).thenReturn(Optional.of(onboarding));
         for (var role : new UserRole[] {UserRole.ARTIST, UserRole.ORGANIZER}) {
             var user = user(role, UserStatus.ACTIVE);
             when(roleSelectionService.chooseRole(role)).thenReturn(user);
             mvc.perform(post("/api/v1/me/role")
-                            .with(authentication(TestPrincipals.authentication(user)))
+                            .with(authentication(TestPrincipals.authentication(onboarding)))
                             .with(csrf())
                             .contentType("application/json").content("{\"role\":\"" + role + "\"}"))
                     .andExpect(status().isOk())
@@ -65,6 +68,7 @@ class AuthControllerTest {
     @Test
     void neispravnaUlogaIliTijeloVraca400() throws Exception {
         var user = user(null, UserStatus.ONBOARDING);
+        when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         for (String body : new String[] {"", "{}", "null", "{\"role\":null}", "{\"role\":\"ADMIN\"}",
                 "{\"role\":\"UNKNOWN\"}", "{\"role\":\"\"}"}) {
             mvc.perform(post("/api/v1/me/role")
@@ -94,6 +98,7 @@ class AuthControllerTest {
     @Test
     void ponovljeniOdabirVraca409() throws Exception {
         var user = user(UserRole.ARTIST, UserStatus.ACTIVE);
+        when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
         when(roleSelectionService.chooseRole(UserRole.ARTIST)).thenThrow(new ApiException(
                 ErrorCode.ROLE_ALREADY_CHOSEN, "Uloga je već odabrana."));
         mvc.perform(post("/api/v1/me/role")
@@ -106,16 +111,15 @@ class AuthControllerTest {
 
     @Test
     void meVracaAktualnePodatkeIzBaze() throws Exception {
-        var user = user(UserRole.ARTIST, UserStatus.ACTIVE);
+        var user = user(UserRole.ORGANIZER, UserStatus.ACTIVE);
         var sessionAuthentication = TestPrincipals.authentication(user);
         when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
 
         mvc.perform(get("/api/v1/me").with(authentication(sessionAuthentication)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.role").value("ARTIST"));
+                .andExpect(jsonPath("$.displayName").value("Korisnik"));
 
-        // Uloga u principalu ostaje ARTIST, ali je administrator promijenio red u bazi.
-        when(user.getRole()).thenReturn(UserRole.ORGANIZER);
+        // Profilni podaci mogu se promijeniti dok korisnik nastavlja raditi s istom ulogom.
         when(user.getOrganizerApproval()).thenReturn(OrganizerApproval.PENDING);
         when(user.getDisplayName()).thenReturn("Novo ime");
         when(user.getAvatarUrl()).thenReturn("https://example.com/avatar.png");
