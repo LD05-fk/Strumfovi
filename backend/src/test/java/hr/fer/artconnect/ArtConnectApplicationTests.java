@@ -292,8 +292,14 @@ class ArtConnectApplicationTests {
 				select count(*) from databasechangelog where id like 'ART-01-DB-%'
 				""", Integer.class);
 		assertThat(artworkChangeSets).isEqualTo(18);
+		// Liquibase vraća changesetove s kraja, pa se s ART-01-DB moraju vratiti i svi primijenjeni poslije njih.
+		int changeSetsFromArtworksOn = jdbc.queryForObject("""
+				select count(*) from databasechangelog
+				where orderexecuted >= (
+					select min(orderexecuted) from databasechangelog where id like 'ART-01-DB-%')
+				""", Integer.class);
 		try {
-			liquibase.rollback(artworkChangeSets, new Contexts("dev"), new LabelExpression());
+			liquibase.rollback(changeSetsFromArtworksOn, new Contexts("dev"), new LabelExpression());
 		} finally {
 			liquibase.close();
 		}

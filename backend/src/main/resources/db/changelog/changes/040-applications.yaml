@@ -1,0 +1,578 @@
+databaseChangeLog:
+  - changeSet:
+      id: APP-01-DB-create-application-requirements
+      author: lukadimjasevic
+      comment: Stavke zahtjeva prijave koje organizator definira na prilici
+      changes:
+        - createTable:
+            tableName: application_requirements
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_application_requirements
+              - column:
+                  name: opportunity_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: label
+                  type: varchar(200)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: type
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: max_count
+                  type: smallint
+                  defaultValueNumeric: "1"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: required
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: position
+                  type: smallint
+                  defaultValueNumeric: "0"
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropTable:
+            tableName: application_requirements
+
+  - changeSet:
+      id: APP-01-DB-fk-app-req-opportunity
+      author: lukadimjasevic
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: application_requirements
+            baseColumnNames: opportunity_id
+            constraintName: fk_app_req_opportunity
+            referencedTableName: opportunities
+            referencedColumnNames: id
+            onDelete: CASCADE
+      rollback:
+        - dropForeignKeyConstraint:
+            baseTableName: application_requirements
+            constraintName: fk_app_req_opportunity
+
+  - changeSet:
+      id: APP-01-DB-check-app-req-type
+      author: lukadimjasevic
+      changes:
+        - sql:
+            sql: >-
+              ALTER TABLE application_requirements
+              ADD CONSTRAINT ck_app_req_type
+                CHECK (type IN ('IMAGES', 'PDF', 'TEXT', 'LINK', 'PORTFOLIO_WORKS'))
+      rollback:
+        - sql:
+            sql: ALTER TABLE application_requirements DROP CONSTRAINT ck_app_req_type
+
+  - changeSet:
+      id: APP-01-DB-check-app-req-max-count
+      author: lukadimjasevic
+      comment: Gornja granica je i gornja granica datoteka po prijavi (upload.application.maxFiles)
+      changes:
+        - sql:
+            sql: >-
+              ALTER TABLE application_requirements
+              ADD CONSTRAINT ck_app_req_max_count CHECK (max_count BETWEEN 1 AND 10)
+      rollback:
+        - sql:
+            sql: ALTER TABLE application_requirements DROP CONSTRAINT ck_app_req_max_count
+
+  - changeSet:
+      id: APP-01-DB-index-app-req-opportunity
+      author: lukadimjasevic
+      comment: Dohvat zahtjeva prilike sortiranih za prikaz
+      changes:
+        - createIndex:
+            tableName: application_requirements
+            indexName: ix_app_req_opportunity
+            columns:
+              - column:
+                  name: opportunity_id
+              - column:
+                  name: position
+      rollback:
+        - dropIndex:
+            tableName: application_requirements
+            indexName: ix_app_req_opportunity
+
+  - changeSet:
+      id: APP-01-DB-create-applications
+      author: lukadimjasevic
+      comment: Prijava umjetnika na priliku
+      changes:
+        - createTable:
+            tableName: applications
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_applications
+              - column:
+                  name: opportunity_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: artist_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(16)
+                  defaultValue: SUBMITTED
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status_message
+                  type: text
+              - column:
+                  name: submitted_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: decided_at
+                  type: timestamptz
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropTable:
+            tableName: applications
+
+  - changeSet:
+      id: APP-01-DB-fk-applications-opportunity
+      author: lukadimjasevic
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: applications
+            baseColumnNames: opportunity_id
+            constraintName: fk_applications_opportunity
+            referencedTableName: opportunities
+            referencedColumnNames: id
+            onDelete: CASCADE
+      rollback:
+        - dropForeignKeyConstraint:
+            baseTableName: applications
+            constraintName: fk_applications_opportunity
+
+  - changeSet:
+      id: APP-01-DB-fk-applications-artist
+      author: lukadimjasevic
+      comment: Bez kaskade - anonimizirani korisnik ostaje jer prijava mora preživjeti brisanje računa
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: applications
+            baseColumnNames: artist_id
+            constraintName: fk_applications_artist
+            referencedTableName: users
+            referencedColumnNames: id
+      rollback:
+        - dropForeignKeyConstraint:
+            baseTableName: applications
+            constraintName: fk_applications_artist
+
+  - changeSet:
+      id: APP-01-DB-check-applications-status
+      author: lukadimjasevic
+      changes:
+        - sql:
+            sql: >-
+              ALTER TABLE applications
+              ADD CONSTRAINT ck_applications_status
+                CHECK (status IN ('SUBMITTED', 'UNDER_REVIEW', 'NEEDS_INFO', 'ACCEPTED', 'REJECTED', 'WITHDRAWN'))
+      rollback:
+        - sql:
+            sql: ALTER TABLE applications DROP CONSTRAINT ck_applications_status
+
+  - changeSet:
+      id: APP-01-DB-index-ux-app-active
+      author: lukadimjasevic
+      comment: Jedna nepovučena prijava po umjetniku i prilici (ALREADY_APPLIED)
+      changes:
+        - sql:
+            sql: >-
+              CREATE UNIQUE INDEX ux_app_active
+              ON applications (opportunity_id, artist_id)
+              WHERE status <> 'WITHDRAWN'
+      rollback:
+        - sql:
+            sql: DROP INDEX ux_app_active
+
+  - changeSet:
+      id: APP-01-DB-index-app-artist
+      author: lukadimjasevic
+      comment: Popis Moje prijave od najnovije
+      changes:
+        - sql:
+            sql: >-
+              CREATE INDEX ix_app_artist
+              ON applications (artist_id, created_at DESC)
+      rollback:
+        - sql:
+            sql: DROP INDEX ix_app_artist
+
+  - changeSet:
+      id: APP-01-DB-index-app-opp-status
+      author: lukadimjasevic
+      comment: Prijave prilike po statusu - pregled organizatora, brojači, statistika, HAS_APPLICATIONS
+      changes:
+        - createIndex:
+            tableName: applications
+            indexName: ix_app_opp_status
+            columns:
+              - column:
+                  name: opportunity_id
+              - column:
+                  name: status
+      rollback:
+        - dropIndex:
+            tableName: applications
+            indexName: ix_app_opp_status
+
+  - changeSet:
+      id: APP-01-DB-index-app-created-at
+      author: lukadimjasevic
+      comment: Mjesečni izvještaj broji prve predaje, a submitted_at se mijenja pri ponovnoj predaji
+      changes:
+        - createIndex:
+            tableName: applications
+            indexName: ix_app_created_at
+            columns:
+              - column:
+                  name: created_at
+      rollback:
+        - dropIndex:
+            tableName: applications
+            indexName: ix_app_created_at
+
+  - changeSet:
+      id: APP-01-DB-create-application-items
+      author: lukadimjasevic
+      comment: Prilozi prijave - svaka stavka odgovara na jedan zahtjev prilike
+      changes:
+        - createTable:
+            tableName: application_items
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_application_items
+              - column:
+                  name: application_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: requirement_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: text_value
+                  type: text
+              - column:
+                  name: url_value
+                  type: varchar(1024)
+              - column:
+                  name: file_id
+                  type: uuid
+              - column:
+                  name: artwork_id
+                  type: uuid
+              - column:
+                  name: position
+                  type: smallint
+                  defaultValueNumeric: "0"
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropTable:
+            tableName: application_items
+
+  - changeSet:
+      id: APP-01-DB-fk-app-items-application
+      author: lukadimjasevic
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: application_items
+            baseColumnNames: application_id
+            constraintName: fk_app_items_application
+            referencedTableName: applications
+            referencedColumnNames: id
+            onDelete: CASCADE
+      rollback:
+        - dropForeignKeyConstraint:
+            baseTableName: application_items
+            constraintName: fk_app_items_application
+
+  - changeSet:
+      id: APP-01-DB-fk-app-items-requirement
+      author: lukadimjasevic
+      comment: Brisanjem zahtjeva nestaju i prilozi koji su na njega odgovarali
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: application_items
+            baseColumnNames: requirement_id
+            constraintName: fk_app_items_requirement
+            referencedTableName: application_requirements
+            referencedColumnNames: id
+            onDelete: CASCADE
+      rollback:
+        - dropForeignKeyConstraint:
+            baseTableName: application_items
+            constraintName: fk_app_items_requirement
+
+  - changeSet:
+      id: APP-01-DB-fk-app-items-file
+      author: lukadimjasevic
+      comment: Datoteka pripada umjetniku, ne stavci - brisanjem datoteke stavka ostaje prazna
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: application_items
+            baseColumnNames: file_id
+            constraintName: fk_app_items_file
+            referencedTableName: stored_files
+            referencedColumnNames: id
+            onDelete: SET NULL
+      rollback:
+        - dropForeignKeyConstraint:
+            baseTableName: application_items
+            constraintName: fk_app_items_file
+
+  - changeSet:
+      id: APP-01-DB-fk-app-items-artwork
+      author: lukadimjasevic
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: application_items
+            baseColumnNames: artwork_id
+            constraintName: fk_app_items_artwork
+            referencedTableName: artworks
+            referencedColumnNames: id
+            onDelete: SET NULL
+      rollback:
+        - dropForeignKeyConstraint:
+            baseTableName: application_items
+            constraintName: fk_app_items_artwork
+
+  - changeSet:
+      id: APP-01-DB-check-app-items-one-value
+      author: lukadimjasevic
+      comment: >-
+        Najviše jedna vrijednost po stavci. Nula je dopuštena jer file_id i artwork_id imaju
+        ON DELETE SET NULL - uz CHECK = 1 brisanje datoteke ili djela ne bi uspjelo.
+        Pravilo "točno jedna" provjerava servis pri predaji prijave.
+      changes:
+        - sql:
+            sql: >-
+              ALTER TABLE application_items
+              ADD CONSTRAINT ck_app_items_one_value
+                CHECK (num_nonnulls(text_value, url_value, file_id, artwork_id) <= 1)
+      rollback:
+        - sql:
+            sql: ALTER TABLE application_items DROP CONSTRAINT ck_app_items_one_value
+
+  - changeSet:
+      id: APP-01-DB-check-app-items-text-length
+      author: lukadimjasevic
+      changes:
+        - sql:
+            sql: >-
+              ALTER TABLE application_items
+              ADD CONSTRAINT ck_app_items_text_length
+                CHECK (text_value IS NULL OR char_length(text_value) <= 5000)
+      rollback:
+        - sql:
+            sql: ALTER TABLE application_items DROP CONSTRAINT ck_app_items_text_length
+
+  - changeSet:
+      id: APP-01-DB-index-app-items-application
+      author: lukadimjasevic
+      comment: Učitavanje priloga prijave redoslijedom
+      changes:
+        - createIndex:
+            tableName: application_items
+            indexName: ix_app_items_application
+            columns:
+              - column:
+                  name: application_id
+              - column:
+                  name: position
+      rollback:
+        - dropIndex:
+            tableName: application_items
+            indexName: ix_app_items_application
+
+  - changeSet:
+      id: APP-01-DB-index-app-items-file
+      author: lukadimjasevic
+      comment: Posao čišćenja nevezanih datoteka i provjera prava na prilog
+      changes:
+        - sql:
+            sql: >-
+              CREATE INDEX ix_app_items_file
+              ON application_items (file_id)
+              WHERE file_id IS NOT NULL
+      rollback:
+        - sql:
+            sql: DROP INDEX ix_app_items_file
+
+  - changeSet:
+      id: APP-01-DB-index-app-items-artwork
+      author: lukadimjasevic
+      comment: Smije li organizator vidjeti sliku priloženog privatnog djela
+      changes:
+        - sql:
+            sql: >-
+              CREATE INDEX ix_app_items_artwork
+              ON application_items (artwork_id)
+              WHERE artwork_id IS NOT NULL
+      rollback:
+        - sql:
+            sql: DROP INDEX ix_app_items_artwork
+
+  - changeSet:
+      id: APP-01-DB-create-application-status-history
+      author: lukadimjasevic
+      comment: Povijest prijelaza statusa prijave
+      changes:
+        - createTable:
+            tableName: application_status_history
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_application_status_history
+              - column:
+                  name: application_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: from_status
+                  type: varchar(16)
+              - column:
+                  name: to_status
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: message
+                  type: text
+              - column:
+                  name: changed_by
+                  type: uuid
+              - column:
+                  name: changed_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropTable:
+            tableName: application_status_history
+
+  - changeSet:
+      id: APP-01-DB-fk-app-history-application
+      author: lukadimjasevic
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: application_status_history
+            baseColumnNames: application_id
+            constraintName: fk_app_history_application
+            referencedTableName: applications
+            referencedColumnNames: id
+            onDelete: CASCADE
+      rollback:
+        - dropForeignKeyConstraint:
+            baseTableName: application_status_history
+            constraintName: fk_app_history_application
+
+  - changeSet:
+      id: APP-01-DB-fk-app-history-changed-by
+      author: lukadimjasevic
+      comment: NULL znači da je promjenu napravio sustav
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: application_status_history
+            baseColumnNames: changed_by
+            constraintName: fk_app_history_changed_by
+            referencedTableName: users
+            referencedColumnNames: id
+      rollback:
+        - dropForeignKeyConstraint:
+            baseTableName: application_status_history
+            constraintName: fk_app_history_changed_by
+
+  - changeSet:
+      id: APP-01-DB-check-app-history-statuses
+      author: lukadimjasevic
+      comment: Isti popis kao applications.status; from_status je NULL na prvoj predaji
+      changes:
+        - sql:
+            sql: >-
+              ALTER TABLE application_status_history
+              ADD CONSTRAINT ck_app_history_statuses
+                CHECK (
+                  (from_status IS NULL
+                    OR from_status IN ('SUBMITTED', 'UNDER_REVIEW', 'NEEDS_INFO', 'ACCEPTED', 'REJECTED', 'WITHDRAWN'))
+                  AND to_status IN ('SUBMITTED', 'UNDER_REVIEW', 'NEEDS_INFO', 'ACCEPTED', 'REJECTED', 'WITHDRAWN')
+                )
+      rollback:
+        - sql:
+            sql: ALTER TABLE application_status_history DROP CONSTRAINT ck_app_history_statuses
+
+  - changeSet:
+      id: APP-01-DB-index-app-history-application
+      author: lukadimjasevic
+      comment: Povijest na detalju prijave
+      changes:
+        - createIndex:
+            tableName: application_status_history
+            indexName: ix_app_history_application
+            columns:
+              - column:
+                  name: application_id
+              - column:
+                  name: changed_at
+      rollback:
+        - dropIndex:
+            tableName: application_status_history
+            indexName: ix_app_history_application

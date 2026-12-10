@@ -1,5 +1,5 @@
 @startuml
-' ER dijagram tablica 1. ciklusa (Liquibase changesetovi 001-009 i 021).
+' ER dijagram tablica sheme (Liquibase changesetovi 001-009, 021 i 040).
 ' Prikazani su ključevi i najvažniji stupci; svi stupci su u changelogovima.
 hide circle
 hide methods
@@ -97,6 +97,49 @@ entity "opportunity_art_fields" as opportunity_art_fields {
   * art_field_id : uuid <<PK, FK>>
 }
 
+entity "application_requirements" as application_requirements {
+  * id : uuid <<PK>>
+  --
+  * opportunity_id : uuid <<FK>>
+  label
+  type : IMAGES | PDF | TEXT | LINK | PORTFOLIO_WORKS
+  max_count : 1..10
+  required
+  position
+}
+
+entity "applications" as applications {
+  * id : uuid <<PK>>
+  --
+  * opportunity_id : uuid <<FK>>
+  * artist_id : uuid <<FK>>
+  status : SUBMITTED | UNDER_REVIEW | NEEDS_INFO | ACCEPTED | REJECTED | WITHDRAWN
+  status_message
+  submitted_at : zadnja predaja
+  decided_at
+  created_at : prva predaja
+}
+
+entity "application_items" as application_items {
+  * id : uuid <<PK>>
+  --
+  * application_id : uuid <<FK>>
+  * requirement_id : uuid <<FK>>
+  text_value | url_value | file_id | artwork_id
+  position
+}
+
+entity "application_status_history" as application_status_history {
+  * id : uuid <<PK>>
+  --
+  * application_id : uuid <<FK>>
+  from_status
+  to_status
+  message
+  changed_by : uuid <<FK>>
+  changed_at
+}
+
 entity "art_fields" as art_fields {
   * id : uuid <<PK>>
   --
@@ -147,5 +190,14 @@ opportunity_types ||--o{ opportunities
 opportunities ||--o{ opportunity_art_fields
 art_fields ||--o{ opportunity_art_fields
 users |o--o{ system_settings
+opportunities ||--o{ application_requirements
+opportunities ||--o{ applications
+users ||--o{ applications
+applications ||--o{ application_items
+application_requirements ||--o{ application_items
+stored_files |o--o{ application_items
+artworks |o--o{ application_items
+applications ||--o{ application_status_history
+users |o--o{ application_status_history
 spring_session ||--o{ spring_session_attributes
 @enduml
