@@ -31,8 +31,9 @@ class OnboardingEnforcementFilterTest {
     }
 
     @Test
-    void dopusteneMetodeIPutanjeProlazeBezProvjereStatusa() throws Exception {
-        login(UserStatus.ONBOARDING);
+    void dopusteneMetodeIPutanjeProlazeTijekomOnboardinga() throws Exception {
+        User user = login(UserStatus.ONBOARDING);
+        when(users.findById(user.getId())).thenReturn(Optional.of(user));
         for (String route : new String[] {"GET /api/v1/me", "DELETE /api/v1/me", "POST /api/v1/me/role",
                 "POST /api/v1/auth/logout", "GET /api/v1/auth/csrf",
                 "GET /api/v1/opportunities/00000000-0000-4000-8000-000000000001", "GET /onboarding"}) {
@@ -40,7 +41,7 @@ class OnboardingEnforcementFilterTest {
             filter.doFilter(new MockHttpServletRequest(parts[0], parts[1]), new MockHttpServletResponse(), chain);
         }
         verify(chain, times(7)).doFilter(any(), any());
-        verifyNoInteractions(users, errors);
+        verifyNoInteractions(errors);
     }
 
     @Test
@@ -68,11 +69,12 @@ class OnboardingEnforcementFilterTest {
 
     @Test
     void kodiranaDopustenaPutanjaOstajeDopustena() throws Exception {
-        login(UserStatus.ONBOARDING);
+        User user = login(UserStatus.ONBOARDING);
+        when(users.findById(user.getId())).thenReturn(Optional.of(user));
         filter.doFilter(new MockHttpServletRequest("GET", "/%61pi/v1/%6de"),
                 new MockHttpServletResponse(), chain);
         verify(chain).doFilter(any(), any());
-        verifyNoInteractions(users, errors);
+        verifyNoInteractions(errors);
     }
 
     @Test
@@ -94,7 +96,7 @@ class OnboardingEnforcementFilterTest {
     @Test
     void aktivniRedUBaziProlaziIakoJeSesijaJosOnboardingANepostojeciVraca401() throws Exception {
         User user = login(UserStatus.ONBOARDING);
-        var active = TestUsers.user(user.getId(), "google", "test@example.com", UserRole.ARTIST, UserStatus.ACTIVE);
+        var active = TestUsers.user(user.getId(), "google", "test@example.com", user.getRole(), UserStatus.ACTIVE);
         when(users.findById(user.getId())).thenReturn(Optional.of(active), Optional.empty());
         filter.doFilter(new MockHttpServletRequest("GET", "/api/v1/artists"),
                 new MockHttpServletResponse(), chain);

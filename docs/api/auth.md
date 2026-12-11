@@ -44,13 +44,14 @@ Zahtijeva valjanu sesiju. Vraća `200 OK` s podacima trenutno prijavljenog koris
 | `status` | `INVITED`, `ONBOARDING`, `ACTIVE`, `BLOCKED` ili `DELETED` |
 | `organizerApproval` | `PENDING`, `APPROVED` ili `null` |
 
-Podaci se pri svakom pozivu čitaju iz baze, pa odgovor prikazuje i promjene nastale
-nakon prijave. Time se ne mijenjaju ovlasti spremljene u samoj sesiji.
+Podaci se pri svakom pozivu čitaju iz baze, pa odgovor prikazuje i promjene
+profilnih podataka nastale nakon prijave.
 Endpoint je dostupan i korisniku u statusu `ONBOARDING`, kojemu je `role = null`.
 `organizerApproval` odnosi se na organizatore; za ostale uloge je `null`.
 
-Bez valjane prijave ili kada korisnik iz sesije više ne postoji u bazi, vraća
-`401 Unauthorized`:
+Bez valjane prijave, za obrisan ili nepostojeći račun te za sesiju sa starom
+ulogom vraća se `401 UNAUTHENTICATED`. Blokirani račun dobiva `403 USER_BLOCKED`.
+Primjer odgovora `401`:
 
 ```json
 {
@@ -86,18 +87,33 @@ zahtjeva samo jedan može uspjeti.
 | 400 | `VALIDATION_ERROR` | Prazno ili neispravno tijelo, nedostajuća ili nedopuštena uloga, uključujući `ADMIN` |
 | 401 | `UNAUTHENTICATED` | Nema valjane prijave |
 | 403 | `FORBIDDEN` | Nedostaje valjan CSRF token |
+| 403 | `USER_BLOCKED` | Račun je blokiran |
 | 409 | `ROLE_ALREADY_CHOSEN` | Status u bazi više nije `ONBOARDING` |
 
 Nakon potvrde transakcije `SessionAuthenticationUpdater` sprema novi principal
 i ovlast `ROLE_ARTIST` ili `ROLE_ORGANIZER` u istu sesiju. Sljedeći zahtjev
 s postojećim sesijskim kolačićem koristi nova prava bez ponovne prijave.
 
+## Provjera statusa računa i uloge
+
+`OnboardingEnforcementFilter` prije provjere prava pristupa čita aktualni status
+i ulogu prijavljenog korisnika iz baze. To vrijedi za zahtjeve pod `/api/v1/**`,
+uključujući javne rute kada zahtjev ima prijavljenu sesiju. Iznimke su
+`POST /api/v1/auth/logout` i `GET /api/v1/auth/csrf`.
+
+- Ako račun ne postoji ili je obrisan, vraća se `401 UNAUTHENTICATED`.
+- Ako je račun blokiran, vraća se `403 USER_BLOCKED` s porukom „Vaš račun je blokiran.”
+- Ako se uloga u bazi razlikuje od uloge u sesiji, vraća se `401 UNAUTHENTICATED`.
+
+U tim se slučajevima poništava sesija s kojom je zahtjev poslan. Svaka druga
+sesija istog korisnika provjerava se kad pošalje svoj sljedeći zahtjev. CSRF
+zaštita za zahtjeve koji mijenjaju stanje može prije ove provjere vratiti
+`403 FORBIDDEN`.
+
 ## Ograničenje tijekom odabira uloge
 
-`OnboardingEnforcementFilter` provjerava aktualni status u bazi nakon
-autentikacije, prije odluke o pristupu ruti. Prijavljenom korisniku u statusu
-`ONBOARDING` sve ostale rute pod `/api/v1/` vraćaju `403 ONBOARDING_REQUIRED`.
-Dopuštene su samo ove kombinacije metode i putanje:
+Nakon provjere računa prijavljeni korisnik u statusu `ONBOARDING` može pozvati
+sljedeće rute. Ostale rute pod `/api/v1/` vraćaju `403 ONBOARDING_REQUIRED`.
 
 - `GET /api/v1/me`
 - `DELETE /api/v1/me`
@@ -106,14 +122,11 @@ Dopuštene su samo ove kombinacije metode i putanje:
 - `GET /api/v1/auth/csrf`
 - `GET /api/v1/opportunities/{opportunityId}` (uz uobičajena pravila javne vidljivosti prilike)
 
-Izuzeće od filtra ne implementira samu rutu; brisanje računa pripada zasebnom
-zadatku. CSRF zaštita i dalje vrijedi za zahtjeve koji mijenjaju stanje i može
-vratiti `403 FORBIDDEN` prije provjere onboardinga.
+Brisanje računa pripada zasebnom zadatku.
 
 Anonimni posjetitelji i dalje mogu pregledavati javne rute. Prijavljeni korisnik
 u onboardingu prvo mora odabrati ulogu za pristup ostalim API rutama. Iznimka za
-javni detalj prilike ne zaobilazi pravila vidljivosti prilike. Putanje izvan API-ja
-nisu obuhvaćene ovim filtrom. Provjera blokiranih računa pripada EPIC-08.
+javni detalj prilike zadržava uobičajena pravila vidljivosti.
 
 ## POST /dev/login-as
 
@@ -163,7 +176,7 @@ Bez valjanog CSRF tokena u kolačiću i zaglavlju vraća `403 Forbidden` s kodom
 `AuthControllerTest` provjerava oblik odgovora, onboarding, aktualne podatke iz
 baze i greške prijave. `CurrentUserDtoTest` provjerava mapiranje entiteta u DTO.
 `AuthEndpointsIntegrationTest` koristi PostgreSQL i stvarni zapis sesije za
-provjeru CSRF-a, promjene uloge, odjave, brisanja sesije i ponovljene odjave.
+provjeru CSRF-a, osvježavanja profilnih podataka i ponašanja pri odjavi.
 `SecurityConfigTest` dodatno provjerava podudaranje CSRF kolačića i zaglavlja.
 
 `RoleSelectionServiceTest` i `RoleSelectionIntegrationTest` provjeravaju izbor

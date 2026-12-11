@@ -59,13 +59,13 @@ class ArtistPublicProfileIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void vlasnikIAdministratorMoguVidjetiBlokiranogUmjetnika() throws Exception {
+    void blokiraniUmjetnikNeMozeVidjetiSvojProfilAliAdministratorMoze() throws Exception {
         UUID artistId = loginAs("ARTIST");
         jdbc.update("UPDATE users SET status = 'BLOCKED' WHERE id = ?", artistId);
 
         mockMvc.perform(get(PATH + artistId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.userId").value(artistId.toString()));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("USER_BLOCKED"));
 
         loginAs("ADMIN");
         mockMvc.perform(get(PATH + artistId))

@@ -47,8 +47,9 @@ EPIC-05. Endpoint se koristi i za prikaz prethodnih izložbi vlasnika na
 `/profile`.
 
 Odgovor `404 NOT_FOUND` vraća se ako korisnik ne postoji, nema ulogu `ARTIST`
-ili je u statusu `BLOCKED`, `DELETED`, `ONBOARDING` ili `INVITED`. Vlasnik i
-administrator mogu vidjeti blokiran profil; obrisani profil nije javan ni njima.
+ili je u statusu `BLOCKED`, `DELETED`, `ONBOARDING` ili `INVITED`. Administrator
+može vidjeti blokiran profil. Blokirani vlasnik dobiva `403 USER_BLOCKED` pri
+sljedećem zahtjevu, a njegova se sesija poništava.
 Neispravan UUID također vraća `404 NOT_FOUND`.
 
 ## GET /me/artist-profile

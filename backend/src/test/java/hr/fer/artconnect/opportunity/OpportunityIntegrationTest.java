@@ -244,9 +244,10 @@ class OpportunityIntegrationTest extends IntegrationTestBase {
         String code = switch (userStatus) {
             case "ONBOARDING" -> "ONBOARDING_REQUIRED";
             case "BLOCKED" -> "USER_BLOCKED";
-            default -> "FORBIDDEN";
+            default -> "UNAUTHENTICATED";
         };
-        send(validRequest()).andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value(code));
+        int expectedStatus = userStatus.equals("DELETED") ? 401 : 403;
+        send(validRequest()).andExpect(status().is(expectedStatus)).andExpect(jsonPath("$.error.code").value(code));
         assertEmpty();
     }
 
@@ -254,8 +255,8 @@ class OpportunityIntegrationTest extends IntegrationTestBase {
     void zastarjelaUlogaUSesijiNeDopustaStvaranje() throws Exception {
         UUID owner = loginAs("ORGANIZER");
         jdbc.update("UPDATE users SET role = 'ARTIST', organizer_approval = NULL WHERE id = ?", owner);
-        send(validRequest()).andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
+        send(validRequest()).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("UNAUTHENTICATED"));
         assertEmpty();
     }
 
@@ -382,9 +383,7 @@ class OpportunityIntegrationTest extends IntegrationTestBase {
         loginAs("ORGANIZER");
         UUID id = createOpportunity(validRequest());
         jdbc.update("UPDATE opportunities SET status = 'OPEN' WHERE id = ?", id);
-        UUID viewer = loginAs("ARTIST");
-        jdbc.update("UPDATE users SET status = 'ONBOARDING', role = NULL, organizer_approval = NULL WHERE id = ?",
-                viewer);
+        loginOnboarding();
 
         mockMvc.perform(get(PATH + "/" + id))
                 .andExpect(status().isOk())

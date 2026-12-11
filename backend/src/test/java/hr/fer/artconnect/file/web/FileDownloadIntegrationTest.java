@@ -100,12 +100,14 @@ class FileDownloadIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isNotFound());
         loginAs(otherArtistId);
         mockMvc.perform(get(FILES_PATH + publicImage)).andExpect(status().isNotFound());
-        for (UUID viewerId : new UUID[] {artistId, adminId}) {
-            loginAs(viewerId);
-            mockMvc.perform(get(FILES_PATH + publicImage))
-                    .andExpect(status().isOk())
-                    .andExpect(header().string(HttpHeaders.CACHE_CONTROL, PRIVATE_CACHE));
-        }
+        loginAs(artistId);
+        mockMvc.perform(get(FILES_PATH + publicImage))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("USER_BLOCKED"));
+        loginAs(adminId);
+        mockMvc.perform(get(FILES_PATH + publicImage))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, PRIVATE_CACHE));
     }
 
     @Test

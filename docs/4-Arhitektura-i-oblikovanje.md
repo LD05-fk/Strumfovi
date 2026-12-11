@@ -199,9 +199,11 @@ Posjetitelj pokreće prijavu putem Googlea. Spring Security obrađuje OIDC povra
 
 Postojeći korisnik pronalazi se prema Googleovu identifikatoru `sub`, a njegovi se profilni podaci i vrijeme posljednje prijave ažuriraju. Ako korisnik nije pronađen, pokušava se povezivanje pozvanog računa sa statusom `INVITED` prema e-mail adresi; to uključuje i unaprijed stvorenog administratora iz konfiguracije. Sukob s računom u drugom statusu odbija prijavu. Ako odgovarajući račun ne postoji, stvara se korisnik sa statusom `ONBOARDING` bez dodijeljene uloge. Obrisani korisnički računi ne pronalaze se prema `google_sub` ili e-mail adresi jer su te vrijednosti poništene.
 
-Nakon uspješne obrade stvara se poslužiteljska sesija putem Spring Session JDBC. `ArtConnectPrincipal.getName()` vraća interni ID korisnika iz tablice `users`, što omogućuje indeksiranje sesija po korisniku. Korisnik sa statusom `ONBOARDING` preusmjerava se na `/onboarding`, a ostali dopušteni korisnici na `/`. Neuspjela autentikacija ili obrada korisnika vodi na `/?login=error`.
+Nakon uspješne obrade stvara se poslužiteljska sesija putem Spring Session JDBC. `ArtConnectPrincipal.getName()` vraća interni ID korisnika iz tablice `users`, što omogućuje indeksiranje sesija po korisniku. Korisnik sa statusom `ONBOARDING` preusmjerava se na `/onboarding`, a ostali dopušteni korisnici na `/`. Ako servis pronađe blokirani račun, prijava se prekida prije spremanja korisnika u sesiju i preglednik ide na `/?error=USER_BLOCKED`. Ostale pogreške pri prijavi vode na `/?login=error`.
 
 **Sigurnosno ponašanje:** API zahtjevi bez valjane sesije vraćaju `401 UNAUTHENTICATED`; ne pokreću OAuth preusmjeravanje. Sesija istječe nakon osam sati neaktivnosti, a kolačić `SESSION` koristi `HttpOnly`, `SameSite=Lax` i `Secure` u produkciji.
+
+`OnboardingEnforcementFilter` provjerava status i ulogu prijavljenog korisnika u bazi prije obrade API zahtjeva. Blokirani račun dobiva `403 USER_BLOCKED`, a obrisani račun ili sesija sa starom ulogom dobiva `401 UNAUTHENTICATED`. Filter poništava sesiju koja je poslala zahtjev. Ako je korisnik prijavljen i na drugom uređaju, njegova se sesija poništava kad taj uređaj pošalje zahtjev. Odjava i dohvat CSRF tokena preskaču tu provjeru.
 
 **Scenarij:** UC-04 — organizator stvara priliku i sprema je kao privatni nacrt.
 

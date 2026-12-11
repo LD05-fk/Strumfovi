@@ -79,11 +79,20 @@ public abstract class IntegrationTestBase {
 
     // CurrentUserProvider čita korisnika iz baze, pa prijavljeni korisnik mora imati svoj red u users.
     protected UUID loginAs(String role) {
+        return loginAs(role, "ACTIVE");
+    }
+
+    // Onboarding korisnik još nema ulogu ni u bazi ni u sesiji.
+    protected void loginOnboarding() {
+        loginAs(null, "ONBOARDING");
+    }
+
+    private UUID loginAs(String role, String status) {
         UUID id = UUID.randomUUID();
         jdbcTemplate.update(
                 "INSERT INTO users (id, email, display_name, role, status, organizer_approval) "
-                        + "VALUES (?, ?, ?, ?, 'ACTIVE', ?)",
-                id, id + "@artconnect.test", "Test " + role, role,
+                        + "VALUES (?, ?, ?, ?, ?, ?)",
+                id, id + "@artconnect.test", role == null ? "Test onboarding" : "Test " + role, role, status,
                 "ORGANIZER".equals(role) ? "APPROVED" : null);
         var user = userRepository.findById(id).orElseThrow();
         TestSecurityContextHolder.setAuthentication(TestPrincipals.authentication(user));

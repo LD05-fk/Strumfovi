@@ -59,8 +59,9 @@ Prazan rezultat je uspješan odgovor 200.
 | Status | Kod | Razlog |
 | --- | --- | --- |
 | 400 | `VALIDATION_ERROR` | `q` dulji od 100 znakova, nepoznata vrijednost enuma ili neispravno straničenje |
-| 401 | `UNAUTHENTICATED` | nema valjane sesije |
+| 401 | `UNAUTHENTICATED` | nema valjane sesije, račun je obrisan ili sesija ima staru ulogu |
 | 403 | `FORBIDDEN` | prijavljeni korisnik nema ulogu `ADMIN` |
+| 403 | `USER_BLOCKED` | račun je blokiran |
 
 Greške koriste zajedničku omotnicu. Primjer za `pageSize=101`:
 
@@ -95,9 +96,11 @@ Za neispravne parametre endpoint vraća `400 VALIDATION_ERROR` s detaljem
 po polju, bez valjane sesije `401 UNAUTHENTICATED`, a korisniku bez
 administratorske uloge `403 FORBIDDEN`.
 
-`OnboardingEnforcementFilter` korisniku u statusu `ONBOARDING` vraća
-`403 ONBOARDING_REQUIRED` prije provjere administratorske uloge.
-Provjera `USER_BLOCKED` pripada zasebnom zadatku EPIC-08.
+Prije provjere administratorske uloge `OnboardingEnforcementFilter` vraća
+`403 USER_BLOCKED` za blokirani račun te `401 UNAUTHENTICATED` za obrisan ili
+nepostojeći račun ili sesiju sa starom ulogom. U tim slučajevima poništava
+sesiju tog zahtjeva. Korisniku u statusu `ONBOARDING` vraća
+`403 ONBOARDING_REQUIRED`.
 
 ### Provjera
 

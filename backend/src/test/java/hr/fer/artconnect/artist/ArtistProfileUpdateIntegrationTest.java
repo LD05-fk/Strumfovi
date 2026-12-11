@@ -193,8 +193,7 @@ class ArtistProfileUpdateIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
 
-        UUID onboardingArtistId = loginAs("ARTIST");
-        jdbc.update("UPDATE users SET status = 'ONBOARDING', role = NULL WHERE id = ?", onboardingArtistId);
+        loginOnboarding();
         send(body(null, List.of(), List.of()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("ONBOARDING_REQUIRED"));

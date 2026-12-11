@@ -22,6 +22,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
@@ -63,6 +64,25 @@ class ArtConnectOidcUserServiceTest {
         verify(userRepository, never()).findByGoogleSub(anyString());
         verify(userRepository, never()).findByEmailIgnoreCase(anyString());
     }
+
+    @Test
+    void blokiranaGooglePrijavaPreusmjeravaNaPocetnu() throws Exception {
+        User user = TestUsers.user(UUID.randomUUID(), "google-blokirani", "ana@example.com",
+                UserRole.ARTIST, UserStatus.BLOCKED);
+        when(oidcUser.getEmailVerified()).thenReturn(true);
+        when(oidcUser.getEmail()).thenReturn("ana@example.com");
+        when(oidcUser.getSubject()).thenReturn("google-blokirani");
+        when(userRepository.findByGoogleSub("google-blokirani")).thenReturn(Optional.of(user));
+
+        var exception = assertThrows(OAuth2AuthenticationException.class,
+                () -> oidcUserService.processOidcUser(oidcUser));
+
+        // Istu grešku Spring predaje obradi neuspjele prijave.
+        var response = new MockHttpServletResponse();
+        new SecurityConfig().handleGoogleLoginFailure(response, exception);
+        assertEquals("/?error=USER_BLOCKED", response.getRedirectedUrl());
+    }
+
     @Test
     void postojeciAktivniKorisnikMozeSePrijaviti(){
         // Stvarni entitet, kako bi test provjerio i što updateGoogleProfile upisuje u red.
