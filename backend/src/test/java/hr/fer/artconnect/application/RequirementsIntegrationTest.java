@@ -39,6 +39,19 @@ class RequirementsIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void korisnikUOnboardinguDohvacaZahtjeveJavnoVidljivePrilike() throws Exception {
+        UUID owner = loginAs("ORGANIZER");
+        UUID opportunity = opportunity(owner, "OPEN", false);
+        insertRequirement(opportunity, "Životopis", "PDF", 1, 0);
+        loginOnboarding();
+
+        mockMvc.perform(get(path(opportunity)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].label").value("Životopis"))
+                .andExpect(jsonPath("$.data[0].type").value("PDF"));
+    }
+
+    @Test
     void getZaSkrivenuPripremuPrimjenjujeVidljivostDetaljaPrilike() throws Exception {
         UUID owner = loginAs("ORGANIZER");
         UUID opportunity = opportunity(owner, "PREPARATION", true);
@@ -71,26 +84,31 @@ class RequirementsIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void vlasnikPutZamjenjujeZahtjeveČuvaPromjenuVrsteIVraćaNulaUtjecajnihPrijava()
+    void vlasnikPutČuvaPrilogePriPromjeniVrsteIVraćaNulaUtjecajnihPrijava()
             throws Exception {
         UUID owner = loginAs("ORGANIZER");
         UUID artist = user("ARTIST");
         UUID opportunity = opportunity(owner, "PREPARATION", true);
-        UUID retained = insertRequirement(opportunity, "Prije", "TEXT", 1, 0);
+        UUID retained = insertRequirement(opportunity, "Prije", "PDF", 1, 0);
         UUID removed = insertRequirement(opportunity, "Ukloniti", "PDF", 1, 1);
         UUID application = UUID.randomUUID();
         jdbc.update("INSERT INTO applications (id, opportunity_id, artist_id) VALUES (?, ?, ?)",
                 application, opportunity, artist);
+        UUID file = UUID.randomUUID();
         jdbc.update("""
-                INSERT INTO application_items (id, application_id, requirement_id, text_value, position)
-                VALUES (?, ?, ?, 'odgovor', 0)
-                """, UUID.randomUUID(), application, retained);
+                INSERT INTO stored_files (id, owner_id, purpose, original_name, content_type, size_bytes, storage_key)
+                VALUES (?, ?, 'APPLICATION_ATTACHMENT', 'zivotopis.pdf', 'application/pdf', 1024, ?)
+                """, file, artist, "prilozi/" + file);
+        jdbc.update("""
+                INSERT INTO application_items (id, application_id, requirement_id, file_id, position)
+                VALUES (?, ?, ?, ?, 0)
+                """, UUID.randomUUID(), application, retained, file);
 
         mockMvc.perform(put(path(opportunity)).with(withCsrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"items":[
-                                  {"id":"%s","label":"  Novo  ","type":"LINK","maxCount":1,"required":false},
+                                  {"id":"%s","label":"  Novo  ","type":"IMAGES","maxCount":1,"required":false},
                                   {"label":"Umetnuti","type":"TEXT","maxCount":1,"required":true}
                                 ]}
                                 """.formatted(retained)))
@@ -98,15 +116,17 @@ class RequirementsIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.affectedApplications").value(0))
                 .andExpect(jsonPath("$.data.length()").value(2))
                 .andExpect(jsonPath("$.data[0].label").value("Novo"))
-                .andExpect(jsonPath("$.data[0].type").value("LINK"))
+                .andExpect(jsonPath("$.data[0].type").value("IMAGES"))
                 .andExpect(jsonPath("$.data[0].position").value(0))
                 .andExpect(jsonPath("$.data[1].label").value("Umetnuti"))
                 .andExpect(jsonPath("$.data[1].position").value(1));
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM application_requirements WHERE id = ?",
                 Integer.class, removed)).isZero();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM application_items WHERE requirement_id = ?",
-                Integer.class, retained)).isZero();
+        assertThat(jdbc.queryForObject("SELECT file_id FROM application_items WHERE requirement_id = ?",
+                UUID.class, retained)).isEqualTo(file);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stored_files WHERE id = ?",
+                Integer.class, file)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT updated_at FROM opportunities WHERE id = ?",
                 java.time.OffsetDateTime.class, opportunity)).isNotNull();
     }

@@ -1,6 +1,5 @@
 package hr.fer.artconnect.application.service;
 
-import hr.fer.artconnect.application.domain.ApplicationItemRepository;
 import hr.fer.artconnect.application.domain.ApplicationRequirement;
 import hr.fer.artconnect.application.domain.ApplicationRequirementRepository;
 import hr.fer.artconnect.application.domain.RequirementType;
@@ -37,19 +36,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class RequirementsService {
     private final OpportunityRepository opportunities;
     private final ApplicationRequirementRepository requirements;
-    private final ApplicationItemRepository applicationItems;
     private final CurrentUserProvider currentUser;
     private final OpportunityVisibilityPolicy visibilityPolicy;
     private final SettingsService settings;
     private final Clock clock;
 
     public RequirementsService(OpportunityRepository opportunities,
-            ApplicationRequirementRepository requirements, ApplicationItemRepository applicationItems,
-            CurrentUserProvider currentUser, OpportunityVisibilityPolicy visibilityPolicy,
+            ApplicationRequirementRepository requirements, CurrentUserProvider currentUser,
+            OpportunityVisibilityPolicy visibilityPolicy,
             SettingsService settings, @Qualifier("geocodingClock") Clock clock) {
         this.opportunities = opportunities;
         this.requirements = requirements;
-        this.applicationItems = applicationItems;
         this.currentUser = currentUser;
         this.visibilityPolicy = visibilityPolicy;
         this.settings = settings;
@@ -94,9 +91,6 @@ public class RequirementsService {
             } else {
                 requirement = existingById.get(item.id());
                 retainedIds.add(item.id());
-                if (requirement.getType() != item.type()) {
-                    applicationItems.deleteAllByRequirementId(requirement.getId());
-                }
                 requirement.updateDetails(item.label(), item.type(), item.maxCount().shortValue(),
                         item.required(), (short) position);
             }

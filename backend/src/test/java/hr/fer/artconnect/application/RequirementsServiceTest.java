@@ -8,7 +8,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import hr.fer.artconnect.application.domain.ApplicationItemRepository;
 import hr.fer.artconnect.application.domain.ApplicationRequirement;
 import hr.fer.artconnect.application.domain.ApplicationRequirementRepository;
 import hr.fer.artconnect.application.domain.RequirementType;
@@ -49,7 +48,6 @@ class RequirementsServiceTest {
 
     private final OpportunityRepository opportunities = mock(OpportunityRepository.class);
     private final ApplicationRequirementRepository requirements = mock(ApplicationRequirementRepository.class);
-    private final ApplicationItemRepository applicationItems = mock(ApplicationItemRepository.class);
     private final CurrentUserProvider currentUser = mock(CurrentUserProvider.class);
     private final SettingsService settings = mock(SettingsService.class);
     private final User owner = TestUsers.user(UUID.randomUUID(), "owner", "owner@test.hr",
@@ -57,7 +55,7 @@ class RequirementsServiceTest {
     private final Opportunity opportunity = Opportunity.create(owner, null, Set.of(), "Prilika", "Opis",
             NOW.plusDays(1), null, null, Location.online("https://example.org"), null, null, NOW);
     private final RequirementsService service = new RequirementsService(opportunities, requirements,
-            applicationItems, currentUser, new OpportunityVisibilityPolicy(), settings, CLOCK);
+            currentUser, new OpportunityVisibilityPolicy(), settings, CLOCK);
 
     @BeforeEach
     void setUp() {
@@ -120,16 +118,20 @@ class RequirementsServiceTest {
     }
 
     @Test
-    void promjenaVrsteBrišeOdgovoreIPrilogeZaPostojećiZahtjev() {
+    void promjenaVrsteZadržavaPostojećiZahtjev() {
         var existing = requirement("Slike", RequirementType.IMAGES, 0);
         when(requirements.findAllByOpportunity_IdOrderByPositionAsc(OPPORTUNITY_ID))
-                .thenReturn(List.of(existing), List.of());
+                .thenReturn(List.of(existing), List.of(existing));
         when(requirements.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.replace(OPPORTUNITY_ID, new RequirementsUpdate(List.of(
+        var result = service.replace(OPPORTUNITY_ID, new RequirementsUpdate(List.of(
                 new RequirementInput(existing.getId(), "Tekst", RequirementType.TEXT, 1, true))));
 
-        verify(applicationItems).deleteAllByRequirementId(existing.getId());
+        assertThat(result.data()).singleElement()
+                .satisfies(item -> {
+                    assertThat(item.label()).isEqualTo("Tekst");
+                    assertThat(item.type()).isEqualTo(RequirementType.TEXT);
+                });
     }
 
     @Test

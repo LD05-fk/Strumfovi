@@ -341,9 +341,10 @@ Tijelo je `{ "items": [...] }` s najviše 20 stavki. Svaka stavka ima
 `LINK` ili `PORTFOLIO_WORKS`), `maxCount` (1–10) i `required`. Neobavezni `id`
 određuje postojeću stavku za ažuriranje; bez `id` ili s `id: null` umeće se
 nova stavka. Izostavljene postojeće stavke brišu se zajedno s odgovorima i
-prilozima. Promjena vrste postojeće stavke također briše njezine odgovore i
-priloge. Position je indeks stavke u nizu, počevši od nule. Isti ID ne smije
-se ponoviti niti pripadati drugoj prilici. Svaka greška `400` vraća
+prilozima. Ažuriranje postojeće stavke zadržava odgovore i priloge postojećih
+prijava, uključujući i pri promjeni vrste. Position je indeks stavke u nizu,
+počevši od nule. Isti ID ne smije se ponoviti niti pripadati drugoj prilici.
+Svaka greška `400` vraća
 `VALIDATION_ERROR` u zajedničkoj omotnici; `details[].field` je
 `items[i].label` za neispravnu oznaku, `items[i].id` za tuđi ili ponovljeni ID,
 odnosno `items` za više od 20 stavki ili prekoračen zbroj datotečnih stavki.
