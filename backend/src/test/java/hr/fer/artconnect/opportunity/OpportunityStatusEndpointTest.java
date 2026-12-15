@@ -82,7 +82,9 @@ class OpportunityStatusEndpointTest {
     void setup() {
         organizer = TestUsers.user(UUID.randomUUID(), "google-org", "org@test.hr",
                 UserRole.ORGANIZER, UserStatus.ACTIVE);
+        // Filter čita račun, a servis ga ponovno dohvaća uz zaključavanje prije izmjene prilike.
         when(users.findById(organizer.getId())).thenReturn(Optional.of(organizer));
+        when(users.findByIdForUpdate(organizer.getId())).thenReturn(Optional.of(organizer));
         var now = OffsetDateTime.parse("2026-10-30T10:00:00Z");
         when(clock.instant()).thenReturn(now.plusHours(1).toInstant());
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
