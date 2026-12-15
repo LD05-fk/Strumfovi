@@ -4,6 +4,10 @@ artconnect:
     user-agent: ArtConnect-Test/1.0
     min-interval: 0s
     max-wait: 0s
+  jobs:
+    opportunity-auto-close:
+      # Pozadinski posao ne smije usred testa mijenjati statuse; testovi zovu closeExpired() izravno.
+      enabled: false
 spring:
   liquibase:
     contexts: test
