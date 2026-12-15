@@ -12,9 +12,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
 @Table(name = "users")
+// Istodobno osvježavanje Google profila zapisuje samo promijenjena polja i tako čuva blokadu.
+@DynamicUpdate
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -131,6 +134,17 @@ public class User {
         this.displayName = displayName;
         this.avatarUrl = avatarUrl;
         this.lastLoginAt = OffsetDateTime.now();
+    }
+
+    public void block(OffsetDateTime now) {
+        this.status = UserStatus.BLOCKED;
+        this.blockedAt = now;
+    }
+
+    public void unblock() {
+        // Korisnik bez uloge nastavlja odabir uloge gdje je stao.
+        this.status = this.role == null ? UserStatus.ONBOARDING : UserStatus.ACTIVE;
+        this.blockedAt = null;
     }
 
     public void loginAsDev() {

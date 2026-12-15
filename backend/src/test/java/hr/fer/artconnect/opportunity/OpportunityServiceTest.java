@@ -79,6 +79,7 @@ class OpportunityServiceTest {
         var user = TestUsers.user(UUID.randomUUID(), "google", "org@test.hr", UserRole.ORGANIZER, UserStatus.ACTIVE);
         ReflectionTestUtils.setField(user, "organizerApproval", OrganizerApproval.PENDING);
         when(currentUser.getCurrentUser()).thenReturn(user);
+        when(currentUser.getCurrentUserForUpdate()).thenReturn(user);
     }
 
     @Test

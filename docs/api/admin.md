@@ -115,6 +115,41 @@ Pokretanje iz direktorija `backend` uz JDK 25 i dostupan Docker:
 ./mvnw -B verify
 ```
 
+## POST /api/v1/admin/users/{userId}/block
+
+Administrator može blokirati račun u statusu `ACTIVE` ili `ONBOARDING`.
+Zahtjev je bez tijela i traži valjanu sesiju, ulogu `ADMIN` te CSRF token
+u kolačiću `XSRF-TOKEN` i zaglavlju `X-XSRF-TOKEN`.
+Odgovor je `200 OK` s jednim objektom `AdminUser` u statusu `BLOCKED`.
+
+Sustav upisuje vrijeme blokade u `blocked_at` i osvježava `updated_at`.
+Ako je korisnik organizator, njegove prilike u statusu `OPEN` prelaze u
+`CLOSED` u istoj transakciji. Postojeći sigurnosni filter pri sljedećem
+zaštićenom zahtjevu s njegovom sesijom vraća `403 USER_BLOCKED` i poništava
+tu sesiju. Sljedeći zahtjev s poništenom sesijom vraća `401 UNAUTHENTICATED`.
+Google prijava blokiranog korisnika završava preusmjeravanjem na `/?error=USER_BLOCKED`.
+
+## POST /api/v1/admin/users/{userId}/unblock
+
+Vrijede isti zahtjevi za pristup i CSRF token. Zahtjev je bez tijela.
+Račun mora biti u statusu `BLOCKED`. Nakon odblokiranja prelazi u `ACTIVE`
+ako ima ulogu ili u `ONBOARDING` ako je još treba odabrati. Sustav briše
+`blocked_at` i osvježava `updated_at`. Zatvorene prilike ostaju u statusu
+`CLOSED`. Odgovor je `200 OK` s ažuriranim objektom `AdminUser`.
+
+### Greške blokiranja i odblokiranja
+
+| Status | Kod | Razlog |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | `userId` nije valjani UUID |
+| 401 | `UNAUTHENTICATED` | nema valjane sesije |
+| 403 | `FORBIDDEN` | korisnik nema ulogu `ADMIN` ili nedostaje valjani CSRF token |
+| 403 | `USER_BLOCKED` | račun koji šalje zahtjev je blokiran |
+| 403 | `ONBOARDING_REQUIRED` | račun koji šalje zahtjev još mora odabrati ulogu |
+| 404 | `NOT_FOUND` | traženi korisnik ne postoji |
+| 409 | `CANNOT_BLOCK_SELF` | administrator je pokušao blokirati vlastiti račun |
+| 409 | `INVALID_STATUS_TRANSITION` | trenutačni status računa ne dopušta traženu radnju |
+
 ## Administracija šifrarnika
 
 ADM-04-BE1 (#218) dodaje upravljanje područjima umjetnosti i vrstama prilika.

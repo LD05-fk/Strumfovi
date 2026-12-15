@@ -1,5 +1,6 @@
 package hr.fer.artconnect.opportunity.domain;
 
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -9,6 +10,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> {
+    List<Opportunity> findByOrganizerIdAndStatus(UUID organizerId, OpportunityStatus status);
+
     @EntityGraph(attributePaths = "type")
     @Query(
             value = """

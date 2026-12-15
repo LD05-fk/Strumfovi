@@ -65,7 +65,7 @@ public class OpportunityService {
 
     @Transactional(readOnly = true)
     public PageResponse<OrganizerOpportunity> getMyOpportunities(OrganizerOpportunityQueryParams params) {
-        User organizer = requireOrganizer();
+        User organizer = requireOrganizer(currentUser.getCurrentUser());
         var page = opportunities.findOrganizerOpportunities(organizer.getId(), params.isArchived(),
                 params.getStatus(), params.toPageable(Sort.by(
                         Sort.Order.desc("createdAt"), Sort.Order.asc("id"))));
@@ -132,13 +132,13 @@ public class OpportunityService {
 
     @Transactional
     public OpportunityDto create(OpportunityInput input) {
-        var organizer = requireOrganizer();
+        var organizer = requireOrganizer(currentUser.getCurrentUserForUpdate());
         return save(input, null, organizer);
     }
 
     @Transactional
     public OpportunityDto update(UUID opportunityId, OpportunityInput input) {
-        var organizer = requireOrganizer();
+        var organizer = requireOrganizer(currentUser.getCurrentUserForUpdate());
         var opportunity = requireOwn(opportunityId, organizer,
                 "Možete uređivati samo vlastite prilike.");
         return save(input, opportunity, organizer);
@@ -146,7 +146,7 @@ public class OpportunityService {
 
     @Transactional
     public OpportunityDto changeStatus(UUID opportunityId, OpportunityStatusChange input) {
-        var organizer = requireOrganizer();
+        var organizer = requireOrganizer(currentUser.getCurrentUserForUpdate());
         var opportunity = requireOwn(opportunityId, organizer,
                 "Možete mijenjati status samo vlastitih prilika.");
 
@@ -162,7 +162,7 @@ public class OpportunityService {
 
     @Transactional
     public void delete(UUID opportunityId) {
-        User organizer = requireOrganizer();
+        User organizer = requireOrganizer(currentUser.getCurrentUserForUpdate());
         Opportunity opportunity = requireOwn(opportunityId, organizer,
                 "Možete brisati samo vlastite prilike.");
         deletionGuard.ensureDeletable(opportunity);
@@ -171,15 +171,14 @@ public class OpportunityService {
 
     @Transactional
     public OpportunityDto archive(UUID opportunityId) {
-        User organizer = requireOrganizer();
+        User organizer = requireOrganizer(currentUser.getCurrentUserForUpdate());
         Opportunity opportunity = requireOwn(opportunityId, organizer,
                 "Možete arhivirati samo vlastite prilike.");
         opportunity.archive(OffsetDateTime.now(clock));
         return mapper.toDto(opportunity, profiles.findById(organizer.getId()).orElse(null));
     }
 
-    private User requireOrganizer() {
-        var organizer = currentUser.getCurrentUser();
+    private User requireOrganizer(User organizer) {
         if (organizer.getStatus() == UserStatus.ONBOARDING) {
             throw new ApiException(ErrorCode.ONBOARDING_REQUIRED, "Potrebno je odabrati ulogu.");
         }
