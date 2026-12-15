@@ -18,16 +18,31 @@ public class OpportunityVisibilityPolicy {
                     EnumSet.of(OpportunityStatus.OPEN, OpportunityStatus.CLOSED,
                             OpportunityStatus.SELECTION, OpportunityStatus.FINISHED));
 
+    private final OpportunityApplicantLookup applicants;
+
+    public OpportunityVisibilityPolicy(OpportunityApplicantLookup applicants) {
+        this.applicants = applicants;
+    }
+
     public boolean canView(Opportunity opportunity, User viewer) {
         User organizer = opportunity.getOrganizer();
         if (viewer != null && (organizer.getId().equals(viewer.getId())
                 || viewer.getRole() == UserRole.ADMIN)) {
             return true;
         }
-        return PUBLIC_STATUSES.contains(opportunity.getStatus())
-                && !opportunity.isArchived()
+        boolean published = PUBLIC_STATUSES.contains(opportunity.getStatus())
                 && !opportunity.isHiddenByAdmin()
                 && organizer.getStatus() != UserStatus.BLOCKED;
+        if (!published) {
+            return false;
+        }
+        if (!opportunity.isArchived()) {
+            return true;
+        }
+        // Arhiviranu priliku i dalje vidi umjetnik koji ima prijavu na nju, i povučenu.
+        // Baza se pita samo u tom slučaju, pa ostali dohvati nemaju dodatni upit.
+        return viewer != null && viewer.getRole() == UserRole.ARTIST
+                && applicants.hasApplied(opportunity.getId(), viewer.getId());
     }
 
     public Set<OpportunityStatus> publicStatuses() {
