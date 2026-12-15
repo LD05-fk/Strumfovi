@@ -139,6 +139,10 @@ public class Opportunity {
         this.updatedAt = now;
     }
 
+    public void markUpdated(OffsetDateTime now) {
+        this.updatedAt = now;
+    }
+
     public UUID getId() {
         return id;
     }

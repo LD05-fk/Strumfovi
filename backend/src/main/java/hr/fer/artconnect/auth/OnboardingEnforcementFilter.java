@@ -27,7 +27,8 @@ public class OnboardingEnforcementFilter extends OncePerRequestFilter {
             PATHS.matcher(HttpMethod.GET, "/api/v1/me"),
             PATHS.matcher(HttpMethod.DELETE, "/api/v1/me"),
             PATHS.matcher(HttpMethod.POST, "/api/v1/me/role"),
-            PATHS.matcher(HttpMethod.GET, "/api/v1/opportunities/{opportunityId}"));
+            PATHS.matcher(HttpMethod.GET, "/api/v1/opportunities/{opportunityId}"),
+            PATHS.matcher(HttpMethod.GET, "/api/v1/opportunities/{opportunityId}/requirements"));
 
     private final UserRepository users;
     private final SecurityErrorHandler errors;
