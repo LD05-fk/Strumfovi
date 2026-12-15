@@ -1,6 +1,7 @@
 # Prilike
 
-Ovaj dokument opisuje stvaranje, uređivanje i promjenu statusa prilike te geokodiranje adrese.
+Ovaj dokument opisuje stvaranje, uređivanje i promjenu statusa prilike, zahtjeve
+prijave te geokodiranje adrese.
 
 ## POST /opportunities
 
@@ -311,6 +312,67 @@ vidljive ako zadovoljavaju ostala javna pravila.
 | --- | --- | --- |
 | 200 | — | Puni detalj vidljive prilike |
 | 404 | `NOT_FOUND` | Prilika ne postoji, nije vidljiva pozivatelju ili je UUID neispravan |
+
+## Zahtjevi prijave
+
+### GET /opportunities/{opportunityId}/requirements
+
+`GET /api/v1/opportunities/{opportunityId}/requirements` javno vraća zahtjeve
+prijave prilike u rastućem redoslijedu `position`. Sesija nije obavezna; ako
+postoji, vidljivost se određuje istim pravilima kao kod
+`GET /api/v1/opportunities/{opportunityId}`: javno vidljive prilike dostupne su
+svima, a prilike u pripremi, arhivirane ili skrivene dostupne su vlasniku i
+administratoru. Blokirani organizator ne čini inače javnu priliku vidljivom.
+Nevidljiva ili nepostojeća prilika vraća `404 NOT_FOUND` s uobičajenom
+omotnicom greške.
+Prilika bez definiranih zahtjeva vraća `{ "data": [] }`.
+
+### PUT /opportunities/{opportunityId}/requirements
+
+`PUT /api/v1/opportunities/{opportunityId}/requirements` zamjenjuje cijeli
+popis zahtjeva vlastite prilike. Potreban je prijavljeni, aktivni organizator
+koji je vlasnik prilike; promjena je dopuštena u svakom statusu, uključujući
+arhiviranu i skrivenu priliku. Potrebni su kolačić sesije `SESSION` i valjan
+CSRF token iz kolačića `XSRF-TOKEN` u zaglavlju `X-XSRF-TOKEN`. Blokirani
+korisnik dobiva `403 USER_BLOCKED`.
+
+Tijelo je `{ "items": [...] }` s najviše 20 stavki. Svaka stavka ima
+`label` (1–200 znakova nakon trimanja), `type` (`IMAGES`, `PDF`, `TEXT`,
+`LINK` ili `PORTFOLIO_WORKS`), `maxCount` (1–10) i `required`. Neobavezni `id`
+određuje postojeću stavku za ažuriranje; bez `id` ili s `id: null` umeće se
+nova stavka. Izostavljene postojeće stavke brišu se zajedno s odgovorima i
+prilozima. Ažuriranje postojeće stavke zadržava odgovore i priloge postojećih
+prijava, uključujući i pri promjeni vrste. Position je indeks stavke u nizu,
+počevši od nule. Isti ID ne smije se ponoviti niti pripadati drugoj prilici.
+Svaka greška `400` vraća
+`VALIDATION_ERROR` u zajedničkoj omotnici; `details[].field` je
+`items[i].label` za neispravnu oznaku, `items[i].id` za tuđi ili ponovljeni ID,
+odnosno `items` za više od 20 stavki ili prekoračen zbroj datotečnih stavki.
+
+Zbroj `maxCount` svih stavki tipa `IMAGES` i `PDF` ne smije biti veći od
+`upload.application.maxFiles` u `system_settings` (zadano 10). Cijela zamjena
+obavlja se u jednoj transakciji uz zaključavanje prilike; neispravan zahtjev
+ne mijenja spremljeni popis. Odgovor `200` sadrži `{ "data": Requirement[],
+"affectedApplications": 0 }`.
+
+```json
+{
+  "items": [
+    { "label": "Fotografije radova", "type": "IMAGES", "maxCount": 3, "required": true },
+    { "label": "Motivacijsko pismo", "type": "TEXT", "maxCount": 1, "required": false }
+  ]
+}
+```
+
+| HTTP | Kod | Razlog |
+| --- | --- | --- |
+| 200 | — | Popis zahtjeva zamijenjen |
+| 400 | `VALIDATION_ERROR` | Neispravna stavka, ID ili zbroj datotečnih stavki |
+| 401 | `UNAUTHENTICATED` | Nema valjane sesije |
+| 403 | `FORBIDDEN` | Korisnik nije vlasnik, nema ulogu organizatora, račun nije aktivan ili je CSRF token nevaljan |
+| 403 | `ONBOARDING_REQUIRED` | Korisnik još nije odabrao ulogu |
+| 403 | `USER_BLOCKED` | Organizator je blokiran |
+| 404 | `NOT_FOUND` | Prilika ne postoji |
 
 ## GET /api/v1/me/opportunities
 
