@@ -1,4 +1,5 @@
 import { dayjs, OPPORTUNITY_TIME_ZONE } from '../../app/dayjs'
+import type { RequirementFormValue } from '../applications/types'
 
 export type OpportunityLocationType = 'PHYSICAL' | 'ONLINE'
 
@@ -42,6 +43,7 @@ export type OpportunityFormValues = {
     longitude: string
     onlineUrl: string
   }
+  requirements: RequirementFormValue[]
 }
 
 export type OpportunityInput = {
@@ -153,6 +155,7 @@ function toZagrebDateTime(value: string | null): string {
 
 export function toOpportunityFormValues(
   opportunity: OpportunityDetail,
+  requirements: RequirementFormValue[],
 ): OpportunityFormValues {
   return {
     title: opportunity.title,
@@ -179,6 +182,15 @@ export function toOpportunityFormValues(
           : String(opportunity.location.longitude),
       onlineUrl: opportunity.location.onlineUrl ?? '',
     },
+    requirements: requirements.map(
+      ({ id, label, type, maxCount, required }) => ({
+        id,
+        label,
+        type,
+        maxCount,
+        required,
+      }),
+    ),
   }
 }
 
@@ -202,6 +214,7 @@ export function emptyOpportunityFormValues(): OpportunityFormValues {
       longitude: '',
       onlineUrl: '',
     },
+    requirements: [],
   }
 }
 

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { hr } from '../../../i18n/hr'
+import { createRequirementsSchema } from '../../applications/requirementsSchema'
 
 const hasOffsetDateTime = (value: string) => {
   const match = value.match(
@@ -69,7 +70,10 @@ const dateField = z
     message: hr.opportunities.validation.dateFormat,
   })
 
-export function createOpportunitySchema(isCreating: boolean) {
+export function createOpportunitySchema(
+  isCreating: boolean,
+  applicationMaxFiles: number,
+) {
   return z
     .object({
       title: z
@@ -123,6 +127,7 @@ export function createOpportunitySchema(isCreating: boolean) {
           .string()
           .max(1024, hr.opportunities.validation.onlineUrlMax),
       }),
+      requirements: createRequirementsSchema(applicationMaxFiles),
     })
     .superRefine((values, context) => {
       if (values.eventEnd && !values.eventStart) {

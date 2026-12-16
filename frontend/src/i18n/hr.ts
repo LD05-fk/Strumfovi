@@ -526,6 +526,21 @@ export const hr = {
     },
   },
 
+  applications: {
+    requirements: {
+      validation: {
+        labelRequired: 'Naziv stavke je obavezan.',
+        labelMax: 'Naziv stavke smije imati najviše 200 znakova.',
+        maxCountInteger: 'Broj priloga mora biti cijeli broj.',
+        maxCountMin: 'Broj priloga mora biti najmanje 1.',
+        maxCountMax: 'Broj priloga smije biti najviše 10.',
+        itemsMax: 'Možete dodati najviše 20 stavki.',
+        fileCountMax: (limit: number) =>
+          `Zbroj slika i PDF-ova smije biti najviše ${limit} datoteka.`,
+      },
+    },
+  },
+
   map: {
     ariaLabel: 'Karta lokacije prilike',
     unavailable: 'Karta trenutno nije dostupna.',

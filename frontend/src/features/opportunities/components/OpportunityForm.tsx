@@ -39,6 +39,7 @@ type OpportunityFormProps = {
   existingType?: CatalogReference
   existingArtFields?: CatalogReference[]
   opportunityId?: string
+  applicationMaxFiles: number
 }
 
 type OpportunityDateFieldProps = {
@@ -120,6 +121,7 @@ export function OpportunityForm({
   existingType,
   existingArtFields = [],
   opportunityId,
+  applicationMaxFiles,
 }: OpportunityFormProps) {
   const {
     control,
@@ -130,7 +132,9 @@ export function OpportunityForm({
     setValue,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<OpportunityFormValues>({
-    resolver: zodResolver(createOpportunitySchema(isCreating)),
+    resolver: zodResolver(
+      createOpportunitySchema(isCreating, applicationMaxFiles),
+    ),
     defaultValues: initialValues,
   })
 
@@ -170,7 +174,7 @@ export function OpportunityForm({
           })
 
       allowNavigationRef.current = true
-      reset(toOpportunityFormValues(saved))
+      reset(toOpportunityFormValues(saved, values.requirements))
       notify(hr.opportunities.form.saved, 'success')
       navigate(`/opportunities/${saved.id}`)
     } catch (error) {
