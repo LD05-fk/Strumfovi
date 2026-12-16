@@ -302,6 +302,7 @@ za prijave. Obrisani organizator ostaje prikazan kao `"Obrisani korisnik"`.
 | Anonimni ili drugi prijavljeni korisnik | Samo prilike statusa `OPEN`, `CLOSED`, `SELECTION` ili `FINISHED`, koje nisu arhivirane ni skrivene od administratora i čiji organizator nije blokiran |
 | Vlasnik prilike | Vlastita prilika u svakom statusu, uključujući arhiviranu ili skrivenu |
 | Administrator | Svaka prilika |
+| Umjetnik koji ima prijavu na priliku | Uz javno vidljive i arhiviranu priliku, ako nije skrivena od administratora, nije u statusu `PREPARATION` i organizator nije blokiran. Vrijedi prijava u bilo kojem statusu, i povučena (`WITHDRAWN`) |
 
 Prilika koja ne postoji ili nije vidljiva pozivatelju vraća `404 NOT_FOUND`;
 odgovor ne otkriva postojanje nejavne prilike. Neispravan UUID također vraća
@@ -322,7 +323,8 @@ prijave prilike u rastućem redoslijedu `position`. Sesija nije obavezna; ako
 postoji, vidljivost se određuje istim pravilima kao kod
 `GET /api/v1/opportunities/{opportunityId}`: javno vidljive prilike dostupne su
 svima, a prilike u pripremi, arhivirane ili skrivene dostupne su vlasniku i
-administratoru. Blokirani organizator ne čini inače javnu priliku vidljivom.
+administratoru. Arhiviranu priliku vidi i umjetnik koji ima prijavu na nju.
+Blokirani organizator ne čini inače javnu priliku vidljivom.
 Nevidljiva ili nepostojeća prilika vraća `404 NOT_FOUND` s uobičajenom
 omotnicom greške.
 Prilika bez definiranih zahtjeva vraća `{ "data": [] }`.
@@ -471,10 +473,17 @@ organizatori smatraju se odobrenima za objavu, uključujući postojeći `PENDING
 račun. `OpportunityStatusMachine` prima `organizerApproved`, ali mu se uvijek
 prosljeđuje `true`, pa se `403 ORGANIZER_NOT_APPROVED` u praksi ne vraća.
 
-`OpportunityStatusMachine` sadrži pravila bez Springa i pristupa bazi. Posao
-automatskog zatvaranja (OPP-04-BE1) može koristiti istu provjeru za `OPEN → CLOSED`;
-taj posao nije dio ove rute. [Dijagram stanja](../puml/4-6-artconnect-opportunity-SM.puml)
-prikazuje životni ciklus i zasebnu objavu rezultata.
+`OpportunityStatusMachine` sadrži pravila bez Springa i pristupa bazi.
+[Dijagram stanja](../puml/4-6-artconnect-opportunity-SM.puml) prikazuje životni
+ciklus i zasebnu objavu rezultata.
+
+**Automatsko zatvaranje (OPP-04).** Osim ovom rutom, prilika prelazi iz `OPEN` u
+`CLOSED` i bez zahtjeva: pozadinski posao svake minute (i odmah nakon pokretanja
+backenda) zatvara sve prilike u statusu `OPEN` kojima je `deadline` jednak
+trenutnom vremenu ili raniji. Mijenjaju se samo `status` i `updatedAt`; ostali
+statusi i prilike s rokom u budućnosti ostaju nepromijenjeni. Posao nema krajnju
+točku, a isključuje se postavkom opisanom u
+[poglavlju 6](../6-Postavljanje-instalacija-i-konfiguracija.md#62-lokalna-instalacija-i-konfiguracija).
 
 ## POST /opportunities/{opportunityId}/archive
 
@@ -490,7 +499,8 @@ vraća `200 OK` i ne mijenja ni status ni `updatedAt`.
 Uspjeh vraća `200 OK` s punim objektom prilike kao kod stvaranja, uz `archived = true`
 i ažurirani `updatedAt`. Vraćanja iz arhive nema, a arhivirana prilika odbija svaku
 daljnju promjenu statusa s `409 INVALID_STATUS_TRANSITION`. Arhivirana prilika nije
-u javnoj pretrazi, ali ostaje dostupna organizatoru.
+u javnoj pretrazi, ali ostaje dostupna organizatoru i umjetnicima koji imaju prijavu
+na nju (vidi [GET /opportunities/{opportunityId}](#get-opportunitiesopportunityid)).
 
 | HTTP | Kod | Razlog |
 | --- | --- | --- |
@@ -513,11 +523,13 @@ Brisanje je dopušteno u svakom statusu, uključujući arhivirane i skrivene pri
 Uspjeh vraća `204 No Content` bez tijela. Uz red u `opportunities` kaskadno nestaju
 i veze u `opportunity_art_fields`. Ponovljeni zahtjev za istim ID-om vraća `404`.
 
-Prilika koja ima prijave ne briše se nego arhivira. Provjera je izdvojena u sučelje
-`OpportunityDeletionGuard`; u Fazi 1 tablica `applications` još ne postoji pa
-implementacija uvijek dopušta brisanje, a OPP-04-BE2 je zamjenjuje stvarnom
-provjerom i tek tada je `409 HAS_APPLICATIONS` moguć. Vlasništvo se provjerava
-prije te provjere, pa tuđa prilika uvijek vraća `403`, neovisno o prijavama.
+Prilika koja ima barem jednu prijavu, u bilo kojem statusu i uključujući povučenu
+(`WITHDRAWN`), ne briše se: odgovor je `409 HAS_APPLICATIONS` i ništa se ne mijenja.
+Takvu priliku organizator može arhivirati. Provjera je u sučelju
+`OpportunityDeletionGuard`, koje implementira modul prijava. Vlasništvo se provjerava
+prije te provjere, pa tuđa prilika uvijek vraća `403`, neovisno o prijavama. Red
+prilike zaključava se prije provjere, pa prijava predana istodobno s brisanjem ne
+može nestati kaskadnim brisanjem.
 
 | HTTP | Kod | Razlog |
 | --- | --- | --- |
@@ -527,7 +539,7 @@ prije te provjere, pa tuđa prilika uvijek vraća `403`, neovisno o prijavama.
 | 403 | `ONBOARDING_REQUIRED` | korisnik još nije odabrao ulogu |
 | 403 | `USER_BLOCKED` | organizator je blokiran |
 | 404 | `NOT_FOUND` | prilika s navedenim ID-om ne postoji |
-| 409 | `HAS_APPLICATIONS` | prilika ima prijave (aktivno od OPP-04-BE2) |
+| 409 | `HAS_APPLICATIONS` | prilika ima barem jednu prijavu, i povučenu; ništa se ne briše |
 
 Greške koriste istu zajedničku omotnicu kao kod stvaranja.
 

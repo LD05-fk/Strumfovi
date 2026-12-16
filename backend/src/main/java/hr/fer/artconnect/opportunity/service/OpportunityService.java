@@ -163,8 +163,13 @@ public class OpportunityService {
     @Transactional
     public void delete(UUID opportunityId) {
         User organizer = requireOrganizer();
-        Opportunity opportunity = requireOwn(opportunityId, organizer,
-                "Možete brisati samo vlastite prilike.");
+        // Zaključan red prilike: prijava predana usred brisanja ili je provjera vidi (409) ili ne
+        // uspije na stranom ključu, pa ne može nestati kaskadnim brisanjem nakon provjere.
+        Opportunity opportunity = opportunities.findByIdForUpdate(opportunityId)
+                .orElseThrow(OpportunityService::notFound);
+        if (!opportunity.getOrganizer().getId().equals(organizer.getId())) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Možete brisati samo vlastite prilike.");
+        }
         deletionGuard.ensureDeletable(opportunity);
         opportunities.delete(opportunity);
     }

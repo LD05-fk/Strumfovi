@@ -153,11 +153,11 @@ Detalji su u [API dokumentaciji prilika](api/opportunities.md), za [pregled orga
 | Element specifikacije | Opis |
 | :--- | :--- |
 | **Primarni akter** | Organizator (vlasnik prilike) |
-| **Povezani zahtjevi** | FR-04; OPP-03 |
+| **Povezani zahtjevi** | FR-04; OPP-03; OPP-04 |
 | **Preduvjeti** | Organizator je prijavljen s ulogom `ORGANIZER`, a prilika pripada njegovu računu. Radnja je dostupna iz trake radnji na popisu „Moje prilike” (`/my-opportunities`) ili na detalju prilike. |
 | **Glavni uspješni tok** | 1. Organizator odabire „Obriši”.<br>2. Sustav prikazuje dijalog za potvrdu brisanja i upozorava da se radnja ne može poništiti.<br>3. Organizator potvrđuje brisanje; sustav šalje `DELETE /api/v1/opportunities/{id}`.<br>4. API potvrđuje brisanje (`204 No Content`), sustav osvježava popis i uklanja priliku iz prikaza. Ako je radnja pokrenuta s detalja, sustav vodi organizatora na `/my-opportunities`. |
-| **Alternativni tokovi** | **1a. Prilika je već arhivirana:** „Obriši” ostaje dostupno, ali se ne nude statusne radnje ni dodatna radnja „Arhiviraj”.<br>**2a. Organizator odustane:** dijalog se zatvara, bez slanja zahtjeva i promjene prilike.<br>**3a. Prilika ima prijave:** API vraća `409 HAS_APPLICATIONS`; sustav ne briše priliku i u dijalogu nudi arhiviranje. Ako organizator odabere „Arhiviraj”, sustav šalje `POST /api/v1/opportunities/{id}/archive`.<br>**3b. Brisanje ili arhiviranje ne uspije:** sustav prikazuje obavijest o grešci i zadržava priliku u prikazu.<br>**3c. Prilika ne postoji ili ne pripada organizatoru:** API vraća `404 NOT_FOUND` odnosno `403 FORBIDDEN`; sustav prikazuje odgovarajuću poruku i osvježava prikaz. |
-| **Rezultat** | Prilika je obrisana ili arhivirana. Arhiviranje je ne vraća u popis aktivnih prilika; status se ne mijenja osim što se prilika u statusu `OPEN` pri arhiviranju zatvara (`CLOSED`). |
+| **Alternativni tokovi** | **1a. Prilika je već arhivirana:** „Obriši” ostaje dostupno, ali se ne nude statusne radnje ni dodatna radnja „Arhiviraj”.<br>**2a. Organizator odustane:** dijalog se zatvara, bez slanja zahtjeva i promjene prilike.<br>**3a. Prilika ima prijave:** ako na priliku postoji barem jedna prijava, i povučena (`WITHDRAWN`), API vraća `409 HAS_APPLICATIONS` i ništa ne briše; sustav u dijalogu nudi arhiviranje. Ako organizator odabere „Arhiviraj”, sustav šalje `POST /api/v1/opportunities/{id}/archive`.<br>**3b. Brisanje ili arhiviranje ne uspije:** sustav prikazuje obavijest o grešci i zadržava priliku u prikazu.<br>**3c. Prilika ne postoji ili ne pripada organizatoru:** API vraća `404 NOT_FOUND` odnosno `403 FORBIDDEN`; sustav prikazuje odgovarajuću poruku i osvježava prikaz. |
+| **Rezultat** | Prilika je obrisana ili arhivirana. Arhiviranje je ne vraća u popis aktivnih prilika; status se ne mijenja osim što se prilika u statusu `OPEN` pri arhiviranju zatvara (`CLOSED`). Arhiviranu priliku i dalje vide umjetnici koji imaju prijavu na nju. |
 
 ### UC-05 Pregledati prilike
 

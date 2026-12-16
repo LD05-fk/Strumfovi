@@ -5,6 +5,7 @@ hide empty description
 [*] --> PREPARATION : stvaranje nacrta
 PREPARATION --> OPEN : objava [deadline > sada]
 OPEN --> CLOSED : zatvori prijave
+OPEN --> CLOSED : rok istekao [deadline <= sada]\n(posao svake minute)
 CLOSED --> OPEN : ponovno otvori [deadline > sada]
 CLOSED --> SELECTION : započni odabir
 SELECTION --> FINISHED : objava rezultata (RES-01-BE1)
@@ -20,7 +21,8 @@ note bottom of CLOSED
   Arhiviranost je zasebna oznaka:
   arhivirana prilika ne mijenja status ovom rutom.
   Isti status i svi ostali prijelazi su zabranjeni.
-  Automatsko zatvaranje dodaje OPP-04-BE1.
+  "Rok istekao" izvodi zakazani posao
+  (OpportunityAutoCloseJob), ne organizator.
 end note
 
 note right of FINISHED

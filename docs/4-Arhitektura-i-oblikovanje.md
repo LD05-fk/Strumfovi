@@ -256,10 +256,27 @@ jednoj transakciji sprema status i `updatedAt`. Prvo otvaranje postavlja
 i nedopušten par daju `INVALID_STATUS_TRANSITION`; otvaranje na isteku roka ili
 nakon njega daje `DEADLINE_PASSED`. Svi organizatori smatraju se
 odobrenima (odobravanje organizatora je izvan opsega); klasa ima ulaz za provjeru odobrenja pri prvoj objavi koji se ne koristi.
-`FINISHED` i automatsko zatvaranje prikazuju zasebne zadatke RES-01-BE1 i OPP-04-BE1.
+`FINISHED` prikazuje zaseban zadatak RES-01-BE1.
 Ugovor rute opisan je u [API dokumentaciji prilika](api/opportunities.md#post-opportunitiesopportunityidstatus).
 Pravila pokriva [jedinični test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityStatusMachineTest.java),
 a spremanje i HTTP odgovore [integracijski test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityStatusIntegrationTest.java).
+
+**Automatsko zatvaranje (OPP-04).** Prijelaz "rok istekao" (`OPEN → CLOSED`) izvodi
+zakazani posao bez korisnika. `OpportunityAutoCloseJob` svake minute, i odmah nakon
+pokretanja backenda, poziva `OpportunityAutoCloseService.closeExpired()`. Metoda u
+jednoj transakciji izvodi jednu naredbu
+`UPDATE opportunities SET status = 'CLOSED', updated_at = :now WHERE status = 'OPEN' AND deadline <= :now`,
+gdje je `now` trenutak iz istog UTC `Clock`a koji koristi ručna promjena statusa.
+Rok jednak trenutnom vremenu već je istekao, kao i kod ručnog otvaranja. Naredba
+koristi djelomični indeks `ix_opp_open_deadline`, pa ne čita zatvorene i završene
+prilike. Metoda vraća broj zatvorenih prilika i, kad ih je bilo, zapisuje `INFO`
+„Automatski zatvoreno N prilika”. Greška jednog pokretanja zapisuje se kao `ERROR`
+i ne zaustavlja raspored; sljedeće pokretanje je za minutu. Posao se isključuje
+postavkom `artconnect.jobs.opportunity-auto-close.enabled`
+([poglavlje 6](6-Postavljanje-instalacija-i-konfiguracija.md#62-lokalna-instalacija-i-konfiguracija));
+u testovima je isključen i testovi pozivaju `closeExpired()` izravno. Naredbu na pravoj
+bazi pokriva [integracijski test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityAutoCloseIntegrationTest.java),
+a raspored i isključivanje [jedinični test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityAutoCloseJobTest.java).
 
 Vlasnik stanja je korisnički račun (`users.status`). Nova Google prijava stvara
 račun u stanju `ONBOARDING`, dok pozvani račun ima unaprijed zadanu ulogu.
@@ -398,7 +415,7 @@ Provjera da sesija preživi ponovno pokretanje backenda opisana je u [poglavlju 
 
 ### Vidljivost prilika
 
-Jedno pravilo (`OpportunityVisibilityPolicy`) određuje tko vidi priliku. Vlasnik i administrator vide je uvijek. Ostali, uključujući neprijavljene, vide samo objavljene prilike (`OPEN`, `CLOSED`, `SELECTION`, `FINISHED`) koje nisu arhivirane ni skrivene i čiji organizator nije blokiran. Za priliku koju korisnik ne smije vidjeti API vraća `404`, isto kao za nepostojeću.
+Jedno pravilo (`OpportunityVisibilityPolicy`) određuje tko vidi priliku. Vlasnik i administrator vide je uvijek. Ostali, uključujući neprijavljene, vide samo objavljene prilike (`OPEN`, `CLOSED`, `SELECTION`, `FINISHED`) koje nisu arhivirane ni skrivene i čiji organizator nije blokiran. Iznimka je umjetnik koji ima prijavu na priliku (u bilo kojem statusu, i povučenu): on vidi i arhiviranu priliku, uz ista ostala pravila. Postoji li prijava, pravilo pita modul prijava preko sučelja `OpportunityApplicantLookup`, i to samo za arhiviranu priliku, pa modul prilika ne ovisi o modulu prijava. Za priliku koju korisnik ne smije vidjeti API vraća `404`, isto kao za nepostojeću.
 
 ### Greške
 
