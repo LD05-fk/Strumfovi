@@ -79,6 +79,7 @@ class OpportunityServiceTest {
         var user = TestUsers.user(UUID.randomUUID(), "google", "org@test.hr", UserRole.ORGANIZER, UserStatus.ACTIVE);
         ReflectionTestUtils.setField(user, "organizerApproval", OrganizerApproval.PENDING);
         when(currentUser.getCurrentUser()).thenReturn(user);
+        when(currentUser.getCurrentUserForUpdate()).thenReturn(user);
     }
 
     @Test
@@ -246,7 +247,7 @@ class OpportunityServiceTest {
     void arhiviranjeZatvaraSamoOtvorenuPriliku(OpportunityStatus current, OpportunityStatus expected) {
         var opportunity = opportunityOf(currentUser.getCurrentUser());
         ReflectionTestUtils.setField(opportunity, "status", current);
-        when(opportunities.findById(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
+        when(opportunities.findByIdForUpdate(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
 
         var result = service.archive(OPPORTUNITY_ID);
 
@@ -261,7 +262,7 @@ class OpportunityServiceTest {
         ReflectionTestUtils.setField(opportunity, "status", OpportunityStatus.SELECTION);
         ReflectionTestUtils.setField(opportunity, "archived", true);
         ReflectionTestUtils.setField(opportunity, "updatedAt", NOW.minusDays(5));
-        when(opportunities.findById(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
+        when(opportunities.findByIdForUpdate(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
 
         var result = service.archive(OPPORTUNITY_ID);
 
@@ -275,7 +276,7 @@ class OpportunityServiceTest {
         var other = TestUsers.user(UUID.randomUUID(), "google", "drugi@test.hr", UserRole.ORGANIZER,
                 UserStatus.ACTIVE);
         var opportunity = opportunityOf(other);
-        when(opportunities.findById(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
+        when(opportunities.findByIdForUpdate(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
 
         assertThatThrownBy(() -> service.archive(OPPORTUNITY_ID)).isInstanceOfSatisfying(ApiException.class,
                 error -> assertThat(error.getCode()).isEqualTo(ErrorCode.FORBIDDEN));

@@ -143,7 +143,8 @@ public class RequirementsService {
     }
 
     private User requireOrganizer() {
-        User organizer = currentUser.getCurrentUser();
+        // Izmjena zahtjeva dira i priliku, pa prvo zaključavamo račun kao kod blokiranja organizatora.
+        User organizer = currentUser.getCurrentUserForUpdate();
         if (organizer.getStatus() == UserStatus.ONBOARDING) {
             throw new ApiException(ErrorCode.ONBOARDING_REQUIRED, "Potrebno je odabrati ulogu.");
         }

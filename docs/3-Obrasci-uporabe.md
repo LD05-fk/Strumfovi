@@ -320,10 +320,10 @@ Detalji su u [API dokumentaciji administracije](api/admin.md).
 | :--- | :--- |
 | **Primarni akter** | Administrator |
 | **Povezani zahtjevi** | FR-09; ADM-01 |
-| **Preduvjeti** | Administrator je prijavljen; korisnik je aktivan. |
-| **Glavni uspješni tok** | 1. Administrator odabire „Blokiraj” uz potvrdu (`POST /api/v1/admin/users/{id}/block`).<br>2. Sustav odbija svaki sljedeći zahtjev korisnika porukom „Vaš račun je blokiran.” i odjavljuje ga, ne dopušta ponovnu prijavu, skriva njegov portfolio i prilike iz javnih prikaza, a otvorene prilike zatvara.<br>3. „Odblokiraj” (`POST /api/v1/admin/users/{id}/unblock`) vraća vidljivost; zatvorene prilike ostaju zatvorene. |
-| **Alternativni tokovi** | **1a. Administrator pokuša blokirati sebe:** `409 CANNOT_BLOCK_SELF`.<br>**1b. Korisnik je već blokiran ili obrisan:** `409 INVALID_STATUS_TRANSITION`. |
-| **Rezultat** | Korisnik je blokiran ili ponovno aktivan. |
+| **Preduvjeti** | Administrator je prijavljen. Za blokiranje korisnik mora biti u statusu `ACTIVE` ili `ONBOARDING`, a za odblokiranje u statusu `BLOCKED`. |
+| **Glavni uspješni tok** | 1. Administrator odabire „Blokiraj” uz potvrdu (`POST /api/v1/admin/users/{userId}/block`).<br>2. Sustav bilježi blokadu, skriva korisnikov portfolio i prilike iz javnih prikaza te zatvara njegove otvorene prilike ako je organizator. Ako korisnik pošalje zaštićeni zahtjev dok traje blokada, sustav prikazuje poruku „Vaš račun je blokiran.” i odjavljuje tu sesiju. Google prijava je odbijena dok traje blokada.<br>3. „Odblokiraj” (`POST /api/v1/admin/users/{userId}/unblock`) vraća pristup i vidljivost. Zatvorene prilike ostaju zatvorene. |
+| **Alternativni tokovi** | **1a. Administrator pokuša blokirati sebe** → `409 CANNOT_BLOCK_SELF`.<br>**1b. Status korisnika ne dopušta traženu radnju** → `409 INVALID_STATUS_TRANSITION`.<br>**1c. Korisnik ne postoji** → `404 NOT_FOUND`. |
+| **Rezultat** | Račun je blokiran ili mu je vraćen pristup. Odblokirani korisnik s ulogom je aktivan, a korisnik bez uloge nastavlja odabir uloge. |
 
 #### Skrivanje i vraćanje sadržaja
 

@@ -85,13 +85,15 @@ class OpportunityStatusEndpointTest {
     void setup() {
         organizer = TestUsers.user(UUID.randomUUID(), "google-org", "org@test.hr",
                 UserRole.ORGANIZER, UserStatus.ACTIVE);
+        // Filter čita račun, a servis ga ponovno dohvaća uz zaključavanje prije izmjene prilike.
         when(users.findById(organizer.getId())).thenReturn(Optional.of(organizer));
+        when(users.findByIdForUpdate(organizer.getId())).thenReturn(Optional.of(organizer));
         var now = OffsetDateTime.parse("2026-10-30T10:00:00Z");
         when(clock.instant()).thenReturn(now.plusHours(1).toInstant());
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
         opportunity = Opportunity.create(organizer, new OpportunityType(), Set.of(), "Izložba", "Opis",
                 now.plusDays(1), null, null, Location.online("https://example.org"), null, null, now);
-        when(opportunities.findById(ID)).thenReturn(Optional.of(opportunity));
+        when(opportunities.findByIdForUpdate(ID)).thenReturn(Optional.of(opportunity));
     }
 
     @ParameterizedTest
@@ -123,7 +125,7 @@ class OpportunityStatusEndpointTest {
                         .contentType("application/json").content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
-        verify(opportunities, never()).findById(any());
+        verify(opportunities, never()).findByIdForUpdate(any());
     }
 
     @Test
@@ -135,7 +137,7 @@ class OpportunityStatusEndpointTest {
                         .contentType("application/json").content(OPEN))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
-        verify(opportunities, never()).findById(any());
+        verify(opportunities, never()).findByIdForUpdate(any());
     }
 
     @ParameterizedTest
@@ -146,7 +148,7 @@ class OpportunityStatusEndpointTest {
                         .contentType("application/json").content(OPEN))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
-        verify(opportunities, never()).findById(any());
+        verify(opportunities, never()).findByIdForUpdate(any());
     }
 
     @ParameterizedTest
@@ -158,12 +160,12 @@ class OpportunityStatusEndpointTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value(
                         userStatus.equals("BLOCKED") ? "USER_BLOCKED" : "ONBOARDING_REQUIRED"));
-        verify(opportunities, never()).findById(any());
+        verify(opportunities, never()).findByIdForUpdate(any());
     }
 
     @Test
     void nepostojecaPrilikaVraca404ATudja403() throws Exception {
-        when(opportunities.findById(ID)).thenReturn(Optional.empty());
+        when(opportunities.findByIdForUpdate(ID)).thenReturn(Optional.empty());
         mvc.perform(post(PATH).with(authentication(TestPrincipals.authentication(organizer))).with(csrf())
                         .contentType("application/json").content(OPEN))
                 .andExpect(status().isNotFound())
@@ -172,7 +174,7 @@ class OpportunityStatusEndpointTest {
         var other = TestUsers.user(UUID.randomUUID(), "google-other", "other@test.hr",
                 UserRole.ORGANIZER, UserStatus.ACTIVE);
         ReflectionTestUtils.setField(opportunity, "organizer", other);
-        when(opportunities.findById(ID)).thenReturn(Optional.of(opportunity));
+        when(opportunities.findByIdForUpdate(ID)).thenReturn(Optional.of(opportunity));
         mvc.perform(post(PATH).with(authentication(TestPrincipals.authentication(organizer))).with(csrf())
                         .contentType("application/json").content(OPEN))
                 .andExpect(status().isForbidden())

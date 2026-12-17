@@ -18,7 +18,7 @@ ArtConnect ima jedan REST API. Ovdje su zajednička pravila, a pojedine rute opi
 
 **2. ciklus:** prijave na prilike, rezultati, Google kalendar, statistika, mjesečni izvještaji i ostatak administracije. Te domene dokumentiraju se uz implementaciju.
 
-**OpenAPI:** [openapi.yaml](openapi.yaml) je strojno čitljiva snimka API-ja generirana iz koda (springdoc) za predaju 1. ciklusa. Sadrži putanje, parametre i oblike podataka, ali ne i poslovna pravila ni kodove grešaka, koji su u datotekama domena. Ne održava se uz svaki PR, nego se ponovno generira pred predaju.
+**OpenAPI:** [openapi.yaml](openapi.yaml) je strojno čitljiva snimka API-ja generirana iz koda (springdoc) za predaju 1. ciklusa. Sadrži putanje, parametre i oblike podataka. Potpuna poslovna pravila i kodovi grešaka opisani su u datotekama pojedinih domena. Ne održava se uz svaki PR, nego se ponovno generira pred predaju.
 
 ## Prijava, sesija i CSRF
 

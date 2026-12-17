@@ -60,7 +60,7 @@ class RequirementsServiceTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(opportunity, "id", OPPORTUNITY_ID);
-        when(currentUser.getCurrentUser()).thenReturn(owner);
+        when(currentUser.getCurrentUserForUpdate()).thenReturn(owner);
         when(opportunities.findByIdForUpdate(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
         when(settings.getUploadLimits()).thenReturn(new UploadLimits(1, 1, 1, 1, 10));
     }

@@ -2,6 +2,7 @@ package hr.fer.artconnect.opportunity.domain;
 
 import jakarta.persistence.LockModeType;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -24,6 +25,8 @@ public interface OpportunityRepository extends JpaRepository<Opportunity, UUID> 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = CLOSE_EXPIRED_SQL, nativeQuery = true)
     int closeExpired(@Param("now") OffsetDateTime now);
+
+    List<Opportunity> findByOrganizerIdAndStatus(UUID organizerId, OpportunityStatus status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT opportunity FROM Opportunity opportunity WHERE opportunity.id = :opportunityId")
