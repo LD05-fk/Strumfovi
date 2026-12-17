@@ -650,6 +650,40 @@ paths:
               schema:
                 type: string
                 format: binary
+  /api/v1/files:
+    post:
+      tags:
+      - file-controller
+      operationId: uploadFile
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Prilog prijave je spremljen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoredFile'
+        '400':
+          description: Nedostaje file ili je datoteka prazna
+        '401':
+          description: UNAUTHENTICATED
+        '403':
+          description: FORBIDDEN ili ONBOARDING_REQUIRED
+        '413':
+          description: FILE_TOO_LARGE
+        '415':
+          description: UNSUPPORTED_FILE_TYPE
   /api/v1/auth/csrf:
     get:
       tags:
@@ -1279,6 +1313,33 @@ components:
           format: int64
         url:
           type: string
+    StoredFile:
+      type: object
+      required:
+      - id
+      - originalName
+      - contentType
+      - sizeBytes
+      - url
+      properties:
+        id:
+          type: string
+          format: uuid
+        originalName:
+          type: string
+          maxLength: 255
+        contentType:
+          type: string
+          enum:
+          - image/jpeg
+          - image/png
+          - application/pdf
+        sizeBytes:
+          type: integer
+          format: int64
+        url:
+          type: string
+          example: /api/v1/files/UUID
     CatalogItemInput:
       type: object
       properties:

@@ -225,6 +225,22 @@ Dijagram prikazuje odabir fizičke ili online lokacije. Za fizičku lokaciju org
 
 Zahtjev s jednom slikom i neobaveznim alternativnim tekstom prolazi autentikaciju, provjeru uloge umjetnika i CSRF zaštitu. `ArtworkService` u jednoj transakciji zaključava djelo, zatim provjerava vlasništvo, limit slika iz `system_settings`, veličinu i vrstu sadržaja tim redoslijedom. `FileStorageService` prepoznaje JPEG/PNG prema bajtovima, pohranjuje datoteku na volumenu i metapodatke; servis zatim dodaje sliku na sljedeću poziciju, zadani `altText` uzima iz naslova djela i ažurira `artworks.updated_at`. Zaključavanje reda sprječava da konkurentni zahtjevi prijeđu limit, a rollback transakcije uklanja već zapisanu datoteku. Ugovor i odgovori rute opisani su u [API dokumentaciji djela](api/artworks.md#post-artworksartworkidimages).
 
+**Tijek učitavanja priloga prijave:** umjetnik pošalje `POST /api/v1/files`
+s `multipart/form-data` poljem `file`. Rutu dopušta samo uloga `ARTIST`; bez
+prijave ili uloge sustav vraća odgovarajući 401/403 odgovor. Servis čita granice
+slike i PDF-a iz `system_settings`, provjerava sadržaj prema prvim bajtovima i
+sprema samo JPEG, PNG ili PDF kao `APPLICATION_ATTACHMENT`. Datoteka se privremeno
+kreira na volumenu, pomiče na `/data/uploads/{storage_key}`, a metapodaci se
+spremaju u transakciji u `stored_files`; rollback ili neuspjeh zapisa uklanja
+datoteku s diska.
+
+**Pozadinsko čišćenje:** `UnlinkedAttachmentCleanupJob` pokreće se svaki sat samo
+kad je `artconnect.jobs.enabled=true`. Kandidati su stari `APPLICATION_ATTACHMENT`
+zapisi stariji od 24 sata kojima `application_items.file_id` ne referencira niti
+jedan red. Posao najprije uklanja disk datoteku, pa red baze; ako datoteka već
+nedostaje, zapisuje `WARN` i ipak uklanja red. `ARTWORK_IMAGE` i vezani ili mlađi
+prilozi ne ulaze u posao.
+
 <details>
 <summary><strong>Odabir lokacije, provjera valjanosti i podnošenje prijave</strong></summary>
 

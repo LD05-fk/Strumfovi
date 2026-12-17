@@ -9,6 +9,52 @@ samo vlasniku i administratoru.
 Adresa datoteke dolazi iz polja `file.url` u odgovorima koji sadrže slike, npr.
 `ArtworkImage` u [djelima](artworks.md).
 
+## POST /files
+
+Umjetnik šalje jedan prilog prijave kao `multipart/form-data` polje `file`.
+Zahtjev zahtijeva ulogu `ARTIST`.
+
+| Obaveznost | Polje | Tip | Opis |
+| --- | --- | --- | --- |
+| Da | `file` | binarni fajl | JPG, PNG ili PDF |
+
+Vrsta se određuje iz prvih bajtova sadržaja, ne iz proširenja ni `Content-Type`
+zaglavlja. JPG počinje s `FF D8 FF`, PNG s
+`89 50 4E 47 0D 0A 1A 0A`, a PDF s `25 50 44 46 2D` (`%PDF-`).
+
+| Status | Kod | Tijelo/uvjet |
+| --- | --- | --- |
+| `201 Created` | - | `StoredFile` prikazan dolje |
+| `400 Bad Request` | `VALIDATION_ERROR` | Nedostaje `file` ili je datoteka prazna |
+| `401 Unauthorized` | `UNAUTHENTICATED` | Korisnik nije prijavljen |
+| `403 Forbidden` | `FORBIDDEN` | Uloga nije `ARTIST` |
+| `403 Forbidden` | `ONBOARDING_REQUIRED` | Prijavljen korisnik još nije odabrao ulogu |
+| `413 Content Too Large` | `FILE_TOO_LARGE` | Slika prelazi `upload.application.maxImageBytes`, ili PDF prelazi `upload.application.maxPdfBytes` |
+| `415 Unsupported Media Type` | `UNSUPPORTED_FILE_TYPE` | Sadržaj nije JPEG, PNG ni PDF |
+
+`201` vraća:
+
+```json
+{
+  "id": "UUID",
+  "originalName": "ime.datoteke",
+  "contentType": "image/jpeg",
+  "sizeBytes": 1234,
+  "url": "/api/v1/files/UUID"
+}
+```
+
+`contentType` je otkrivena vrsta. Izvorni naziv uklanja putanju i skraćuje se na
+najviše 255 znakova. Granice su inkluzivne i čitaju se iz `system_settings`.
+Datoteka se zapisuje na `/data/uploads/{storage_key}` ili konfigurirano mjesto
+volumena, uz red `stored_files` s `purpose = APPLICATION_ATTACHMENT`.
+Ako zapis u bazi ne uspije, datoteka se uklanja s diska.
+
+Nevezani prilozi prijave stariji od 24 sata satnim poslom
+`UnlinkedAttachmentCleanupJob` brišu se s diska i iz `stored_files`.
+Mlađi i vezani prilozi te slike djela ostaju. Ako datoteka nedostaje na disku,
+posao bilježi `WARN` i ipak briše red.
+
 ## GET /files/{fileId}
 
 Poslužuje sadržaj datoteke. Putanja je javna; ako postoji sesija, prijavljeni
