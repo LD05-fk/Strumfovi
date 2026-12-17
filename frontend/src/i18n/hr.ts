@@ -528,6 +528,32 @@ export const hr = {
 
   applications: {
     requirements: {
+      title: 'Zahtjevi prijave',
+      label: 'Naziv stavke',
+      labelPlaceholder: 'Npr. Portfolio u PDF-u',
+      required: 'Obavezno',
+      optional: 'Neobavezno',
+      add: 'Dodaj stavku',
+      addLimit: (count: number, max: number) =>
+        `Najviše ${max} stavki (${count}/${max}).`,
+      files: (count: number, max: number) => `Datoteke: ${count} / ${max}`,
+      fileLimitReached: (max: number) =>
+        `Dosegnuta je granica od ${max} datoteka.`,
+      fileLimitExceeded: (count: number, max: number) =>
+        `Slike i PDF-ovi zajedno imaju ${count} datoteka, a dopušteno je najviše ${max}.`,
+      emptyTitle: 'Prilika nema zahtjeva',
+      emptyDescription: 'Umjetnici predaju prijavu bez priloga.',
+      help: '„Najviše” je broj priloga po stavci (1-10). Slike i PDF-ovi zajedno smiju imati najviše navedeni broj datoteka po prijavi.',
+      moveUp: 'Pomakni gore',
+      moveDown: 'Pomakni dolje',
+      remove: 'Ukloni',
+      saveError: 'Zahtjevi nisu spremljeni. Pokušajte ponovno.',
+      saved: 'Zahtjevi spremljeni',
+      countStepper: {
+        label: 'Najviše',
+        decrease: 'Smanji',
+        increase: 'Povećaj',
+      },
       validation: {
         labelRequired: 'Naziv stavke je obavezan.',
         labelMax: 'Naziv stavke smije imati najviše 200 znakova.',
@@ -538,6 +564,15 @@ export const hr = {
         fileCountMax: (limit: number) =>
           `Zbroj slika i PDF-ova smije biti najviše ${limit} datoteka.`,
       },
+      typeLabels: {
+        IMAGES: 'Slike (JPG/PNG)',
+        PDF: 'PDF dokument',
+        TEXT: 'Tekst',
+        LINK: 'Poveznica',
+        PORTFOLIO_WORKS: 'Djela iz portfolija',
+      },
+      type: 'Vrsta',
+      selectType: 'Odaberite vrstu zahtjeva',
     },
   },
 

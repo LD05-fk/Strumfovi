@@ -1,3 +1,6 @@
+export const REQUIREMENT_MAX_COUNT = 10
+export const REQUIREMENT_MAX_ITEMS = 20
+
 export const REQUIREMENT_TYPES = [
   'IMAGES',
   'PDF',

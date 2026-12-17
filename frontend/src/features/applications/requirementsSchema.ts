@@ -1,6 +1,10 @@
 import { z } from 'zod'
 import { hr } from '../../i18n/hr'
-import { REQUIREMENT_TYPES } from './types'
+import {
+  REQUIREMENT_TYPES,
+  REQUIREMENT_MAX_COUNT,
+  REQUIREMENT_MAX_ITEMS,
+} from './types'
 
 const requirementItemSchema = z.object({
   id: z.uuid().optional(),
@@ -14,14 +18,20 @@ const requirementItemSchema = z.object({
     .number()
     .int(hr.applications.requirements.validation.maxCountInteger)
     .min(1, hr.applications.requirements.validation.maxCountMin)
-    .max(10, hr.applications.requirements.validation.maxCountMax),
+    .max(
+      REQUIREMENT_MAX_COUNT,
+      hr.applications.requirements.validation.maxCountMax,
+    ),
   required: z.boolean(),
 })
 
 export function createRequirementsSchema(applicationMaxFiles: number) {
   return z
     .array(requirementItemSchema)
-    .max(20, hr.applications.requirements.validation.itemsMax)
+    .max(
+      REQUIREMENT_MAX_ITEMS,
+      hr.applications.requirements.validation.itemsMax,
+    )
     .superRefine((items, context) => {
       const fileCount = items.reduce(
         (total, item) =>
