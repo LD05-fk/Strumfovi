@@ -125,8 +125,9 @@ Odgovor je `200 OK` s jednim objektom `AdminUser` u statusu `BLOCKED`.
 Sustav upisuje vrijeme blokade u `blocked_at` i osvježava `updated_at`.
 Ako je korisnik organizator, njegove prilike u statusu `OPEN` prelaze u
 `CLOSED` u istoj transakciji. Postojeći sigurnosni filter pri sljedećem
-zaštićenom zahtjevu s njegovom sesijom vraća `403 USER_BLOCKED` i poništava
+zaštićenom zahtjevu s njegovom sesijom dok traje blokada vraća `403 USER_BLOCKED` i poništava
 tu sesiju. Sljedeći zahtjev s poništenom sesijom vraća `401 UNAUTHENTICATED`.
+Sesija koja je još valjana i tijekom blokade nije poslala zaštićeni zahtjev može se nastaviti koristiti nakon odblokiranja.
 Google prijava blokiranog korisnika završava preusmjeravanjem na `/?error=USER_BLOCKED`.
 
 ## POST /api/v1/admin/users/{userId}/unblock

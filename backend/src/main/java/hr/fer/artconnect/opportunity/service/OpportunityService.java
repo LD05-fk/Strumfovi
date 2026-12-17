@@ -139,7 +139,7 @@ public class OpportunityService {
     @Transactional
     public OpportunityDto update(UUID opportunityId, OpportunityInput input) {
         var organizer = requireOrganizer(currentUser.getCurrentUserForUpdate());
-        var opportunity = requireOwn(opportunityId, organizer,
+        var opportunity = requireOwnForUpdate(opportunityId, organizer,
                 "Možete uređivati samo vlastite prilike.");
         return save(input, opportunity, organizer);
     }
@@ -147,7 +147,7 @@ public class OpportunityService {
     @Transactional
     public OpportunityDto changeStatus(UUID opportunityId, OpportunityStatusChange input) {
         var organizer = requireOrganizer(currentUser.getCurrentUserForUpdate());
-        var opportunity = requireOwn(opportunityId, organizer,
+        var opportunity = requireOwnForUpdate(opportunityId, organizer,
                 "Možete mijenjati status samo vlastitih prilika.");
 
         var target = OpportunityStatus.valueOf(input.status().name());
@@ -163,7 +163,8 @@ public class OpportunityService {
     @Transactional
     public void delete(UUID opportunityId) {
         User organizer = requireOrganizer(currentUser.getCurrentUserForUpdate());
-        Opportunity opportunity = requireOwn(opportunityId, organizer,
+        // Zaključavanje prilike čuva provjeru prijava do kraja transakcije.
+        Opportunity opportunity = requireOwnForUpdate(opportunityId, organizer,
                 "Možete brisati samo vlastite prilike.");
         deletionGuard.ensureDeletable(opportunity);
         opportunities.delete(opportunity);
@@ -172,7 +173,7 @@ public class OpportunityService {
     @Transactional
     public OpportunityDto archive(UUID opportunityId) {
         User organizer = requireOrganizer(currentUser.getCurrentUserForUpdate());
-        Opportunity opportunity = requireOwn(opportunityId, organizer,
+        Opportunity opportunity = requireOwnForUpdate(opportunityId, organizer,
                 "Možete arhivirati samo vlastite prilike.");
         opportunity.archive(OffsetDateTime.now(clock));
         return mapper.toDto(opportunity, profiles.findById(organizer.getId()).orElse(null));
@@ -275,9 +276,10 @@ public class OpportunityService {
                 List.of(new FieldIssue(field, message)));
     }
 
-    private Opportunity requireOwn(UUID opportunityId, User organizer, String forbiddenMessage) {
-        Opportunity opportunity = opportunities.findById(opportunityId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Prilika nije pronađena."));
+    private Opportunity requireOwnForUpdate(UUID opportunityId, User organizer, String forbiddenMessage) {
+        // Posao zatvaranja po isteku roka također mijenja ovaj red.
+        Opportunity opportunity = opportunities.findByIdForUpdate(opportunityId)
+                .orElseThrow(OpportunityService::notFound);
         if (!opportunity.getOrganizer().getId().equals(organizer.getId())) {
             throw new ApiException(ErrorCode.FORBIDDEN, forbiddenMessage);
         }

@@ -18,4 +18,7 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
     long countByOpportunity_IdAndStatus(UUID opportunityId, ApplicationStatus status);
 
     boolean existsByOpportunity_Id(UUID opportunityId);
+
+    /** Ima li umjetnik ijednu prijavu na priliku, u bilo kojem statusu (i WITHDRAWN). */
+    boolean existsByOpportunity_IdAndArtist_Id(UUID opportunityId, UUID artistId);
 }

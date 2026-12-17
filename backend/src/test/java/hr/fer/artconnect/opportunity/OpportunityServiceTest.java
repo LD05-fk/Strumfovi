@@ -71,7 +71,7 @@ class OpportunityServiceTest {
     private final Clock clock = Clock.fixed(Instant.parse("2026-10-26T10:00:00Z"), ZoneOffset.UTC);
     private final OpportunityService service = new OpportunityService(
             opportunities, types, fields, profiles, currentUser, new OpportunityMapper(),
-            new OpportunityVisibilityPolicy(), deletionGuard, new ZeroApplicationCountsProvider(),
+            new OpportunityVisibilityPolicy((id, artist) -> false), deletionGuard, new ZeroApplicationCountsProvider(),
             searchRepository, clock);
 
     @BeforeEach
@@ -199,7 +199,7 @@ class OpportunityServiceTest {
     @Test
     void vlasnikBriseSvojuPrilikuNakonProvjereGuarda() {
         var opportunity = opportunityOf(currentUser.getCurrentUser());
-        when(opportunities.findById(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
+        when(opportunities.findByIdForUpdate(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
 
         service.delete(OPPORTUNITY_ID);
 
@@ -209,7 +209,7 @@ class OpportunityServiceTest {
 
     @Test
     void brisanjeNepostojecePrilikeVraca404() {
-        when(opportunities.findById(OPPORTUNITY_ID)).thenReturn(Optional.empty());
+        when(opportunities.findByIdForUpdate(OPPORTUNITY_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.delete(OPPORTUNITY_ID)).isInstanceOfSatisfying(ApiException.class,
                 error -> assertThat(error.getCode()).isEqualTo(ErrorCode.NOT_FOUND));
@@ -220,7 +220,7 @@ class OpportunityServiceTest {
     void brisanjeTudjePrilikeVraca403IneTrosiGuard() {
         var other = TestUsers.user(UUID.randomUUID(), "google", "drugi@test.hr", UserRole.ORGANIZER,
                 UserStatus.ACTIVE);
-        when(opportunities.findById(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunityOf(other)));
+        when(opportunities.findByIdForUpdate(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunityOf(other)));
 
         assertThatThrownBy(() -> service.delete(OPPORTUNITY_ID)).isInstanceOfSatisfying(ApiException.class,
                 error -> assertThat(error.getCode()).isEqualTo(ErrorCode.FORBIDDEN));
@@ -232,7 +232,7 @@ class OpportunityServiceTest {
     @Test
     void guardOdbijaBrisanjeIPrilikaOstaje() {
         var opportunity = opportunityOf(currentUser.getCurrentUser());
-        when(opportunities.findById(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
+        when(opportunities.findByIdForUpdate(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
         doThrow(new ApiException(ErrorCode.HAS_APPLICATIONS, "Prilika ima prijave."))
                 .when(deletionGuard).ensureDeletable(opportunity);
 
@@ -247,7 +247,7 @@ class OpportunityServiceTest {
     void arhiviranjeZatvaraSamoOtvorenuPriliku(OpportunityStatus current, OpportunityStatus expected) {
         var opportunity = opportunityOf(currentUser.getCurrentUser());
         ReflectionTestUtils.setField(opportunity, "status", current);
-        when(opportunities.findById(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
+        when(opportunities.findByIdForUpdate(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
 
         var result = service.archive(OPPORTUNITY_ID);
 
@@ -262,7 +262,7 @@ class OpportunityServiceTest {
         ReflectionTestUtils.setField(opportunity, "status", OpportunityStatus.SELECTION);
         ReflectionTestUtils.setField(opportunity, "archived", true);
         ReflectionTestUtils.setField(opportunity, "updatedAt", NOW.minusDays(5));
-        when(opportunities.findById(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
+        when(opportunities.findByIdForUpdate(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
 
         var result = service.archive(OPPORTUNITY_ID);
 
@@ -276,7 +276,7 @@ class OpportunityServiceTest {
         var other = TestUsers.user(UUID.randomUUID(), "google", "drugi@test.hr", UserRole.ORGANIZER,
                 UserStatus.ACTIVE);
         var opportunity = opportunityOf(other);
-        when(opportunities.findById(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
+        when(opportunities.findByIdForUpdate(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
 
         assertThatThrownBy(() -> service.archive(OPPORTUNITY_ID)).isInstanceOfSatisfying(ApiException.class,
                 error -> assertThat(error.getCode()).isEqualTo(ErrorCode.FORBIDDEN));

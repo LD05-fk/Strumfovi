@@ -18,8 +18,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 class OpportunityVisibilityPolicyTest {
     private static final UUID ORGANIZER_ID = UUID.randomUUID();
+    private static final UUID OPPORTUNITY_ID = UUID.randomUUID();
+    private static final UUID APPLICANT_ID = UUID.randomUUID();
     private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-10-26T10:00:00Z");
-    private final OpportunityVisibilityPolicy policy = new OpportunityVisibilityPolicy();
+    // Prijavu na ovu priliku ima samo APPLICANT_ID (u bazi bilo koji status, i WITHDRAWN).
+    private final OpportunityVisibilityPolicy policy = new OpportunityVisibilityPolicy(
+            (opportunityId, artistId) -> OPPORTUNITY_ID.equals(opportunityId) && APPLICANT_ID.equals(artistId));
 
     @Test
     void provjeravaSveKombinacijeStatusaZastavicaOrganizatoraIPozivatelja() {
@@ -27,6 +31,8 @@ class OpportunityVisibilityPolicyTest {
         User otherOrganizer = user(UUID.randomUUID(), UserRole.ORGANIZER, UserStatus.ACTIVE);
         User owner = user(ORGANIZER_ID, UserRole.ORGANIZER, UserStatus.ACTIVE);
         User admin = user(UUID.randomUUID(), UserRole.ADMIN, UserStatus.ACTIVE);
+        User applicant = user(APPLICANT_ID, UserRole.ARTIST, UserStatus.ACTIVE);
+        User artistWithoutApplication = user(UUID.randomUUID(), UserRole.ARTIST, UserStatus.ACTIVE);
 
         for (OpportunityStatus status : OpportunityStatus.values()) {
             for (boolean archived : new boolean[] {false, true}) {
@@ -37,6 +43,9 @@ class OpportunityVisibilityPolicyTest {
                         Opportunity opportunity = opportunity(organizer, status, archived, hidden);
                         boolean publiclyVisible = status != OpportunityStatus.PREPARATION
                                 && !archived && !hidden && organizerStatus != UserStatus.BLOCKED;
+                        // Prijavljeni umjetnik vidi i arhiviranu priliku; ostali uvjeti vrijede i za njega.
+                        boolean visibleToApplicant = status != OpportunityStatus.PREPARATION
+                                && !hidden && organizerStatus != UserStatus.BLOCKED;
 
                         assertThat(policy.canView(opportunity, anonymous))
                                 .as("anonymous: %s, archived=%s, hidden=%s, organizer=%s",
@@ -46,6 +55,14 @@ class OpportunityVisibilityPolicyTest {
                                 .as("other organizer: %s, archived=%s, hidden=%s, organizer=%s",
                                         status, archived, hidden, organizerStatus)
                                 .isEqualTo(publiclyVisible);
+                        assertThat(policy.canView(opportunity, artistWithoutApplication))
+                                .as("artist without application: %s, archived=%s, hidden=%s, organizer=%s",
+                                        status, archived, hidden, organizerStatus)
+                                .isEqualTo(publiclyVisible);
+                        assertThat(policy.canView(opportunity, applicant))
+                                .as("applicant: %s, archived=%s, hidden=%s, organizer=%s",
+                                        status, archived, hidden, organizerStatus)
+                                .isEqualTo(visibleToApplicant);
                         assertThat(policy.canView(opportunity, owner))
                                 .as("owner: %s, archived=%s, hidden=%s, organizer=%s",
                                         status, archived, hidden, organizerStatus)
@@ -65,6 +82,7 @@ class OpportunityVisibilityPolicyTest {
         Opportunity opportunity = Opportunity.create(organizer, null, Set.of(),
                 "Naslov", "Opis", NOW.plusDays(1), null, null,
                 Location.online("https://example.org"), null, null, NOW);
+        ReflectionTestUtils.setField(opportunity, "id", OPPORTUNITY_ID);
         ReflectionTestUtils.setField(opportunity, "status", status);
         ReflectionTestUtils.setField(opportunity, "archived", archived);
         ReflectionTestUtils.setField(opportunity, "hiddenByAdmin", hidden);

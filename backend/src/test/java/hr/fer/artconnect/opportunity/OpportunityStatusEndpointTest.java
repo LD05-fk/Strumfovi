@@ -29,6 +29,7 @@ import hr.fer.artconnect.opportunity.domain.OpportunitySearchRepository;
 import hr.fer.artconnect.opportunity.domain.OpportunityStatus;
 import hr.fer.artconnect.opportunity.service.OpportunityDeletionGuard;
 import hr.fer.artconnect.opportunity.service.ApplicationCountsProvider;
+import hr.fer.artconnect.opportunity.service.OpportunityApplicantLookup;
 import hr.fer.artconnect.opportunity.service.OpportunityMapper;
 import hr.fer.artconnect.opportunity.service.OpportunityService;
 import hr.fer.artconnect.opportunity.service.OpportunityVisibilityPolicy;
@@ -72,6 +73,8 @@ class OpportunityStatusEndpointTest {
     // @WebMvcTest ne skenira @Component, pa guard iz OpportunityServicea dolazi kao mock.
     @MockitoBean OpportunityDeletionGuard deletionGuard;
     @MockitoBean ApplicationCountsProvider applicationCounts;
+    // Implementacija je u modulu prijava; OpportunityVisibilityPolicy je traži u konstruktoru.
+    @MockitoBean OpportunityApplicantLookup applicantLookup;
     // Javnu pretragu ovaj razred ne ispituje, ali je OpportunityService traži u konstruktoru.
     @MockitoBean OpportunitySearchRepository searchRepository;
     @MockitoBean(name = "geocodingClock") Clock clock;
@@ -90,7 +93,7 @@ class OpportunityStatusEndpointTest {
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
         opportunity = Opportunity.create(organizer, new OpportunityType(), Set.of(), "Izložba", "Opis",
                 now.plusDays(1), null, null, Location.online("https://example.org"), null, null, now);
-        when(opportunities.findById(ID)).thenReturn(Optional.of(opportunity));
+        when(opportunities.findByIdForUpdate(ID)).thenReturn(Optional.of(opportunity));
     }
 
     @ParameterizedTest
@@ -122,7 +125,7 @@ class OpportunityStatusEndpointTest {
                         .contentType("application/json").content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
-        verify(opportunities, never()).findById(any());
+        verify(opportunities, never()).findByIdForUpdate(any());
     }
 
     @Test
@@ -134,7 +137,7 @@ class OpportunityStatusEndpointTest {
                         .contentType("application/json").content(OPEN))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
-        verify(opportunities, never()).findById(any());
+        verify(opportunities, never()).findByIdForUpdate(any());
     }
 
     @ParameterizedTest
@@ -145,7 +148,7 @@ class OpportunityStatusEndpointTest {
                         .contentType("application/json").content(OPEN))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
-        verify(opportunities, never()).findById(any());
+        verify(opportunities, never()).findByIdForUpdate(any());
     }
 
     @ParameterizedTest
@@ -157,12 +160,12 @@ class OpportunityStatusEndpointTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value(
                         userStatus.equals("BLOCKED") ? "USER_BLOCKED" : "ONBOARDING_REQUIRED"));
-        verify(opportunities, never()).findById(any());
+        verify(opportunities, never()).findByIdForUpdate(any());
     }
 
     @Test
     void nepostojecaPrilikaVraca404ATudja403() throws Exception {
-        when(opportunities.findById(ID)).thenReturn(Optional.empty());
+        when(opportunities.findByIdForUpdate(ID)).thenReturn(Optional.empty());
         mvc.perform(post(PATH).with(authentication(TestPrincipals.authentication(organizer))).with(csrf())
                         .contentType("application/json").content(OPEN))
                 .andExpect(status().isNotFound())
@@ -171,7 +174,7 @@ class OpportunityStatusEndpointTest {
         var other = TestUsers.user(UUID.randomUUID(), "google-other", "other@test.hr",
                 UserRole.ORGANIZER, UserStatus.ACTIVE);
         ReflectionTestUtils.setField(opportunity, "organizer", other);
-        when(opportunities.findById(ID)).thenReturn(Optional.of(opportunity));
+        when(opportunities.findByIdForUpdate(ID)).thenReturn(Optional.of(opportunity));
         mvc.perform(post(PATH).with(authentication(TestPrincipals.authentication(organizer))).with(csrf())
                         .contentType("application/json").content(OPEN))
                 .andExpect(status().isForbidden())

@@ -55,7 +55,7 @@ class RequirementsServiceTest {
     private final Opportunity opportunity = Opportunity.create(owner, null, Set.of(), "Prilika", "Opis",
             NOW.plusDays(1), null, null, Location.online("https://example.org"), null, null, NOW);
     private final RequirementsService service = new RequirementsService(opportunities, requirements,
-            currentUser, new OpportunityVisibilityPolicy(), settings, CLOCK);
+            currentUser, new OpportunityVisibilityPolicy((id, artist) -> false), settings, CLOCK);
 
     @BeforeEach
     void setUp() {

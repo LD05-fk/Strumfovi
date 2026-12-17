@@ -102,8 +102,10 @@ paths:
           type: string
           format: uuid
       responses:
-        '200':
-          description: OK
+        '204':
+          description: Prilika je obrisana
+        '409':
+          description: HAS_APPLICATIONS — prilika ima barem jednu prijavu (i povučenu); ništa se ne briše
   /api/v1/me/organizer-profile:
     get:
       tags:

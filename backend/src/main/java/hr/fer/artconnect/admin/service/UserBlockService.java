@@ -54,7 +54,7 @@ public class UserBlockService {
             }
         }
 
-        // Postojeći filter će pri sljedećem zahtjevu pročitati status i poništiti sesiju.
+        // Postojeći filter poništava sesiju pri zahtjevu tijekom blokade.
         return toAdminUser(user);
     }
 
