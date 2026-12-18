@@ -29,6 +29,7 @@ zaglavlja. JPG počinje s `FF D8 FF`, PNG s
 | `401 Unauthorized` | `UNAUTHENTICATED` | Korisnik nije prijavljen |
 | `403 Forbidden` | `FORBIDDEN` | Uloga nije `ARTIST` |
 | `403 Forbidden` | `ONBOARDING_REQUIRED` | Prijavljen korisnik još nije odabrao ulogu |
+| `403 Forbidden` | `USER_BLOCKED` | Prijavljeni korisnik je blokiran |
 | `413 Content Too Large` | `FILE_TOO_LARGE` | Slika prelazi `upload.application.maxImageBytes`, ili PDF prelazi `upload.application.maxPdfBytes` |
 | `415 Unsupported Media Type` | `UNSUPPORTED_FILE_TYPE` | Sadržaj nije JPEG, PNG ni PDF |
 

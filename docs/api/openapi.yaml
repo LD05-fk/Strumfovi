@@ -679,7 +679,7 @@ paths:
         '401':
           description: UNAUTHENTICATED
         '403':
-          description: FORBIDDEN ili ONBOARDING_REQUIRED
+          description: FORBIDDEN, USER_BLOCKED ili ONBOARDING_REQUIRED
         '413':
           description: FILE_TOO_LARGE
         '415':
