@@ -139,7 +139,7 @@ Svi pozivi backenda idu kroz `apiFetch` iz `api/client.ts`, nikad kroz vlastiti 
 
 **Izvor dijagrama:** [`docs/puml/4-2-artconnect-data-ERD.puml`](puml/4-2-artconnect-data-ERD.puml)
 
-Dijagram prikazuje tablice koje postoje u shemi, s ključevima i najvažnijim stupcima. Svi stupci i ograničenja su u Liquibase changelogovima ([`db/changelog/changes/`](../backend/src/main/resources/db/changelog/changes/)), a tablice za rezultate, izvještaje i obavijesti dodaju se uz svoje zadatke.
+Dijagram prikazuje tablice koje postoje u shemi, s ključevima i najvažnijim stupcima. Svi stupci i ograničenja opisani su u [Liquibase changelogovima](../backend/src/main/resources/db/changelog/changes/).
 
 | Skupina | Tablice | Što pohranjuju |
 | --- | --- | --- |
@@ -147,6 +147,7 @@ Dijagram prikazuje tablice koje postoje u shemi, s ključevima i najvažnijim st
 | Portfolio umjetnika | `artist_profiles`, `artist_links`, `past_exhibitions`, `artist_profile_art_fields`, `artworks`, `artwork_images`, `stored_files` | Profil umjetnika, poveznice, prethodne izložbe, područja umjetnosti, djela i njihove slike. `stored_files` čuva podatke o datoteci, a sama datoteka je na disku. |
 | Prilike | `opportunities`, `opportunity_art_fields` | Prilika s rokom, lokacijom, statusom i područjima umjetnosti. |
 | Prijave | `application_requirements`, `applications`, `application_items`, `application_status_history` | Zahtjevi prijave koje organizator definira na prilici, prijava umjetnika sa statusom, prilozi prijave (tekst, poveznica, datoteka ili djelo iz portfolija) i povijest prijelaza statusa. |
+| Mjesečni izvještaji | `monthly_reports` | Broj novih i ukupnih umjetnika, prilika i prijava po mjesecu, vrijeme generiranja i opcionalna veza na korisnika. |
 | Šifrarnici i postavke | `art_fields`, `opportunity_types`, `system_settings` | Područja umjetnosti, vrste prilika i postavke koje mijenja administrator (npr. ograničenja datoteka). |
 | Sesije | `spring_session`, `spring_session_attributes` | Prijavljene sesije; njima izravno upravlja Spring Session. |
 
@@ -161,6 +162,7 @@ Dijagram prikazuje tablice koje postoje u shemi, s ključevima i najvažnijim st
 - Prilozi se pretražuju i obrnuto, od datoteke ili djela prema prijavi, pa `application_items` ima dva parcijalna indeksa: `ix_app_items_file` (`WHERE file_id IS NOT NULL`) i `ix_app_items_artwork` (`WHERE artwork_id IS NOT NULL`). Prvi odgovara na pitanje je li datoteka još negdje priložena — po tome posao čišćenja prepoznaje nevezane datoteke i po tome se provjerava ima li tražitelj pravo preuzeti prilog. Drugi služi provjeri smije li organizator vidjeti privatno djelo, tj. je li mu ono priloženo uz prijavu. Indeksi su parcijalni jer prilog drži samo jednu vrijednost, pa je u tim stupcima većina redaka `NULL`.
 - Prijava preživljava brisanje računa jer organizator mora zadržati zapis odluke, račun se anonimizira.
 - Javna pretraga prilika koristi indekse za status i rok, grad, područja umjetnosti i pretragu teksta naslova i opisa, pa ostaje brza i uz više podataka.
+- Jedinstveni `period_month` predstavlja mjesec njegovim prvim danom. `generated_by` upućuje na `users(id)` i ostaje prazan za automatski izvještaj. [Model tablice `monthly_reports`](../breakdown/data-model.md#monthly_reports)
 
 ### 4.3.2 Reprezentativni UML dijagram razreda
 

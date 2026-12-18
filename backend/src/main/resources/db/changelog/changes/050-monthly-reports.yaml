@@ -1,0 +1,85 @@
+databaseChangeLog:
+  - changeSet:
+      id: rep-01-monthly-reports
+      author: bruno
+      comment: Jedan spremljeni izvještaj sa šest brojki za svaki kalendarski mjesec.
+      changes:
+        - createTable:
+            tableName: monthly_reports
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_monthly_reports
+                    nullable: false
+              - column:
+                  name: period_month
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: new_artists
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_artists
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: new_opportunities
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_opportunities
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: new_applications
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_applications
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: generated_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              # Automatski posao nema korisnika pa ovaj stupac može biti NULL.
+              - column:
+                  name: generated_by
+                  type: uuid
+        # Isti indeks sprječava duplikate i služi za dohvat od najnovijeg mjeseca.
+        - createIndex:
+            tableName: monthly_reports
+            indexName: ux_monthly_reports_period_month
+            unique: true
+            columns:
+              - column:
+                  name: period_month
+        # Mjesec uvijek zapisujemo kao datum njegovog prvog dana.
+        - sql:
+            sql: >-
+              ALTER TABLE monthly_reports
+              ADD CONSTRAINT ck_monthly_reports_first_day
+              CHECK (extract(day from period_month) = 1)
+        - addForeignKeyConstraint:
+            baseTableName: monthly_reports
+            baseColumnNames: generated_by
+            constraintName: fk_monthly_reports_generated_by
+            referencedTableName: users
+            referencedColumnNames: id
+      # Brisanjem tablice uklanjaju se i njezin indeks i ograničenja.
+      rollback:
+        - dropTable:
+            tableName: monthly_reports
