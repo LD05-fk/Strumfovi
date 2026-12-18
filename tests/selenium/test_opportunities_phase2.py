@@ -14,23 +14,30 @@ def _first(payload):
 
 
 def _execute_database_sql(statement):
-    subprocess.run(
-        [
-            "docker",
-            "compose",
-            "exec",
-            "-T",
-            "db",
-            "sh",
-            "-c",
-            'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$POSTGRES_DB"',
-        ],
-        input=statement,
-        text=True,
-        capture_output=True,
-        check=True,
-        timeout=15,
-    )
+    try:
+        subprocess.run(
+            [
+                "docker",
+                "compose",
+                "exec",
+                "-T",
+                "db",
+                "sh",
+                "-c",
+                'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$POSTGRES_DB"',
+            ],
+            input=statement,
+            text=True,
+            capture_output=True,
+            check=True,
+            timeout=15,
+        )
+    except subprocess.CalledProcessError as error:
+        stderr = error.stderr.strip() if error.stderr else "(nema stderr izlaza)"
+        raise RuntimeError(
+            f"SQL naredba nije uspjela (izlazni kod {error.returncode})."
+            f"\nstderr:\n{stderr}"
+        ) from error
 
 
 @pytest.fixture
