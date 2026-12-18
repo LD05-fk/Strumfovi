@@ -14,6 +14,11 @@ class MyOpportunitiesPage(BasePage):
         By.CSS_SELECTOR,
         '[role="dialog"][aria-labelledby="owner-action-confirm-title"]',
     )
+    DIALOG_DESCRIPTION = (By.ID, "owner-action-confirm-description")
+    STATUS_VALUE = (
+        By.XPATH,
+        ".//*[normalize-space()='Status']/following-sibling::*[1]",
+    )
 
     def open(self):
         super().open()
@@ -29,7 +34,7 @@ class MyOpportunitiesPage(BasePage):
 
     def status_of(self, title):
         card = self.wait_for_opportunity(title)
-        return card.find_element(By.CSS_SELECTOR, ".MuiChip-label").text
+        return card.find_element(*self.STATUS_VALUE).text
 
     def wait_for_status(self, title, status):
         WebDriverWait(self.driver, DEFAULT_TIMEOUT).until(
@@ -39,11 +44,7 @@ class MyOpportunitiesPage(BasePage):
 
     def run_action(self, title, action):
         """Odabere radnju iz izbornika kartice i potvrdi je u dijalogu."""
-        card = self._card(title)
-        self.click((By.XPATH, f"{card[1]}//button[@aria-label='Radnje']"))
-        self.click(
-            (By.XPATH, f"//*[@role='menuitem'][normalize-space()='{action}']")
-        )
+        self._select_action(title, action)
         self.wait_visible(self.DIALOG)
         # Gumb potvrde nosi isti naziv kao odabrana radnja.
         self.click(
@@ -51,6 +52,34 @@ class MyOpportunitiesPage(BasePage):
         )
         WebDriverWait(self.driver, DEFAULT_TIMEOUT).until(
             EC.invisibility_of_element_located(self.DIALOG)
+        )
+
+    def reject_delete_with_applications(self, title):
+        self._select_action(title, "Obriši")
+        self.wait_visible(self.DIALOG)
+        self.click(
+            (By.XPATH, "//*[@role='dialog']//button[normalize-space()='Obriši']")
+        )
+        WebDriverWait(self.driver, DEFAULT_TIMEOUT).until(
+            EC.text_to_be_present_in_element(
+                self.DIALOG_DESCRIPTION, "ima prijave"
+            )
+        )
+        return self.driver.find_element(*self.DIALOG_DESCRIPTION).text
+
+    def archive_after_rejected_delete(self):
+        self.click(
+            (By.XPATH, "//*[@role='dialog']//button[normalize-space()='Arhiviraj']")
+        )
+        WebDriverWait(self.driver, DEFAULT_TIMEOUT).until(
+            EC.invisibility_of_element_located(self.DIALOG)
+        )
+
+    def _select_action(self, title, action):
+        card = self._card(title)
+        self.click((By.XPATH, f"{card[1]}//button[@aria-label='Radnje']"))
+        self.click(
+            (By.XPATH, f"//*[@role='menuitem'][normalize-space()='{action}']")
         )
 
     def wait_for_opportunity_removed(self, title):

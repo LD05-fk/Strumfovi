@@ -409,6 +409,19 @@ nakon testa brisanja nije greška čišćenja. Sučelje prikazuje statuse kao
 „U pripremi”, „Otvorena” i „Zatvorena”, pa E2E provjerava te natpise umjesto
 izraza „Otvoreno za prijave” i „Prijave zatvorene” iz opisa zadatka.
 
+### OPP-04 — Automatsko zatvaranje i zaštite brisanja
+
+| ID            | Zadano (Given)                                                             | Kada (When)                             | Tada (Then)                                                                                                                                                  | Ishod  |
+| ------------- | -------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| OPP-04-IT-01  | `OPEN` prilika s rokom u prošlosti.                                      | Pozove se `closeExpired()`.             | Status je `CLOSED`; `GET /opportunities` (zadano `OPEN`) je ne vraća, a s `statuses=CLOSED` je vraća.                                                          | Prošlo |
+| OPP-04-IT-02  | Prilika automatski zatvorena.                                              | O1 traži `CLOSED→OPEN`.               | 409 `DEADLINE_PASSED`.                                                                                                                                       | Prošlo |
+| OPP-04-IT-03  | Prilika automatski zatvorena; O1 je uređivanjem postavio rok u budućnosti. | O1 traži `OPEN`.                        | 200 i status `OPEN`.                                                                                                                                         | Prošlo |
+| OPP-04-IT-04  | `OPEN` prilika s rokom u budućnosti.                                       | Pozove se `closeExpired()`.             | Status ostaje `OPEN`.                                                                                                                                        | Prošlo |
+| OPP-04-IT-05  | Prilika s jednom prijavom (`SUBMITTED`).                                   | O1 pozove `DELETE`.                     | 409 `HAS_APPLICATIONS`; prilika i dalje postoji.                                                                                                             | Prošlo |
+| OPP-04-IT-06  | Arhivirana prilika s prijavom umjetnika A1.                                | A1 otvori detalj prilike.               | A1 dobiva 200; anonimni posjetitelj dobiva 404.                                                                                                              | Prošlo |
+| OPP-04-E2E-01 | Prilika s prijavom (umetnutom u bazu).                                     | Organizator odabere „Obriši” i potvrdi. | Prikazuje se dijalog „Prilika „{title}” ima prijave pa je nije moguće obrisati. Želite li je arhivirati?”, a odabir „Arhiviraj” premješta priliku na karticu „Arhivirane”. | Prošlo |
+
+
 ### PORT-02 — Prethodne izložbe
 
 Zahtjevi su u [issueu #94](https://github.com/LD05-fk/Strumfovi/issues/94).
@@ -613,6 +626,15 @@ Integracijski testovi koristili su PostgreSQL iz Testcontainersa.
 
 - Iz `backend/`, `./mvnw verify -Dit.test=OpportunityApiIT`: **8 testova prošlo** (6 novih OPP-03 i 2 postojeća OPP-01), bez grešaka i preskakanja. Failsafe izvještaj s nazivima scenarija nalazi se u `backend/target/failsafe-reports/`.
 - Iz `tests/selenium/`, `pytest test_opportunities.py -m "not external" --junitxml=...`: **7 testova prošlo** (4 nova OPP-03 i 3 postojeća OPP-01), 1 vanjski test isključen. OPP-03 E2E testovi pokrenuti su još dva puta zaredom i oba puta prošli; nakon izvođenja u bazi nije ostala nijedna prilika s naslovom `E2E…`.
+
+### OPP-04-TEST — 17. 12. 2026.
+
+Lokalno `docker compose` okruženje, backend s profilom `dev`, Selenium (headless Chrome) za E2E testove.
+Testcontainers PostgreSQL za integracijske testove.
+
+`./mvnw verify -Dit.test=OpportunityAutoCloseIT` - prošlo svih **6 ispitnih slučajeva**, OPP-04-IT-01 - OPP-04-IT-06.
+`pytest tests/selenium/test_opportunities_phase2.py --html=report.html` -  prošao E2E test, OPP-04-E2E-01.
+
 
 ### PORT-03 — lokalno izvođenje 8. 11. 2026.
 
