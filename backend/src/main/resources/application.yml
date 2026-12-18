@@ -67,6 +67,10 @@ management:
     health:
       show-details: never
 artconnect:
+  jobs:
+    enabled: ${ARTCONNECT_JOBS_ENABLED:true}
+    opportunity-auto-close:
+      enabled: ${ARTCONNECT_JOBS_OPPORTUNITY_AUTO_CLOSE_ENABLED:true}
   storage:
     root: ${ARTCONNECT_STORAGE_ROOT:./data/uploads}
   geocoding:
@@ -75,6 +79,3 @@ artconnect:
     user-agent: ${ARTCONNECT_GEOCODING_USER_AGENT:ArtConnect/1.0 (+https://artconnect-fer.duckdns.org)}
     min-interval: ${ARTCONNECT_GEOCODING_MIN_INTERVAL:1s}
     max-wait: ${ARTCONNECT_GEOCODING_MAX_WAIT:2s}
-  jobs:
-    opportunity-auto-close:
-      enabled: ${ARTCONNECT_JOBS_OPPORTUNITY_AUTO_CLOSE_ENABLED:true}

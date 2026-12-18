@@ -47,6 +47,18 @@ public class FileStorageService {
     @Transactional
     public StoredFile store(UUID ownerId, FilePurpose purpose, MultipartFile file,
             Set<String> allowedTypes, long maxBytes) {
+        return store(ownerId, purpose, file, allowedTypes, maxBytes, maxBytes);
+    }
+
+    @Transactional
+    public StoredFile storeApplicationAttachment(UUID ownerId, MultipartFile file,
+            long maxImageBytes, long maxPdfBytes) {
+        return store(ownerId, FilePurpose.APPLICATION_ATTACHMENT, file,
+                SUPPORTED_TYPES, maxImageBytes, maxPdfBytes);
+    }
+
+    private StoredFile store(UUID ownerId, FilePurpose purpose, MultipartFile file,
+            Set<String> allowedTypes, long firstMaxBytes, long secondMaxBytes) {
         Objects.requireNonNull(ownerId, "ownerId");
         Objects.requireNonNull(purpose, "purpose");
         Objects.requireNonNull(file, "file");
@@ -54,7 +66,8 @@ public class FileStorageService {
         if (file.getSize() <= 0) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "Datoteka ne smije biti prazna.");
         }
-        if (file.getSize() > maxBytes) {
+        long copyLimit = Math.max(firstMaxBytes, secondMaxBytes);
+        if (file.getSize() > copyLimit) {
             throw new FileTooLargeException();
         }
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -67,13 +80,13 @@ public class FileStorageService {
         try {
             temporary = Files.createTempFile(root, ".upload-", ".tmp");
             try (InputStream input = file.getInputStream()) {
-                copyWithinLimit(input, temporary, maxBytes);
+                copyWithinLimit(input, temporary, copyLimit);
             }
             long actualSize = Files.size(temporary);
             if (actualSize <= 0) {
                 throw new ApiException(ErrorCode.VALIDATION_ERROR, "Datoteka ne smije biti prazna.");
             }
-            if (actualSize > maxBytes) {
+            if (actualSize > copyLimit) {
                 throw new FileTooLargeException();
             }
 
@@ -81,6 +94,10 @@ public class FileStorageService {
             if (contentType == null || !SUPPORTED_TYPES.contains(contentType)
                     || !allowedTypes.contains(contentType)) {
                 throw new UnsupportedFileTypeException();
+            }
+            long typeLimit = contentType.equals("application/pdf") ? secondMaxBytes : firstMaxBytes;
+            if (actualSize > typeLimit) {
+                throw new FileTooLargeException();
             }
 
             String extension = extensionFor(contentType);
@@ -149,6 +166,20 @@ public class FileStorageService {
                 }
             }
         });
+    }
+
+    @Transactional
+    public int deleteNow(StoredFile storedFile) {
+        Path path = resolveStorageKey(storedFile.getStorageKey());
+        try {
+            if (!Files.deleteIfExists(path)) {
+                log.warn("Unlinked stored file is missing on disk: {}", path);
+            }
+        } catch (IOException exception) {
+            log.warn("Could not delete unlinked stored file from disk: {}", path, exception);
+        }
+        storedFiles.delete(storedFile);
+        return 1;
     }
 
     private Path resolveStorageKey(String storageKey) {
