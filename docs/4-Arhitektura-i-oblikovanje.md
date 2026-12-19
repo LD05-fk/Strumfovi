@@ -162,7 +162,7 @@ Dijagram prikazuje tablice koje postoje u shemi, s ključevima i najvažnijim st
 - Prilozi se pretražuju i obrnuto, od datoteke ili djela prema prijavi, pa `application_items` ima dva parcijalna indeksa: `ix_app_items_file` (`WHERE file_id IS NOT NULL`) i `ix_app_items_artwork` (`WHERE artwork_id IS NOT NULL`). Prvi odgovara na pitanje je li datoteka još negdje priložena — po tome posao čišćenja prepoznaje nevezane datoteke i po tome se provjerava ima li tražitelj pravo preuzeti prilog. Drugi služi provjeri smije li organizator vidjeti privatno djelo, tj. je li mu ono priloženo uz prijavu. Indeksi su parcijalni jer prilog drži samo jednu vrijednost, pa je u tim stupcima većina redaka `NULL`.
 - Prijava preživljava brisanje računa jer organizator mora zadržati zapis odluke, račun se anonimizira.
 - Javna pretraga prilika koristi indekse za status i rok, grad, područja umjetnosti i pretragu teksta naslova i opisa, pa ostaje brza i uz više podataka.
-- Jedinstveni `period_month` predstavlja mjesec njegovim prvim danom. `generated_by` upućuje na `users(id)` i ostaje prazan za automatski izvještaj. [Model tablice `monthly_reports`](../breakdown/data-model.md#monthly_reports)
+- Jedinstveni `period_month` predstavlja mjesec njegovim prvim danom. `generated_by` upućuje na `users(id)` i ostaje prazan za automatski izvještaj.
 
 ### 4.3.2 Reprezentativni UML dijagram razreda
 
