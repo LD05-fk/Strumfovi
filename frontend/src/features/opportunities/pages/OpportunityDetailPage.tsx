@@ -21,6 +21,7 @@ import { statusChip } from '../../../app/theme'
 import { Link as MuiLink } from '@mui/material'
 import MapView from '../components/map/MapView'
 import { OwnerActionsBar } from '../components/ownerActionsBar'
+import { RequirementsList } from '../../applications/components/RequirementsList'
 
 function formatZagrebDateTime(value: string) {
   return dayjs(value).tz(OPPORTUNITY_TIME_ZONE).format('DD.MM.YYYY. HH:mm')
@@ -183,6 +184,13 @@ export function OpportunityDetailPage() {
                 <Chip key={field.id} label={field.name} />
               ))}
             </Stack>
+            <Box sx={{ mt: 3 }}>
+              <Typography component="h2" variant="h5" sx={{ mb: 1 }}>
+                {hr.applications.requirements.detailTitle}
+              </Typography>
+
+              <RequirementsList opportunityId={detail.id} />
+            </Box>
           </CardContent>
         </Card>
 

@@ -23,32 +23,33 @@ const validValues = {
     longitude: '15.977',
     onlineUrl: '',
   },
+  requirements: [],
 }
 
 describe('createOpportunitySchema', () => {
   it('prihvaća valjane vrijednosti', () => {
-    expect(createOpportunitySchema(true).safeParse(validValues).success).toBe(
-      true,
-    )
+    expect(
+      createOpportunitySchema(true, 10).safeParse(validValues).success,
+    ).toBe(true)
   })
 
   it('provjerava ograničenja duljine naslova i opisa', () => {
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         title: 'ab',
       }).success,
     ).toBe(false)
 
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         title: 'x'.repeat(201),
       }).success,
     ).toBe(false)
 
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         description: 'x'.repeat(10001),
       }).success,
@@ -57,14 +58,14 @@ describe('createOpportunitySchema', () => {
 
   it('zahtijeva 1–10 jedinstvenih područja umjetnosti', () => {
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         artFieldIds: [],
       }).success,
     ).toBe(false)
 
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         artFieldIds: [artFieldId, artFieldId],
       }).success,
@@ -77,7 +78,7 @@ describe('createOpportunitySchema', () => {
     )
 
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         artFieldIds: elevenIds,
       }).success,
@@ -90,24 +91,24 @@ describe('createOpportunitySchema', () => {
       deadline: '2000-01-10T23:00:00+01:00',
     }
 
-    expect(createOpportunitySchema(true).safeParse(pastDeadline).success).toBe(
-      false,
-    )
-    expect(createOpportunitySchema(false).safeParse(pastDeadline).success).toBe(
-      true,
-    )
+    expect(
+      createOpportunitySchema(true, 10).safeParse(pastDeadline).success,
+    ).toBe(false)
+    expect(
+      createOpportunitySchema(false, 10).safeParse(pastDeadline).success,
+    ).toBe(true)
   })
 
   it('kraj događanja zahtijeva početak i ne može biti prije njega', () => {
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         eventEnd: '2027-01-02T10:00:00+01:00',
       }).success,
     ).toBe(false)
 
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         eventStart: '2027-01-02T12:00:00+01:00',
         eventEnd: '2027-01-02T10:00:00+01:00',
@@ -115,7 +116,7 @@ describe('createOpportunitySchema', () => {
     ).toBe(false)
 
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         eventStart: '2027-01-02T10:00:00+01:00',
         eventEnd: '2027-01-02T10:00:00+01:00',
@@ -124,35 +125,35 @@ describe('createOpportunitySchema', () => {
   })
   it('zahtijeva valjan ISO-8601 datum s vremenskim pomakom', () => {
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         deadline: '2099-01-10T23:00:00+01:00',
       }).success,
     ).toBe(true)
 
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         deadline: '2099-07-10T23:00:00+02:00',
       }).success,
     ).toBe(true)
 
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         deadline: '2099-01-10T23:00:00',
       }).success,
     ).toBe(false)
 
     expect(
-      createOpportunitySchema(true).safeParse({
+      createOpportunitySchema(true, 10).safeParse({
         ...validValues,
         deadline: '2099-02-30T23:00:00+01:00',
       }).success,
     ).toBe(false)
   })
   it('provjerava obaveznu oznaku za fizičku lokaciju', () => {
-    const result = createOpportunitySchema(false).safeParse({
+    const result = createOpportunitySchema(false, 10).safeParse({
       ...validValues,
       location: {
         ...validValues.location,
@@ -187,14 +188,14 @@ describe('createOpportunitySchema', () => {
     }
 
     expect(
-      createOpportunitySchema(false).safeParse({
+      createOpportunitySchema(false, 10).safeParse({
         ...validValues,
         location: onlineLocation,
       }).success,
     ).toBe(true)
 
     expect(
-      createOpportunitySchema(false).safeParse({
+      createOpportunitySchema(false, 10).safeParse({
         ...validValues,
         location: {
           ...onlineLocation,

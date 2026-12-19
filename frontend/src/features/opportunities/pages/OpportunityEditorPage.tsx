@@ -9,6 +9,11 @@ import { hr } from '../../../i18n/hr'
 import { emptyOpportunityFormValues, toOpportunityFormValues } from '../types'
 import { useOpportunity, useOpportunityTypes } from '../opportunityQueries'
 import { OpportunityForm } from '../components/OpportunityForm'
+import { useRequirements } from '../../applications/applicationQueries'
+import { usePublicSettings } from '../../settings/publicSettingsQueries'
+import { useLocation, useNavigate } from 'react-router'
+import type { RequirementFormValue } from '../../applications/types'
+import { useEffect } from 'react'
 
 type OpportunityEditorPageProps = {
   mode: 'create' | 'edit'
@@ -27,11 +32,48 @@ export function OpportunityEditorPage({ mode }: OpportunityEditorPageProps) {
   const artFields = useArtFields()
   const opportunityTypes = useOpportunityTypes()
   const opportunity = useOpportunity(isCreating ? '' : (opportunityId ?? ''))
+  const requirements = useRequirements(isCreating ? '' : (opportunityId ?? ''))
+  const publicSettings = usePublicSettings()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  const preservedRequirements = (
+    location.state as
+      { preservedRequirements?: RequirementFormValue[] } | undefined
+  )?.preservedRequirements
+
+  useEffect(() => {
+    if (
+      !preservedRequirements ||
+      !opportunity.data ||
+      !requirements.data ||
+      !artFields.data ||
+      !opportunityTypes.data ||
+      !publicSettings.data
+    ) {
+      return
+    }
+
+    navigate(location.pathname, {
+      replace: true,
+      state: null,
+    })
+  }, [
+    preservedRequirements,
+    opportunity.data,
+    requirements.data,
+    artFields.data,
+    opportunityTypes.data,
+    publicSettings.data,
+    location.pathname,
+    navigate,
+  ])
 
   if (
     artFields.isPending ||
     opportunityTypes.isPending ||
-    (!isCreating && opportunity.isPending)
+    publicSettings.isPending ||
+    (!isCreating && (opportunity.isPending || requirements.isPending))
   ) {
     return <LoadingState lines={5} />
   }
@@ -69,27 +111,38 @@ export function OpportunityEditorPage({ mode }: OpportunityEditorPageProps) {
     )
   }
 
-  const catalogError = artFields.error ?? opportunityTypes.error
+  const editorDependencyError =
+    artFields.error ??
+    opportunityTypes.error ??
+    publicSettings.error ??
+    (!isCreating ? requirements.error : null)
 
-  if (catalogError) {
+  if (editorDependencyError) {
     return (
       <ErrorState
-        error={catalogError instanceof ApiError ? catalogError : undefined}
+        error={
+          editorDependencyError instanceof ApiError
+            ? editorDependencyError
+            : undefined
+        }
         onRetry={() => {
           void artFields.refetch()
           void opportunityTypes.refetch()
+          void publicSettings.refetch()
+          if (!isCreating) void requirements.refetch()
         }}
       />
     )
   }
 
-  if (!artFields.data || !opportunityTypes.data) {
+  if (!artFields.data || !opportunityTypes.data || !publicSettings.data) {
     return <ErrorState message={hr.errors.generic} />
   }
 
   const commonProps = {
     artFields: artFields.data.data,
     opportunityTypes: opportunityTypes.data.data,
+    applicationMaxFiles: publicSettings.data.applicationMaxFiles,
   }
 
   if (isCreating) {
@@ -107,7 +160,7 @@ export function OpportunityEditorPage({ mode }: OpportunityEditorPageProps) {
     )
   }
 
-  if (!opportunity.data) {
+  if (!opportunity.data || !requirements.data) {
     return <ErrorState message={hr.errors.generic} />
   }
 
@@ -120,7 +173,10 @@ export function OpportunityEditorPage({ mode }: OpportunityEditorPageProps) {
         {...commonProps}
         isCreating={false}
         opportunityId={opportunity.data.id}
-        initialValues={toOpportunityFormValues(opportunity.data)}
+        initialValues={toOpportunityFormValues(
+          opportunity.data,
+          preservedRequirements ?? requirements.data.data,
+        )}
         existingType={opportunity.data.type}
         existingArtFields={opportunity.data.artFields}
       />
