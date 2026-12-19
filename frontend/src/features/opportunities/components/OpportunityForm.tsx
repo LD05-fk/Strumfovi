@@ -225,6 +225,19 @@ export function OpportunityForm({
           input: requirementsUpdate,
         })
       } catch (error) {
+        const savedId = saved.id
+        // Prilika je već stvorena: prelazak na uređivanje ne smije zaustaviti
+        // dijalog za nespremljene promjene, inače bi novi Spremi stvorio duplikat.
+        const redirectToEdit = () => {
+          if (!isCreating) return
+          allowNavigationRef.current = true
+          navigate(`/organizer/opportunities/${savedId}/edit`, {
+            state: {
+              preservedRequirements: values.requirements,
+            },
+          })
+        }
+
         if (
           error instanceof ApiError &&
           error.status === 400 &&
@@ -258,26 +271,14 @@ export function OpportunityForm({
           }
 
           if (mapped) {
-            if (isCreating) {
-              navigate(`/organizer/opportunities/${saved.id}/edit`, {
-                state: {
-                  preservedRequirements: values.requirements,
-                },
-              })
-            }
+            redirectToEdit()
 
             notify(hr.applications.requirements.saveError, 'error')
             return
           }
         }
 
-        if (isCreating) {
-          navigate(`/organizer/opportunities/${saved.id}/edit`, {
-            state: {
-              preservedRequirements: values.requirements,
-            },
-          })
-        }
+        redirectToEdit()
 
         notify(
           error instanceof Error

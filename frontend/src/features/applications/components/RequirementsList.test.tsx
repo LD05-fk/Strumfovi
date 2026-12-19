@@ -104,6 +104,11 @@ describe('RequirementsList', () => {
 
     expect(screen.getByRole('list')).toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(5)
+    expect(
+      Array.from(screen.getByRole('list').children).every(
+        (child) => child.tagName === 'LI',
+      ),
+    ).toBe(true)
 
     expect(screen.getByText('Fotografije radova')).toBeInTheDocument()
     expect(screen.getByText('Slike (JPG/PNG)')).toBeInTheDocument()

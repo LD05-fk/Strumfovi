@@ -126,11 +126,13 @@ function renderForm() {
     { initialEntries: ['/organizer/opportunities/new'] },
   )
 
-  return render(
+  render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+
+  return router
 }
 
 describe('OpportunityForm', () => {
@@ -280,10 +282,9 @@ describe('OpportunityForm', () => {
       true,
     )
   })
-  it('ne stvara priliku ponovno kad PUT zahtjeva ne uspije', async () => {
-    mutateAsync.mockResolvedValue({
-      id: '00000000-0000-4000-8000-000000000003',
-    })
+  it('nakon neuspjelog spremanja zahtjeva vodi na uređivanje bez ponovnog stvaranja', async () => {
+    const savedId = '00000000-0000-4000-8000-000000000003'
+    mutateAsync.mockResolvedValue({ id: savedId })
 
     replaceRequirementsMutateAsync.mockRejectedValue(
       new ApiError(400, {
@@ -298,48 +299,24 @@ describe('OpportunityForm', () => {
       }),
     )
 
-    renderForm()
+    const router = renderForm()
 
+    fireEvent.change(screen.getByLabelText(hr.opportunities.form.title), {
+      target: { value: 'Izmijenjena prilika' },
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Spremi' }))
 
     await waitFor(() => {
-      expect(mutateAsync).toHaveBeenCalledOnce()
+      expect(router.state.location.pathname).toBe(
+        `/organizer/opportunities/${savedId}/edit`,
+      )
     })
 
+    expect(mutateAsync).toHaveBeenCalledOnce()
     expect(replaceRequirementsMutateAsync).toHaveBeenCalledOnce()
-    expect(notify).toHaveBeenCalledWith(
-      hr.applications.requirements.saveError,
-      'error',
-    )
-  })
-
-  it('ne stvara priliku ponovno kad zamjena zahtjeva ne uspije', async () => {
-    mutateAsync.mockResolvedValue({
-      id: '00000000-0000-4000-8000-000000000003',
-    })
-
-    replaceRequirementsMutateAsync.mockRejectedValue(
-      new ApiError(400, {
-        code: 'VALIDATION_ERROR',
-        message: 'Zahtjevi nisu ispravni.',
-        details: [
-          {
-            field: 'items[0].label',
-            issue: 'Naziv stavke je obavezan.',
-          },
-        ],
-      }),
-    )
-
-    renderForm()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Spremi' }))
-
-    await waitFor(() => {
-      expect(mutateAsync).toHaveBeenCalledOnce()
-    })
-
-    expect(replaceRequirementsMutateAsync).toHaveBeenCalledOnce()
+    expect(
+      screen.queryByText(hr.opportunities.form.leaveTitle),
+    ).not.toBeInTheDocument()
     expect(notify).toHaveBeenCalledWith(
       hr.applications.requirements.saveError,
       'error',
