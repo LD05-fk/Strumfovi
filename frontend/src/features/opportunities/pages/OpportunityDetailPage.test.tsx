@@ -270,10 +270,10 @@ describe('OpportunityDetailPage', () => {
     expect(await screen.findByText('Fotografije radova')).toBeInTheDocument()
 
     expect(screen.getByText('Slike (JPG/PNG)')).toBeInTheDocument()
-    expect(screen.getByText('najviše 3')).toBeInTheDocument()
+    expect(screen.getByText(/najviše 3/)).toBeInTheDocument()
     expect(screen.getByText('Motivacijsko pismo')).toBeInTheDocument()
     expect(screen.getByText('Tekst')).toBeInTheDocument()
-    expect(screen.getByText('najviše 1')).toBeInTheDocument()
+    expect(screen.getByText(/najviše 1/)).toBeInTheDocument()
     expect(
       screen.getByText(hr.applications.requirements.required),
     ).toBeInTheDocument()

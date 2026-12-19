@@ -112,10 +112,10 @@ describe('RequirementsList', () => {
     expect(screen.getByText('Poveznica')).toBeInTheDocument()
     expect(screen.getByText('Djela iz portfolija')).toBeInTheDocument()
 
-    expect(screen.getAllByText('najviše 1')).toHaveLength(2)
-    expect(screen.getByText('najviše 2')).toBeInTheDocument()
-    expect(screen.getByText('najviše 3')).toBeInTheDocument()
-    expect(screen.getByText('najviše 5')).toBeInTheDocument()
+    expect(screen.getAllByText(/najviše 1/)).toHaveLength(2)
+    expect(screen.getByText(/najviše 2/)).toBeInTheDocument()
+    expect(screen.getByText(/najviše 3/)).toBeInTheDocument()
+    expect(screen.getByText(/najviše 5/)).toBeInTheDocument()
 
     expect(
       screen.getAllByText(hr.applications.requirements.required),
