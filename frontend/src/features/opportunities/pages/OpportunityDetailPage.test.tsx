@@ -10,6 +10,10 @@ import type { CurrentUser } from '../../auth/types'
 import type { OpportunityDetail } from '../types'
 import { OpportunityDetailPage } from './OpportunityDetailPage'
 import { NotifyProvider } from '../../../components/state/NotifyProvider'
+import type { Requirement } from '../../applications/types'
+
+let requirements: Requirement[]
+let requirementsError: ApiError | null
 
 vi.mock('../../../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../api/client')>()
@@ -107,6 +111,8 @@ beforeEach(() => {
   opportunity = makeOpportunity()
   currentUser = null
   opportunityError = null
+  requirements = []
+  requirementsError = null
 
   vi.mocked(apiFetch).mockImplementation(
     async <T,>(path: string): Promise<T> => {
@@ -123,6 +129,11 @@ beforeEach(() => {
       if (path === '/opportunities/opportunity-1') {
         if (opportunityError) throw opportunityError
         return opportunity as T
+      }
+
+      if (path === '/opportunities/opportunity-1/requirements') {
+        if (requirementsError) throw requirementsError
+        return { data: requirements } as T
       }
 
       throw new Error(`Neočekivan API poziv: ${path}`)
@@ -226,5 +237,64 @@ describe('OpportunityDetailPage', () => {
         name: hr.opportunities.detail.allOpportunities,
       }),
     ).toHaveAttribute('href', '/opportunities')
+  })
+  it('prikazuje prazno stanje zahtjeva prijave', async () => {
+    renderPage()
+
+    expect(
+      await screen.findByText(hr.applications.requirements.emptyDetail),
+    ).toBeInTheDocument()
+  })
+  it('prikazuje zahtjeve prijave i obveznost', async () => {
+    requirements = [
+      {
+        id: 'requirement-1',
+        label: 'Fotografije radova',
+        type: 'IMAGES',
+        maxCount: 3,
+        required: true,
+        position: 0,
+      },
+      {
+        id: 'requirement-2',
+        label: 'Motivacijsko pismo',
+        type: 'TEXT',
+        maxCount: 1,
+        required: false,
+        position: 1,
+      },
+    ]
+
+    renderPage()
+
+    expect(await screen.findByText('Fotografije radova')).toBeInTheDocument()
+
+    expect(screen.getByText('Slike (JPG/PNG)')).toBeInTheDocument()
+    expect(screen.getByText('najviše 3')).toBeInTheDocument()
+    expect(screen.getByText('Motivacijsko pismo')).toBeInTheDocument()
+    expect(screen.getByText('Tekst')).toBeInTheDocument()
+    expect(screen.getByText('najviše 1')).toBeInTheDocument()
+    expect(
+      screen.getByText(hr.applications.requirements.required),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(hr.applications.requirements.optional),
+    ).toBeInTheDocument()
+  })
+  it('prikazuje grešku zahtjeva i omogućuje ponovni dohvat', async () => {
+    requirementsError = new ApiError(500, {
+      code: 'INTERNAL_ERROR',
+      message: 'Zahtjevi prijave nisu mogli biti učitani.',
+    })
+
+    renderPage()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      hr.applications.requirements.loadError,
+    )
+
+    expect(
+      screen.getByRole('button', { name: hr.common.retry }),
+    ).toBeInTheDocument()
   })
 })

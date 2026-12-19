@@ -7,11 +7,25 @@ import { OpportunityForm } from './OpportunityForm'
 import type { Dayjs } from 'dayjs'
 import { toOpportunityFormValues, type OpportunityDetail } from '../types'
 import { createOpportunitySchema } from './opportunitySchema'
+import { hr } from '../../../i18n/hr'
 
-const { mutateAsync, searchMutateAsync, notify } = vi.hoisted(() => ({
+const {
+  mutateAsync,
+  replaceRequirementsMutateAsync,
+  searchMutateAsync,
+  notify,
+} = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
+  replaceRequirementsMutateAsync: vi.fn(),
   searchMutateAsync: vi.fn(),
   notify: vi.fn(),
+}))
+
+vi.mock('../../applications/applicationQueries', () => ({
+  useReplaceRequirements: () => ({
+    mutateAsync: replaceRequirementsMutateAsync,
+    isPending: false,
+  }),
 }))
 
 vi.mock('../opportunityQueries', () => ({
@@ -64,6 +78,7 @@ function renderForm() {
         path: '*',
         element: (
           <OpportunityForm
+            applicationMaxFiles={10}
             isCreating
             initialValues={{
               title: 'Prilika za umjetnike',
@@ -84,6 +99,7 @@ function renderForm() {
                 longitude: '15.977',
                 onlineUrl: '',
               },
+              requirements: [],
             }}
             artFields={[
               {
@@ -122,6 +138,11 @@ describe('OpportunityForm', () => {
     mutateAsync.mockReset()
     searchMutateAsync.mockReset()
     notify.mockReset()
+    replaceRequirementsMutateAsync.mockReset()
+    replaceRequirementsMutateAsync.mockResolvedValue({
+      data: [],
+      affectedApplications: 0,
+    })
   })
 
   it('prikazuje API 400 grešku uz polje na koje se odnosi', async () => {
@@ -139,6 +160,7 @@ describe('OpportunityForm', () => {
 
     expect(await screen.findByText('Naslov je već zauzet.')).toBeInTheDocument()
     expect(mutateAsync).toHaveBeenCalledOnce()
+    expect(replaceRequirementsMutateAsync).not.toHaveBeenCalled()
     expect(notify).not.toHaveBeenCalled()
   })
   it('šalje odabrano zagrebačko vrijeme s ISO-8601 pomakom', async () => {
@@ -249,11 +271,78 @@ describe('OpportunityForm', () => {
       myApplicationId: null,
     }
 
-    const values = toOpportunityFormValues(opportunity)
+    const values = toOpportunityFormValues(opportunity, [])
 
     expect(values.deadline).toBe('2099-01-10T23:00:00+01:00')
     expect(values.eventStart).toBe('2099-07-10T23:00:00+02:00')
     expect(values.eventEnd).toBe('2099-07-11T00:00:00+02:00')
-    expect(createOpportunitySchema(false).safeParse(values).success).toBe(true)
+    expect(createOpportunitySchema(false, 10).safeParse(values).success).toBe(
+      true,
+    )
+  })
+  it('ne stvara priliku ponovno kad PUT zahtjeva ne uspije', async () => {
+    mutateAsync.mockResolvedValue({
+      id: '00000000-0000-4000-8000-000000000003',
+    })
+
+    replaceRequirementsMutateAsync.mockRejectedValue(
+      new ApiError(400, {
+        code: 'VALIDATION_ERROR',
+        message: 'Zahtjevi nisu ispravni.',
+        details: [
+          {
+            field: 'items[0].label',
+            issue: 'Naziv stavke je obavezan.',
+          },
+        ],
+      }),
+    )
+
+    renderForm()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Spremi' }))
+
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledOnce()
+    })
+
+    expect(replaceRequirementsMutateAsync).toHaveBeenCalledOnce()
+    expect(notify).toHaveBeenCalledWith(
+      hr.applications.requirements.saveError,
+      'error',
+    )
+  })
+
+  it('ne stvara priliku ponovno kad zamjena zahtjeva ne uspije', async () => {
+    mutateAsync.mockResolvedValue({
+      id: '00000000-0000-4000-8000-000000000003',
+    })
+
+    replaceRequirementsMutateAsync.mockRejectedValue(
+      new ApiError(400, {
+        code: 'VALIDATION_ERROR',
+        message: 'Zahtjevi nisu ispravni.',
+        details: [
+          {
+            field: 'items[0].label',
+            issue: 'Naziv stavke je obavezan.',
+          },
+        ],
+      }),
+    )
+
+    renderForm()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Spremi' }))
+
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledOnce()
+    })
+
+    expect(replaceRequirementsMutateAsync).toHaveBeenCalledOnce()
+    expect(notify).toHaveBeenCalledWith(
+      hr.applications.requirements.saveError,
+      'error',
+    )
   })
 })

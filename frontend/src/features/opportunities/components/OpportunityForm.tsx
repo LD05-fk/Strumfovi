@@ -14,7 +14,13 @@ import {
 } from '@mui/material'
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker'
 import { useEffect, useRef } from 'react'
-import { Controller, useForm, type Control, type Path } from 'react-hook-form'
+import {
+  Controller,
+  useForm,
+  useWatch,
+  type Control,
+  type Path,
+} from 'react-hook-form'
 import { useBlocker, useNavigate } from 'react-router'
 import { ApiError } from '../../../api/client'
 import { dayjs, OPPORTUNITY_TIME_ZONE } from '../../../app/dayjs'
@@ -30,6 +36,8 @@ import {
 } from '../types'
 import { createOpportunitySchema } from './opportunitySchema'
 import { LocationPicker } from './LocationPicker'
+import { RequirementsBuilder } from '../../applications/components/RequirementsBuilder'
+import { useReplaceRequirements } from '../../applications/applicationQueries'
 
 type OpportunityFormProps = {
   isCreating: boolean
@@ -143,6 +151,7 @@ export function OpportunityForm({
   const notify = useNotify()
   const allowNavigationRef = useRef(false)
   const blocker = useBlocker(() => isDirty && !allowNavigationRef.current)
+  const replaceRequirements = useReplaceRequirements()
 
   useEffect(() => {
     if (!isDirty) return
@@ -156,26 +165,132 @@ export function OpportunityForm({
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [isDirty])
 
+  function toRequirementsUpdate(
+    requirements: OpportunityFormValues['requirements'],
+  ) {
+    return {
+      items: requirements.map((requirement) => ({
+        ...(requirement.id ? { id: requirement.id } : {}),
+        label: requirement.label.trim(),
+        type: requirement.type,
+        maxCount: requirement.maxCount,
+        required: requirement.required,
+      })),
+    }
+  }
+  const requirements =
+    useWatch({
+      control,
+      name: 'requirements',
+    }) ?? []
+
+  const fileCount = requirements.reduce(
+    (total, requirement) =>
+      requirement.type === 'IMAGES' || requirement.type === 'PDF'
+        ? total + requirement.maxCount
+        : total,
+    0,
+  )
+
+  const fileLimitExceeded = fileCount > applicationMaxFiles
+
   const submitForm = async (values: OpportunityFormValues) => {
     const input = toOpportunityInput(values)
+    const requirementsUpdate = toRequirementsUpdate(values.requirements)
 
     try {
-      if (!isCreating && !opportunityId) {
-        notify(hr.errors.generic, 'error')
+      let saved
+
+      if (isCreating) {
+        saved = await saveOpportunity.mutateAsync({
+          kind: 'create',
+          input,
+        })
+      } else {
+        if (!opportunityId) {
+          notify(hr.errors.generic, 'error')
+          return
+        }
+
+        saved = await saveOpportunity.mutateAsync({
+          kind: 'update',
+          opportunityId,
+          input,
+        })
+      }
+
+      try {
+        await replaceRequirements.mutateAsync({
+          opportunityId: saved.id,
+          input: requirementsUpdate,
+        })
+      } catch (error) {
+        if (
+          error instanceof ApiError &&
+          error.status === 400 &&
+          error.code === 'VALIDATION_ERROR'
+        ) {
+          let mapped = false
+
+          for (const detail of error.details) {
+            const labelMatch = /^items\[(\d+)\]\.label$/.exec(detail.field)
+            const idMatch = /^items\[(\d+)\]\.id$/.exec(detail.field)
+
+            if (labelMatch) {
+              setError(`requirements.${Number(labelMatch[1])}.label`, {
+                type: 'server',
+                message: detail.issue,
+              })
+              mapped = true
+            } else if (idMatch) {
+              setError(`requirements.${Number(idMatch[1])}.label`, {
+                type: 'server',
+                message: detail.issue,
+              })
+              mapped = true
+            } else if (detail.field === 'items') {
+              setError('requirements', {
+                type: 'server',
+                message: detail.issue,
+              })
+              mapped = true
+            }
+          }
+
+          if (mapped) {
+            if (isCreating) {
+              navigate(`/organizer/opportunities/${saved.id}/edit`, {
+                state: {
+                  preservedRequirements: values.requirements,
+                },
+              })
+            }
+
+            notify(hr.applications.requirements.saveError, 'error')
+            return
+          }
+        }
+
+        if (isCreating) {
+          navigate(`/organizer/opportunities/${saved.id}/edit`, {
+            state: {
+              preservedRequirements: values.requirements,
+            },
+          })
+        }
+
+        notify(
+          error instanceof Error
+            ? error.message
+            : hr.applications.requirements.saveError,
+          'error',
+        )
         return
       }
 
-      const saved = isCreating
-        ? await saveOpportunity.mutateAsync({ kind: 'create', input })
-        : await saveOpportunity.mutateAsync({
-            kind: 'update',
-            opportunityId: opportunityId!,
-            input,
-          })
-
       allowNavigationRef.current = true
       reset(toOpportunityFormValues(saved, values.requirements))
-      notify(hr.opportunities.form.saved, 'success')
+      notify(hr.applications.requirements.saved, 'success')
       navigate(`/opportunities/${saved.id}`)
     } catch (error) {
       if (
@@ -429,22 +544,19 @@ export function OpportunityForm({
             aria-labelledby="application-requirements-heading"
             sx={{
               p: 2,
-              border: '2px dashed',
+              border: '1px solid',
               borderColor: 'divider',
               borderRadius: 1,
               boxShadow: 'none',
             }}
           >
-            <Typography
-              id="application-requirements-heading"
-              component="h2"
-              variant="h6"
-            >
-              {hr.opportunities.form.applicationRequirements}
-            </Typography>
-            <Typography color="text.secondary">
-              {hr.opportunities.form.applicationRequirementsPlaceholder}
-            </Typography>
+            <RequirementsBuilder
+              control={control}
+              register={register}
+              errors={errors}
+              applicationMaxFiles={applicationMaxFiles}
+              disabled={isSubmitting || replaceRequirements.isPending}
+            />
           </Box>
 
           <Stack
@@ -452,13 +564,21 @@ export function OpportunityForm({
             spacing={1}
             sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
           >
-            <Button type="submit" variant="contained" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={
+                isSubmitting ||
+                replaceRequirements.isPending ||
+                fileLimitExceeded
+              }
+            >
               {hr.common.save}
             </Button>
             <Button
               type="button"
               variant="outlined"
-              disabled={isSubmitting}
+              disabled={isSubmitting || replaceRequirements.isPending}
               onClick={() => navigate('/my-opportunities')}
             >
               {hr.common.cancel}

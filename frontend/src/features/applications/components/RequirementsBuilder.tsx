@@ -46,8 +46,16 @@ export function RequirementsBuilder({
     0,
   )
 
+  const liveFileError =
+    fileCount > applicationMaxFiles
+      ? hr.applications.requirements.fileLimitExceeded(
+          fileCount,
+          applicationMaxFiles,
+        )
+      : undefined
+
   const requirementsError =
-    typeof errors.requirements?.message === 'string'
+    !liveFileError && typeof errors.requirements?.message === 'string'
       ? errors.requirements.message
       : undefined
 
@@ -65,27 +73,33 @@ export function RequirementsBuilder({
   return (
     <Stack spacing={2}>
       <Stack
-        direction={{ xs: 'column', sm: 'row' }}
+        direction="row"
         spacing={1}
-        sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
+        sx={{
+          width: '100%',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
       >
-        <Typography component="h3" variant="h6">
+        <Typography
+          component="h3"
+          variant="h6"
+          id="application-requirements-heading"
+        >
           {hr.applications.requirements.title}
         </Typography>
 
-        {fields.length > 0 && (
-          <Typography
-            component="span"
-            role="status"
-            variant="body2"
-            color={
-              fileCount > applicationMaxFiles ? 'error.main' : 'text.secondary'
-            }
-            sx={{ sm: { ml: 'auto' } }}
-          >
-            {hr.applications.requirements.files(fileCount, applicationMaxFiles)}
-          </Typography>
-        )}
+        <Typography
+          component="span"
+          role="status"
+          variant="body2"
+          color={
+            fileCount > applicationMaxFiles ? 'error.main' : 'text.secondary'
+          }
+          sx={{ ml: 'auto' }}
+        >
+          {hr.applications.requirements.files(fileCount, applicationMaxFiles)}
+        </Typography>
       </Stack>
 
       {requirementsError && (
@@ -98,18 +112,15 @@ export function RequirementsBuilder({
         {hr.applications.requirements.help}
       </Typography>
 
-      {fileCount >= applicationMaxFiles && fields.length > 0 && (
+      {fileCount === applicationMaxFiles && fields.length > 0 && (
         <Alert severity="info" role="status">
           {hr.applications.requirements.fileLimitReached(applicationMaxFiles)}
         </Alert>
       )}
 
-      {fileCount > applicationMaxFiles && (
+      {liveFileError && (
         <Alert severity="error" role="alert">
-          {hr.applications.requirements.fileLimitExceeded(
-            fileCount,
-            applicationMaxFiles,
-          )}
+          {liveFileError}
         </Alert>
       )}
 
@@ -176,14 +187,20 @@ export function RequirementsBuilder({
           {hr.applications.requirements.add}
         </Button>
 
-        {fields.length >= REQUIREMENT_MAX_ITEMS && (
-          <Typography role="status" variant="caption">
-            {hr.applications.requirements.addLimit(
-              fields.length,
-              REQUIREMENT_MAX_ITEMS,
-            )}
-          </Typography>
-        )}
+        <Typography
+          role="status"
+          variant="body2"
+          color={
+            fields.length >= REQUIREMENT_MAX_ITEMS
+              ? 'error.main'
+              : 'text.secondary'
+          }
+        >
+          {hr.applications.requirements.itemsCount(
+            fields.length,
+            REQUIREMENT_MAX_ITEMS,
+          )}
+        </Typography>
       </Stack>
     </Stack>
   )

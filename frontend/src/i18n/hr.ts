@@ -398,8 +398,6 @@ export const hr = {
       notFound: 'Prilika nije pronađena.',
       location: 'Lokacija',
       applicationRequirements: 'Zahtjevi prijave',
-      applicationRequirementsPlaceholder:
-        'Ovdje će se uređivati zahtjevi prijave (APP-01).',
       leaveTitle: 'Napuštate obrazac?',
       leaveMessage: 'Imate nespremljene promjene koje će biti izgubljene.',
       continueEditing: 'Nastavi uređivati',
@@ -534,8 +532,7 @@ export const hr = {
       required: 'Obavezno',
       optional: 'Neobavezno',
       add: 'Dodaj stavku',
-      addLimit: (count: number, max: number) =>
-        `Najviše ${max} stavki (${count}/${max}).`,
+      itemsCount: (count: number, max: number) => `Stavke: ${count} / ${max}`,
       files: (count: number, max: number) => `Datoteke: ${count} / ${max}`,
       fileLimitReached: (max: number) =>
         `Dosegnuta je granica od ${max} datoteka.`,
@@ -573,6 +570,11 @@ export const hr = {
       },
       type: 'Vrsta',
       selectType: 'Odaberite vrstu zahtjeva',
+      loading: 'Učitavanje zahtjeva prijave',
+      loadError: 'Zahtjevi prijave nisu mogli biti učitani.',
+      emptyDetail: 'Prijava ne zahtijeva priloge.',
+      maximum: (count: number) => `najviše ${count}`,
+      detailTitle: 'Što treba priložiti',
     },
   },
 

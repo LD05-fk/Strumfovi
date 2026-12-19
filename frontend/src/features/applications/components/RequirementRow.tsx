@@ -54,7 +54,9 @@ export function RequirementRow({
 
   const isFileType = row.type === 'IMAGES' || row.type === 'PDF'
 
-  const incrementDisabled = isFileType && fileCount >= applicationMaxFiles
+  const remainingFileCount = applicationMaxFiles - (fileCount - row.maxCount)
+
+  const incrementDisabled = isFileType && row.maxCount >= remainingFileCount
 
   return (
     <Box
@@ -65,120 +67,129 @@ export function RequirementRow({
         borderRadius: 1,
       }}
     >
-      <Stack
-        direction={{ xs: 'column', md: 'row' }}
-        spacing={2}
-        sx={{ alignItems: { xs: 'stretch', md: 'flex-start' } }}
-      >
-        <TextField
-          {...register(`requirements.${index}.label`)}
-          id={labelId}
-          label={hr.applications.requirements.label}
-          placeholder={hr.applications.requirements.labelPlaceholder}
-          disabled={disabled}
-          error={Boolean(labelError)}
-          helperText={labelError}
-          slotProps={{
-            htmlInput: {
-              maxLength: 200,
-              'aria-describedby': labelError
-                ? `${labelId}-helper-text`
-                : undefined,
-              'aria-invalid': Boolean(labelError),
-            },
-            formHelperText: {
-              id: `${labelId}-helper-text`,
-            },
-          }}
-          sx={{ flex: 2, minWidth: 0 }}
-        />
+      <Stack spacing={2}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={2}
+          sx={{ alignItems: { xs: 'stretch', sm: 'flex-start' } }}
+        >
+          <TextField
+            {...register(`requirements.${index}.label`)}
+            id={labelId}
+            label={hr.applications.requirements.label}
+            placeholder={hr.applications.requirements.labelPlaceholder}
+            disabled={disabled}
+            error={Boolean(labelError)}
+            helperText={labelError}
+            slotProps={{
+              htmlInput: {
+                maxLength: 200,
+                'aria-describedby': labelError
+                  ? `${labelId}-helper-text`
+                  : undefined,
+                'aria-invalid': Boolean(labelError),
+              },
+              formHelperText: {
+                id: `${labelId}-helper-text`,
+              },
+            }}
+            sx={{ flex: 2, minWidth: 0 }}
+          />
 
-        <Box sx={{ flex: 1.5, minWidth: 0 }}>
+          <Box sx={{ flex: 1.5, minWidth: 0 }}>
+            <Controller
+              control={control}
+              name={`requirements.${index}.type`}
+              render={({ field }) => (
+                <RequirementTypeSelect
+                  value={field.value}
+                  onChange={field.onChange}
+                  labelId={typeId}
+                  error={typeError}
+                  disabled={disabled}
+                />
+              )}
+            />
+          </Box>
+        </Stack>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          sx={{
+            alignItems: { xs: 'stretch', sm: 'center' },
+          }}
+        >
           <Controller
             control={control}
-            name={`requirements.${index}.type`}
+            name={`requirements.${index}.maxCount`}
             render={({ field }) => (
-              <RequirementTypeSelect
+              <CountStepper
                 value={field.value}
                 onChange={field.onChange}
-                labelId={typeId}
-                error={typeError}
+                labelId={countId}
+                incrementDisabled={incrementDisabled}
                 disabled={disabled}
               />
             )}
           />
-        </Box>
 
-        <Controller
-          control={control}
-          name={`requirements.${index}.maxCount`}
-          render={({ field }) => (
-            <CountStepper
-              value={field.value}
-              onChange={field.onChange}
-              labelId={countId}
-              incrementDisabled={incrementDisabled}
-              disabled={disabled}
-            />
-          )}
-        />
+          <Controller
+            control={control}
+            name={`requirements.${index}.required`}
+            render={({ field }) => (
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{ alignItems: 'center', minHeight: 44 }}
+              >
+                <Switch
+                  checked={field.value}
+                  onChange={(_, checked) => field.onChange(checked)}
+                  disabled={disabled}
+                  slotProps={{
+                    input: {
+                      'aria-label': hr.applications.requirements.required,
+                    },
+                  }}
+                />
+                <Typography variant="body2">
+                  {field.value
+                    ? hr.applications.requirements.required
+                    : hr.applications.requirements.optional}
+                </Typography>
+              </Stack>
+            )}
+          />
 
-        <Controller
-          control={control}
-          name={`requirements.${index}.required`}
-          render={({ field }) => (
-            <Stack
-              direction="row"
-              spacing={1}
-              sx={{ alignItems: 'center', minHeight: 44 }}
+          <Stack direction="row" spacing={0.5}>
+            <IconButton
+              type="button"
+              aria-label={hr.applications.requirements.moveUp}
+              disabled={disabled || index === 0}
+              onClick={onMoveUp}
             >
-              <Switch
-                checked={field.value}
-                onChange={(_, checked) => field.onChange(checked)}
-                disabled={disabled}
-                slotProps={{
-                  input: {
-                    'aria-label': hr.applications.requirements.required,
-                  },
-                }}
-              />
-              <Typography variant="body2">
-                {field.value
-                  ? hr.applications.requirements.required
-                  : hr.applications.requirements.optional}
-              </Typography>
-            </Stack>
-          )}
-        />
+              <ArrowUpwardIcon />
+            </IconButton>
 
-        <Stack direction="row" spacing={0.5}>
-          <IconButton
-            type="button"
-            aria-label={hr.applications.requirements.moveUp}
-            disabled={disabled || index === 0}
-            onClick={onMoveUp}
-          >
-            <ArrowUpwardIcon />
-          </IconButton>
+            <IconButton
+              type="button"
+              aria-label={hr.applications.requirements.moveDown}
+              disabled={disabled || index === rowCount - 1}
+              onClick={onMoveDown}
+            >
+              <ArrowDownwardIcon />
+            </IconButton>
 
-          <IconButton
-            type="button"
-            aria-label={hr.applications.requirements.moveDown}
-            disabled={disabled || index === rowCount - 1}
-            onClick={onMoveDown}
-          >
-            <ArrowDownwardIcon />
-          </IconButton>
-
-          <IconButton
-            type="button"
-            aria-label={hr.applications.requirements.remove}
-            disabled={disabled}
-            onClick={onRemove}
-            sx={{ color: 'error.main' }}
-          >
-            <DeleteOutlineIcon />
-          </IconButton>
+            <IconButton
+              type="button"
+              aria-label={hr.applications.requirements.remove}
+              disabled={disabled}
+              onClick={onRemove}
+              sx={{ color: 'error.main' }}
+            >
+              <DeleteOutlineIcon />
+            </IconButton>
+          </Stack>
         </Stack>
       </Stack>
     </Box>
