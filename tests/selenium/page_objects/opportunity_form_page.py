@@ -252,12 +252,11 @@ class OpportunityFormPage(BasePage):
         )
         buttons[index].send_keys(Keys.ENTER)
 
-    def wait_for_access_denied(self):
+    def wait_for_alert(self, message):
         return self.wait_visible(
             (
                 By.XPATH,
-                "//*[@role='alert' and "
-                "normalize-space()='Prilika nije pronađena.']",
+                f"//*[@role='alert' and normalize-space()='{message}']",
             )
         )
 

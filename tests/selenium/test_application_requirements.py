@@ -306,12 +306,33 @@ def test_app_01_e2e_08_public_detail_explains_when_no_requirements_exist(
     assert detail.wait_for_empty_requirements()
 
 
+@pytest.mark.parametrize(
+    ("status", "message"),
+    [
+        # Backend skriva neobjavljenu tuđu priliku pa uređivač vidi 404.
+        ("PREPARATION", "Prilika nije pronađena."),
+        # Objavljena prilika je javna (GET vraća 200), pa uređivač mora sam
+        # odbiti tuđu priliku porukom zabrane.
+        pytest.param(
+            "OPEN",
+            "Nemate pristup ovoj prilici.",
+            marks=pytest.mark.xfail(
+                strict=True,
+                reason="Uređivač ne provjerava vlasništvo objavljene prilike "
+                "i drugom organizatoru prikazuje graditelj.",
+            ),
+        ),
+    ],
+)
 def test_app_01_e2e_09_other_organizer_cannot_edit_or_see_requirement_builder(
-    driver, base_url, login_as, requirement_opportunity
+    driver, base_url, login_as, requirement_opportunity, status, message
 ):
-    opportunity = requirement_opportunity(requirements=DEFAULT_REQUIREMENTS)
+    opportunity = requirement_opportunity(
+        requirements=DEFAULT_REQUIREMENTS,
+        status=status,
+    )
     login_as(SECOND_ORGANIZER)
     page = OpportunityFormPage(driver, base_url).open_edit(opportunity["id"])
 
-    assert page.wait_for_access_denied().is_displayed()
+    assert page.wait_for_alert(message).is_displayed()
     assert not page.requirement_builder_is_visible()
