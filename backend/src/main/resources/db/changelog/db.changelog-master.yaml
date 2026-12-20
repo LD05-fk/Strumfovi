@@ -30,6 +30,9 @@ databaseChangeLog:
       file: changes/021-artworks-and-files.yaml
       relativeToChangelogFile: true
   - include:
+      file: changes/022-dev-organizer2.yaml
+      relativeToChangelogFile: true
+  - include:
       file: changes/040-applications.yaml
       relativeToChangelogFile: true
   - include:
