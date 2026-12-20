@@ -32,7 +32,8 @@ import hr.fer.artconnect.opportunity.service.OpportunityDeletionGuard;
 import hr.fer.artconnect.opportunity.service.OpportunityMapper;
 import hr.fer.artconnect.opportunity.service.OpportunityService;
 import hr.fer.artconnect.opportunity.service.OpportunityVisibilityPolicy;
-import hr.fer.artconnect.opportunity.service.ZeroApplicationCountsProvider;
+import hr.fer.artconnect.opportunity.service.ApplicationCountsProvider;
+import hr.fer.artconnect.opportunity.service.OpportunityApplicantLookup;
 import hr.fer.artconnect.opportunity.web.LocationInput;
 import hr.fer.artconnect.opportunity.web.OpportunityInput;
 import hr.fer.artconnect.opportunity.web.OpportunitySearchParams;
@@ -68,10 +69,12 @@ class OpportunityServiceTest {
     private final CurrentUserProvider currentUser = mock(CurrentUserProvider.class);
     private final OpportunityDeletionGuard deletionGuard = mock(OpportunityDeletionGuard.class);
     private final OpportunitySearchRepository searchRepository = mock(OpportunitySearchRepository.class);
+    private final OpportunityApplicantLookup applicants = mock(OpportunityApplicantLookup.class);
+    private final ApplicationCountsProvider applicationCounts = mock(ApplicationCountsProvider.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-10-26T10:00:00Z"), ZoneOffset.UTC);
     private final OpportunityService service = new OpportunityService(
             opportunities, types, fields, profiles, currentUser, new OpportunityMapper(),
-            new OpportunityVisibilityPolicy((id, artist) -> false), deletionGuard, new ZeroApplicationCountsProvider(),
+            new OpportunityVisibilityPolicy(applicants), deletionGuard, applicationCounts, applicants,
             searchRepository, clock);
 
     @BeforeEach
@@ -345,6 +348,37 @@ class OpportunityServiceTest {
         assertThat(filter.city()).isNull();
     }
 
+    @Test
+    void detaljPrilikeVracaIdAktivnePrijaveUmjetnika() {
+        var artist = TestUsers.user(UUID.randomUUID(), "google-a", "a@test.hr", UserRole.ARTIST, UserStatus.ACTIVE);
+        UUID applicationId = UUID.randomUUID();
+        openOpportunityViewedBy(artist);
+        when(applicants.findActiveApplicationId(OPPORTUNITY_ID, artist.getId()))
+                .thenReturn(Optional.of(applicationId));
+
+        assertThat(service.get(OPPORTUNITY_ID).myApplicationId()).isEqualTo(applicationId);
+    }
+
+    @Test
+    void detaljPrilikeBezAktivnePrijaveUmjetnikaVracaNull() {
+        // Lookup ne vraća povučene prijave, pa umjetnik sa samo povučenom prijavom dobiva null.
+        var artist = TestUsers.user(UUID.randomUUID(), "google-a", "a@test.hr", UserRole.ARTIST, UserStatus.ACTIVE);
+        openOpportunityViewedBy(artist);
+        when(applicants.findActiveApplicationId(OPPORTUNITY_ID, artist.getId())).thenReturn(Optional.empty());
+
+        assertThat(service.get(OPPORTUNITY_ID).myApplicationId()).isNull();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ORGANIZER", "ADMIN", "ANONYMOUS"})
+    void detaljPrilikeZaDrugeUlogeINeprijavljeneNePitaZaPrijavu(String viewer) {
+        openOpportunityViewedBy(viewer.equals("ANONYMOUS") ? null : TestUsers.user(UUID.randomUUID(),
+                "google-v", "v@test.hr", UserRole.valueOf(viewer), UserStatus.ACTIVE));
+
+        assertThat(service.get(OPPORTUNITY_ID).myApplicationId()).isNull();
+        verify(applicants, never()).findActiveApplicationId(any(), any());
+    }
+
     private OpportunitySearchFilter capturedFilter() {
         var filter = ArgumentCaptor.forClass(OpportunitySearchFilter.class);
         verify(searchRepository).countPublic(filter.capture());
@@ -380,6 +414,14 @@ class OpportunityServiceTest {
         type.update("exhibition", "Izložba", true, (short) 0);
         return Opportunity.create(owner, type, Set.of(), "Naslov", "Opis", NOW.plusDays(1), null, null,
                 Location.online("https://example.org"), null, null, NOW);
+    }
+
+    private void openOpportunityViewedBy(User viewer) {
+        var owner = TestUsers.user(UUID.randomUUID(), "google-o", "o@test.hr", UserRole.ORGANIZER, UserStatus.ACTIVE);
+        var opportunity = opportunityOf(owner);
+        opportunity.changeStatus(OpportunityStatus.OPEN, NOW);
+        when(opportunities.findById(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
+        when(currentUser.getOptionalCurrentUser()).thenReturn(Optional.ofNullable(viewer));
     }
 
     private LocationInput physical() {

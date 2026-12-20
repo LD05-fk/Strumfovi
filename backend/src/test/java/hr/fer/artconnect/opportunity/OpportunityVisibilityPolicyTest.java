@@ -1,6 +1,8 @@
 package hr.fer.artconnect.opportunity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import hr.fer.artconnect.auth.domain.User;
 import hr.fer.artconnect.auth.domain.UserRole;
@@ -8,11 +10,13 @@ import hr.fer.artconnect.auth.domain.UserStatus;
 import hr.fer.artconnect.opportunity.domain.Location;
 import hr.fer.artconnect.opportunity.domain.Opportunity;
 import hr.fer.artconnect.opportunity.domain.OpportunityStatus;
+import hr.fer.artconnect.opportunity.service.OpportunityApplicantLookup;
 import hr.fer.artconnect.opportunity.service.OpportunityVisibilityPolicy;
 import hr.fer.artconnect.support.TestUsers;
 import java.time.OffsetDateTime;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -22,8 +26,13 @@ class OpportunityVisibilityPolicyTest {
     private static final UUID APPLICANT_ID = UUID.randomUUID();
     private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-10-26T10:00:00Z");
     // Prijavu na ovu priliku ima samo APPLICANT_ID (u bazi bilo koji status, i WITHDRAWN).
-    private final OpportunityVisibilityPolicy policy = new OpportunityVisibilityPolicy(
-            (opportunityId, artistId) -> OPPORTUNITY_ID.equals(opportunityId) && APPLICANT_ID.equals(artistId));
+    private final OpportunityApplicantLookup applicants = mock(OpportunityApplicantLookup.class);
+    private final OpportunityVisibilityPolicy policy = new OpportunityVisibilityPolicy(applicants);
+
+    @BeforeEach
+    void applicant() {
+        when(applicants.hasApplied(OPPORTUNITY_ID, APPLICANT_ID)).thenReturn(true);
+    }
 
     @Test
     void provjeravaSveKombinacijeStatusaZastavicaOrganizatoraIPozivatelja() {

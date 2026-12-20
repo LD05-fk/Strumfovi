@@ -41,6 +41,7 @@ public class OpportunityService {
     private final OpportunityVisibilityPolicy visibilityPolicy;
     private final OpportunityDeletionGuard deletionGuard;
     private final ApplicationCountsProvider applicationCounts;
+    private final OpportunityApplicantLookup applicants;
     private final OpportunitySearchRepository searchRepository;
     private final Clock clock;
 
@@ -48,7 +49,7 @@ public class OpportunityService {
             ArtFieldRepository artFields, OrganizerProfileRepository profiles, CurrentUserProvider currentUser,
             OpportunityMapper mapper, OpportunityVisibilityPolicy visibilityPolicy,
             OpportunityDeletionGuard deletionGuard, ApplicationCountsProvider applicationCounts,
-            OpportunitySearchRepository searchRepository, @Qualifier("geocodingClock") Clock clock) {
+            OpportunityApplicantLookup applicants, OpportunitySearchRepository searchRepository, @Qualifier("geocodingClock") Clock clock) {
         this.opportunities = opportunities;
         this.types = types;
         this.artFields = artFields;
@@ -58,6 +59,7 @@ public class OpportunityService {
         this.visibilityPolicy = visibilityPolicy;
         this.deletionGuard = deletionGuard;
         this.applicationCounts = applicationCounts;
+        this.applicants = applicants;
         this.searchRepository = searchRepository;
         // Postojeći UTC Clock dijelimo s geokodiranjem umjesto dodavanja drugog UTC beana.
         this.clock = clock;
@@ -70,8 +72,10 @@ public class OpportunityService {
                 params.getStatus(), params.toPageable(Sort.by(
                         Sort.Order.desc("createdAt"), Sort.Order.asc("id"))));
         var profile = profiles.findById(organizer.getId()).orElse(null);
+        // Brojevi za cijelu stranicu dolaze jednim upitom, neovisno o broju prilika.
+        var counts = applicationCounts.getCounts(page.map(Opportunity::getId).getContent());
         return PageResponse.from(page.map(opportunity -> mapper.toOrganizerOpportunity(opportunity, profile,
-                applicationCounts.getCounts(opportunity.getId()))));
+                counts.getOrDefault(opportunity.getId(), ApplicationCounts.ZERO))));
     }
 
     @Transactional(readOnly = true)
@@ -83,7 +87,10 @@ public class OpportunityService {
             throw notFound();
         }
         var profile = profiles.findById(opportunity.getOrganizer().getId()).orElse(null);
-        return mapper.toDto(opportunity, profile);
+        UUID myApplicationId = viewer != null && viewer.getRole() == UserRole.ARTIST
+                ? applicants.findActiveApplicationId(opportunityId, viewer.getId()).orElse(null)
+                : null;
+        return mapper.toDto(opportunity, profile, myApplicationId);
     }
 
     @Transactional(readOnly = true)

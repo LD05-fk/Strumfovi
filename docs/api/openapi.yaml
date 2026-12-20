@@ -396,6 +396,44 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/OpportunityDto'
+  /api/v1/opportunities/{opportunityId}/applications:
+    post:
+      tags:
+      - application-controller
+      operationId: submit
+      parameters:
+      - name: opportunityId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationInput'
+        required: true
+      responses:
+        '201':
+          description: Prijava je predana; zaglavlje Location je /api/v1/applications/{id}
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDto'
+        '400':
+          description: VALIDATION_ERROR — tijelo ili stavke ne zadovoljavaju pravila
+        '401':
+          description: UNAUTHENTICATED
+        '403':
+          description: FORBIDDEN, USER_BLOCKED ili ONBOARDING_REQUIRED
+        '404':
+          description: NOT_FOUND — prilika ne postoji ili nije javno vidljiva
+        '409':
+          description: OPPORTUNITY_NOT_OPEN, DEADLINE_PASSED ili ALREADY_APPLIED
   /api/v1/me/role:
     post:
       tags:
@@ -1118,8 +1156,9 @@ components:
         hasResults:
           type: boolean
         myApplicationId:
-          type: string
+          type: [string, 'null']
           format: uuid
+          description: ID prijave pozivatelja s ulogom ARTIST u statusu različitom od WITHDRAWN; inače null
     OrganizerSummary:
       type: object
       properties:
@@ -1619,6 +1658,7 @@ components:
           type: boolean
     ApplicationCounts:
       type: object
+      description: Broj prijava po statusu bez povučenih (WITHDRAWN); total je zbroj ostalih pet
       properties:
         total:
           type: integer
@@ -1851,3 +1891,167 @@ components:
             $ref: '#/components/schemas/AdminUser'
         meta:
           $ref: '#/components/schemas/PageMeta'
+    ApplicationItemInput:
+      type: object
+      required:
+      - requirementId
+      properties:
+        requirementId:
+          type: string
+          format: uuid
+        textValue:
+          type: [string, 'null']
+          maxLength: 5000
+        urlValue:
+          type: [string, 'null']
+          maxLength: 1024
+        fileId:
+          type: [string, 'null']
+          format: uuid
+        artworkId:
+          type: [string, 'null']
+          format: uuid
+    ApplicationInput:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ApplicationItemInput'
+    ApplicationItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        requirementId:
+          type: string
+          format: uuid
+        textValue:
+          type: [string, 'null']
+        urlValue:
+          type: [string, 'null']
+        file:
+          oneOf:
+          - $ref: '#/components/schemas/StoredFileDto'
+          - type: 'null'
+        artwork:
+          oneOf:
+          - $ref: '#/components/schemas/ArtworkDto'
+          - type: 'null'
+    RequirementDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        type:
+          type: string
+          enum:
+          - IMAGES
+          - PDF
+          - TEXT
+          - LINK
+          - PORTFOLIO_WORKS
+        maxCount:
+          type: integer
+          format: int32
+        required:
+          type: boolean
+        position:
+          type: integer
+          format: int32
+    ApplicationStatus:
+      type: string
+      enum:
+      - SUBMITTED
+      - UNDER_REVIEW
+      - NEEDS_INFO
+      - ACCEPTED
+      - REJECTED
+      - WITHDRAWN
+    ApplicationDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        statusMessage:
+          type: [string, 'null']
+        submittedAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+        opportunity:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            title:
+              type: string
+            status:
+              type: string
+              enum:
+              - PREPARATION
+              - OPEN
+              - CLOSED
+              - SELECTION
+              - FINISHED
+            eventStart:
+              type: [string, 'null']
+              format: date-time
+        artist:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            displayName:
+              type: string
+            avatarUrl:
+              type: [string, 'null']
+            deleted:
+              type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationItemDto'
+        requirements:
+          type: array
+          description: Trenutni zahtjevi prilike
+          items:
+            $ref: '#/components/schemas/RequirementDto'
+        missingRequirementIds:
+          type: array
+          description: Zahtjevi koje prijava trenutno ne zadovoljava
+          items:
+            type: string
+            format: uuid
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              fromStatus:
+                oneOf:
+                - $ref: '#/components/schemas/ApplicationStatus'
+                - type: 'null'
+              toStatus:
+                $ref: '#/components/schemas/ApplicationStatus'
+              message:
+                type: [string, 'null']
+              changedAt:
+                type: string
+                format: date-time
+              bySystem:
+                type: boolean
