@@ -294,8 +294,13 @@ priliku. Korisnik u statusu `ONBOARDING` može dohvatiti javno vidljiv detalj;
 vrijede ista pravila vidljivosti kao i za druge pozivatelje. Uspjeh vraća objekt
 `Opportunity` u istom obliku kao kod stvaranja, uključujući sva polja lokacije.
 `artFields` su poredani po `position` šifrarnika,
-`hasResults` je `false`, a `myApplicationId` je `null` dok se ne uvede podrška
-za prijave. Obrisani organizator ostaje prikazan kao `"Obrisani korisnik"`.
+a `hasResults` je `false`. Obrisani organizator ostaje prikazan kao `"Obrisani korisnik"`.
+
+`myApplicationId` je za prijavljenog korisnika s ulogom `ARTIST` ID njegove prijave
+na tu priliku u statusu različitom od `WITHDRAWN` (najviše jedna, indeks
+`ux_app_active`). Ako umjetnik nema takvu prijavu (ili ima samo povučene), te za
+neprijavljene i ostale uloge, vrijednost je `null`. Frontend po njoj bira između
+gumba „Prijavi se” i poveznice na postojeću prijavu.
 
 | Pozivatelj | Vidljivost |
 | --- | --- |
@@ -421,8 +426,11 @@ Primjer:
 }
 ```
 
-`applicationCounts` zasad uvijek sadrži nule jer tablica prijava još ne postoji.
-Stvarni brojevi bit će dodani u APP-02-BE5.
+`applicationCounts` sadrži broj prijava na priliku po statusu (`submitted`,
+`underReview`, `needsInfo`, `accepted`, `rejected`); povučene (`WITHDRAWN`) se ne
+broje, a `total` je zbroj ostalih pet. Prilika bez prijava ima sve nule. Brojevi
+za cijelu stranicu dohvaćaju se jednim upitom, pa broj SQL upita ne ovisi o
+broju prilika na stranici.
 
 | HTTP | Kod | Razlog |
 | --- | --- | --- |

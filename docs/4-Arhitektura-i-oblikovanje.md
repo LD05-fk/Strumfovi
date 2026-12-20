@@ -243,6 +243,16 @@ jedan red. Posao najprije uklanja disk datoteku, pa red baze; ako datoteka već
 nedostaje, zapisuje `WARN` i ipak uklanja red. `ARTWORK_IMAGE` i vezani ili mlađi
 prilozi ne ulaze u posao.
 
+**Scenarij:** predaja prijave na priliku (APP-02-BE45).
+
+![Sekvencijski dijagram predaje prijave](assets/diagrams/4-7-artconnect-application-submit-SD.svg)
+
+**Slika 4.7. Sekvencijski dijagram predaje prijave**
+
+**Izvor dijagrama:** [`docs/puml/4-7-artconnect-application-submit-SD.puml`](puml/4-7-artconnect-application-submit-SD.puml)
+
+`ApplicationSubmissionService` u jednoj transakciji zaključava priliku i provjerava redom: je li prilika javno vidljiva (inače `404`), je li `OPEN`, je li rok još u budućnosti i ima li umjetnik već prijavu koja nije povučena (`409`). Zatim `ApplicationItemsValidator` provjerava stavke prema zahtjevima prilike (`400`). Uspješna predaja sprema prijavu u statusu `SUBMITTED`, njezine stavke i prvi zapis povijesti; vezane datoteke time više nisu kandidati za čišćenje. Zaključavanje prilike znači da od dvije istovremene predaje istog umjetnika druga dobiva `409 ALREADY_APPLIED`. Ugovor rute opisan je u [API dokumentaciji prijava](api/applications.md#post-opportunitiesopportunityidapplications).
+
 <details>
 <summary><strong>Odabir lokacije, provjera valjanosti i podnošenje prijave</strong></summary>
 

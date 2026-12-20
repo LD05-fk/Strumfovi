@@ -26,6 +26,7 @@ import hr.fer.artconnect.opportunity.domain.Location;
 import hr.fer.artconnect.opportunity.domain.Opportunity;
 import hr.fer.artconnect.opportunity.domain.OpportunityRepository;
 import hr.fer.artconnect.opportunity.domain.OpportunityStatus;
+import hr.fer.artconnect.opportunity.service.OpportunityApplicantLookup;
 import hr.fer.artconnect.opportunity.service.OpportunityVisibilityPolicy;
 import hr.fer.artconnect.support.TestUsers;
 import java.time.Clock;
@@ -55,7 +56,7 @@ class RequirementsServiceTest {
     private final Opportunity opportunity = Opportunity.create(owner, null, Set.of(), "Prilika", "Opis",
             NOW.plusDays(1), null, null, Location.online("https://example.org"), null, null, NOW);
     private final RequirementsService service = new RequirementsService(opportunities, requirements,
-            currentUser, new OpportunityVisibilityPolicy((id, artist) -> false), settings, CLOCK);
+            currentUser, new OpportunityVisibilityPolicy(mock(OpportunityApplicantLookup.class)), settings, CLOCK);
 
     @BeforeEach
     void setUp() {

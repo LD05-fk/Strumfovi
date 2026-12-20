@@ -12,7 +12,6 @@ import hr.fer.artconnect.opportunity.domain.LocationType;
 import hr.fer.artconnect.opportunity.domain.Opportunity;
 import hr.fer.artconnect.opportunity.domain.OpportunityStatus;
 import hr.fer.artconnect.opportunity.service.OpportunityMapper;
-import hr.fer.artconnect.opportunity.service.ZeroApplicationCountsProvider;
 import hr.fer.artconnect.opportunity.web.ApplicationCounts;
 import hr.fer.artconnect.opportunity.web.CatalogRef;
 import hr.fer.artconnect.support.TestUsers;
@@ -128,7 +127,7 @@ class OpportunityMapperTest {
     }
 
     @Test
-    void mapiraBrojacePrijavaKaoNule() {
+    void prenosiBrojacePrijava() {
         var user = TestUsers.user(UUID.randomUUID(), "google", "org@test.hr", UserRole.ORGANIZER, UserStatus.ACTIVE);
         var type = new OpportunityType();
         type.update("workshop", "Radionica", true, (short) 0);
@@ -138,10 +137,10 @@ class OpportunityMapperTest {
                 Location.online("https://example.org"), null, null, now);
         ReflectionTestUtils.setField(opportunity, "id", UUID.randomUUID());
 
-        var counts = new ZeroApplicationCountsProvider().getCounts(opportunity.getId());
+        var counts = ApplicationCounts.of(1, 2, 3, 4, 5);
         var result = mapper.toOrganizerOpportunity(opportunity, null, counts);
 
-        assertThat(result.applicationCounts()).isEqualTo(new ApplicationCounts(0, 0, 0, 0, 0, 0));
+        assertThat(result.applicationCounts()).isEqualTo(new ApplicationCounts(15, 1, 2, 3, 4, 5));
     }
 
     private ArtField field(String code, String name, int position) {

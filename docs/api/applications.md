@@ -1,7 +1,7 @@
 # Prijave na prilike
 
-Sve putanje počinju s `/api/v1`. Rute predaje (`POST /opportunities/{opportunityId}/applications`)
-i dopune (`PUT /applications/{applicationId}`) dodaju se uz svoje zadatke; obje provjeravaju
+Sve putanje počinju s `/api/v1`. Predaja ([`POST /opportunities/{opportunityId}/applications`](#post-opportunitiesopportunityidapplications))
+i dopuna (`PUT /applications/{applicationId}`, dodaje se uz svoj zadatak) provjeravaju
 stavke prijave prema pravilima ispod.
 
 ## Stavka prijave
@@ -62,3 +62,86 @@ na hrvatskom, najviše 2000 znakova, npr.:
 > Organizator je izmijenio zahtjeve prijave. Dopunite prijavu: „Motivacijsko pismo” – nedostaje (priložite 1 do 1); „Portfolio slike” – priloženo 6, dopušteno najviše 4.
 
 Ako je popis predug, završava s „… i još N stavki”.
+
+## POST /opportunities/{opportunityId}/applications
+
+Umjetnik predaje prijavu na priliku. Pristup: sesija s ulogom `ARTIST`.
+
+Tijelo je `ApplicationInput`:
+
+```json
+{ "items": [
+  { "requirementId": "a1d3…01", "fileId": "f0a1…01" },
+  { "requirementId": "a1d3…02", "textValue": "Poštovani, prijavljujem se…" },
+  { "requirementId": "a1d3…04", "artworkId": "c9e8…01" }
+] }
+```
+
+`items` je obavezan i ima najviše 100 stavki ([oblik stavke](#stavka-prijave)). Prilika bez
+zahtjeva prihvaća prazan popis `items`.
+
+### Odgovor
+
+`201 Created`, zaglavlje `Location: /api/v1/applications/{id}` i objekt `Application`:
+
+```json
+{
+  "id": "5d2e…10",
+  "status": "SUBMITTED",
+  "statusMessage": null,
+  "submittedAt": "2026-10-20T14:32:11Z",
+  "decidedAt": null,
+  "opportunity": { "id": "3f6c…10", "title": "Zimski salon", "status": "OPEN", "eventStart": null },
+  "artist": { "id": "7b1e…33", "displayName": "Ivana Kovačić", "avatarUrl": null, "deleted": false },
+  "items": [
+    { "id": "e100…01", "requirementId": "a1d3…01", "textValue": null, "urlValue": null,
+      "file": { "id": "f0a1…01", "originalName": "veduta.jpg", "contentType": "image/jpeg",
+                "sizeBytes": 2483120, "url": "/api/v1/files/f0a1…01" },
+      "artwork": null }
+  ],
+  "requirements": [
+    { "id": "a1d3…01", "label": "Fotografije radova", "type": "IMAGES", "maxCount": 3, "required": true, "position": 0 }
+  ],
+  "missingRequirementIds": [],
+  "history": [
+    { "fromStatus": null, "toStatus": "SUBMITTED", "message": null, "changedAt": "2026-10-20T14:32:11Z", "bySystem": false }
+  ]
+}
+```
+
+- `items` su stavke redoslijedom slanja; `file` je `StoredFile`, a `artwork` puni zapis djela
+  ([Artwork](artworks.md)); oba su `null` kad stavka nema takav prilog.
+- `requirements` su trenutni zahtjevi prilike, a `missingRequirementIds` zahtjevi koje prijava
+  trenutno ne zadovoljava ([usklađenost](#usklađenost-spremljene-prijave)); pri predaji je prazan.
+- `artist.displayName` je „Obrisani korisnik” za obrisani račun.
+- `history[].bySystem` je `true` kad je prijelaz napravio sustav.
+
+### Greške
+
+Provjere prilike i stavki izvode se redom `404` → `409 OPPORTUNITY_NOT_OPEN` → `409 DEADLINE_PASSED`
+→ `409 ALREADY_APPLIED` → `400` za stavke; prva koja ne prođe određuje odgovor.
+
+| HTTP | Kod | Razlog |
+| --- | --- | --- |
+| 401 | `UNAUTHENTICATED` | nema valjane sesije |
+| 403 | `ONBOARDING_REQUIRED` | korisnik još nije odabrao ulogu |
+| 403 | `FORBIDDEN` | uloga nije `ARTIST` |
+| 403 | `USER_BLOCKED` | račun je blokiran |
+| 400 | `VALIDATION_ERROR` | tijelo nema `items` ili ima više od 100 stavki |
+| 404 | `NOT_FOUND` | prilika ne postoji ili nije javno vidljiva (u pripremi, skrivena, arhivirana, blokiran organizator) |
+| 409 | `OPPORTUNITY_NOT_OPEN` | status prilike nije `OPEN` |
+| 409 | `DEADLINE_PASSED` | prilika je `OPEN`, ali je `deadline ≤ now()` |
+| 409 | `ALREADY_APPLIED` | umjetnik već ima prijavu na priliku u statusu različitom od `WITHDRAWN` |
+| 400 | `VALIDATION_ERROR` | stavke ne zadovoljavaju [pravila valjanosti](#pravila-valjanosti-prijave) |
+
+### Poslovna pravila
+
+- Rok se provjerava pri svakoj predaji, neovisno o poslu automatskog zatvaranja.
+- Jedna aktivna prijava po umjetniku i prilici (indeks `ux_app_active`). Predaja zaključava
+  red prilike, pa od dvije istovremene predaje druga dobiva `409 ALREADY_APPLIED`.
+- Nakon povlačenja umjetnik se smije ponovno prijaviti dok je prilika otvorena; stvara se nova
+  prijava, a stara ostaje `WITHDRAWN`.
+- U jednoj transakciji nastaju red `applications` (`status = SUBMITTED`, `submitted_at = now()`,
+  `status_message = NULL`), redovi `application_items` i zapis `application_status_history`
+  (`from_status = NULL`, `to_status = SUBMITTED`, `changed_by` = umjetnik). Priložene datoteke time
+  postaju vezane uz prijavu, pa ih [čišćenje nevezanih priloga](files.md) više ne briše.

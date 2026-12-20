@@ -1,10 +1,14 @@
 package hr.fer.artconnect.application.domain;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ApplicationRepository extends JpaRepository<Application, UUID> {
     /** Aktivna je svaka prijava koja nije povučena - pravilo indeksa ux_app_active (ALREADY_APPLIED). */
@@ -21,4 +25,22 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 
     /** Ima li umjetnik ijednu prijavu na priliku, u bilo kojem statusu (i WITHDRAWN). */
     boolean existsByOpportunity_IdAndArtist_Id(UUID opportunityId, UUID artistId);
+
+    /** ID aktivne (nepovučene) prijave umjetnika na priliku; zbog ux_app_active najviše jedna. */
+    @Query("""
+            SELECT application.id FROM Application application
+            WHERE application.opportunity.id = :opportunityId AND application.artist.id = :artistId
+              AND application.status <> hr.fer.artconnect.application.domain.ApplicationStatus.WITHDRAWN
+            """)
+    Optional<UUID> findActiveId(@Param("opportunityId") UUID opportunityId, @Param("artistId") UUID artistId);
+
+    /** Broj prijava po prilici i statusu, za cijelu stranicu prilika jednim upitom. */
+    @Query("""
+            SELECT new hr.fer.artconnect.application.domain.ApplicationStatusCount(
+                application.opportunity.id, application.status, COUNT(application))
+            FROM Application application
+            WHERE application.opportunity.id IN :opportunityIds
+            GROUP BY application.opportunity.id, application.status
+            """)
+    List<ApplicationStatusCount> countByStatus(@Param("opportunityIds") Collection<UUID> opportunityIds);
 }

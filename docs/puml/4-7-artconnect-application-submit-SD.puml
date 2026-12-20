@@ -1,0 +1,76 @@
+@startuml
+title ArtConnect — Predaja prijave na priliku
+
+autonumber
+
+actor "Umjetnik" as Artist
+participant "Web obrazac\nprijave" as FE
+participant "Spring Security /\nApplicationController" as API
+participant "ApplicationSubmissionService" as Service
+participant "ApplicationItemsValidator" as Validator
+participant "Repositories\n(Opportunity, Application,\nItem, History)" as Repositories
+database "PostgreSQL" as DB
+
+Artist -> FE: Na detalju prilike odabire "Prijavi se"
+FE -> API: GET /api/v1/opportunities/{id}/requirements
+API --> FE: 200 + zahtjevi prilike
+Artist -> FE: Popunjava stavke (tekst, poveznice,\nprethodno učitane datoteke, vlastita djela)
+Artist -> FE: Odabire "Predaj"
+FE -> API: POST /api/v1/opportunities/{id}/applications\n(session + CSRF, ApplicationInput)
+
+alt Nema valjane sesije
+    API --> FE: 401 UNAUTHENTICATED
+else Korisnik nema ulogu ARTIST
+    API --> FE: 403 ONBOARDING_REQUIRED / FORBIDDEN
+else Tijelo nije ispravnog oblika (nema items, više od 100 stavki)
+    API --> FE: 400 VALIDATION_ERROR
+else Umjetnik je ovlašten
+    API -> Service: submit(opportunityId, input)
+    Service -> Repositories: Zaključava priliku (SELECT ... FOR UPDATE)
+    Repositories -> DB: SELECT opportunities FOR UPDATE
+    DB --> Repositories: Prilika
+    Repositories --> Service: Prilika
+
+    alt Prilika ne postoji ili nije javno vidljiva\n(skrivena, arhivirana, blokiran organizator, u pripremi)
+        Service --> API: NOT_FOUND
+        API --> FE: 404 NOT_FOUND
+    else Status prilike nije OPEN
+        Service --> API: OPPORTUNITY_NOT_OPEN
+        API --> FE: 409 OPPORTUNITY_NOT_OPEN
+    else Rok je prošao (deadline <= now)
+        Service --> API: DEADLINE_PASSED
+        API --> FE: 409 DEADLINE_PASSED
+    else Umjetnik već ima prijavu koja nije WITHDRAWN
+        Service --> API: ALREADY_APPLIED
+        API --> FE: 409 ALREADY_APPLIED
+    else Predaja je dopuštena
+        Service -> Repositories: Dohvaća zahtjeve prilike
+        Repositories --> Service: Zahtjevi
+        Service -> Validator: validate(zahtjevi, stavke, umjetnik)
+        Validator -> Repositories: Dohvaća datoteke, djela i\nveze datoteka s drugim prijavama
+        Repositories --> Validator: Podaci
+        alt Stavke ne zadovoljavaju zahtjeve
+            Validator --> Service: VALIDATION_ERROR (sve greške odjednom)
+            Service --> API: VALIDATION_ERROR
+            API --> FE: 400 + details po polju
+            FE --> Artist: Prikazuje greške uz stavke
+        else Stavke su ispravne
+            Service -> Repositories: Sprema prijavu, stavke i prvi zapis povijesti
+            Repositories -> DB: INSERT applications (SUBMITTED)\nINSERT application_items\nINSERT application_status_history (NULL -> SUBMITTED)
+            DB --> Repositories: Potvrđuje spremanje
+            Service --> API: Application
+            API --> FE: 201 Created + Location + Application
+            FE --> Artist: Prikazuje predanu prijavu
+        end
+    end
+end
+
+note over Service,DB
+Sve se izvodi u jednoj transakciji. Zaključana prilika
+serijalizira istovremene predaje istog umjetnika (druga dobiva
+409 ALREADY_APPLIED), a zatvaranje po roku i izmjena zahtjeva
+čekaju kraj predaje. Priložene datoteke postaju vezane uz
+prijavu, pa ih posao čišćenja nevezanih priloga više ne briše.
+end note
+
+@enduml
