@@ -87,6 +87,11 @@ public class ApplicationItem {
         return item;
     }
 
+    /** Stavka ostaje prazna kad se obriše priložena datoteka ili djelo. */
+    public boolean hasValue() {
+        return textValue != null || urlValue != null || file != null || artwork != null;
+    }
+
     public UUID getId() {
         return id;
     }
