@@ -190,6 +190,7 @@ najstarijoj (`created_at DESC`, pa `id`); ponovna predaja nakon dopune ne mijenj
 | 400 | `VALIDATION_ERROR` | nepoznat `status`, `page < 1` ili `pageSize` izvan 1..100 |
 | 401 | `UNAUTHENTICATED` | nema valjane sesije |
 | 403 | `ONBOARDING_REQUIRED` | korisnik još nije odabrao ulogu |
+| 403 | `USER_BLOCKED` | račun je blokiran |
 | 403 | `FORBIDDEN` | uloga nije `ARTIST` (organizator i administrator) |
 
 ### Poslovna pravila
@@ -259,6 +260,7 @@ administrator.
 | --- | --- | --- |
 | 401 | `UNAUTHENTICATED` | nema valjane sesije |
 | 403 | `ONBOARDING_REQUIRED` | korisnik još nije odabrao ulogu |
+| 403 | `USER_BLOCKED` | račun je blokiran |
 | 403 | `FORBIDDEN` | prijava pripada drugom umjetniku ili prilici drugog organizatora |
 | 404 | `NOT_FOUND` | prijava ne postoji ili `applicationId` nije UUID |
 

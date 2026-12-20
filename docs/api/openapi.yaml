@@ -457,7 +457,7 @@ paths:
         '401':
           description: UNAUTHENTICATED
         '403':
-          description: FORBIDDEN (tuđa prijava ili tuđa prilika) ili ONBOARDING_REQUIRED
+          description: FORBIDDEN (tuđa prijava ili tuđa prilika), USER_BLOCKED ili ONBOARDING_REQUIRED
         '404':
           description: NOT_FOUND — prijava ne postoji
   /api/v1/me/applications:
@@ -506,7 +506,7 @@ paths:
         '401':
           description: UNAUTHENTICATED
         '403':
-          description: FORBIDDEN (uloga nije ARTIST) ili ONBOARDING_REQUIRED
+          description: FORBIDDEN (uloga nije ARTIST), USER_BLOCKED ili ONBOARDING_REQUIRED
   /api/v1/me/role:
     post:
       tags:
