@@ -540,6 +540,20 @@ umjetnika preko `POST /api/v1/dev/login-as` služi samo postavljanju testnih
 podataka; preglednik ostaje neprijavljen. Fixture briše samo vlastite zapise,
 pa su testovi neovisni o postojećim seed podacima i redoslijedu.
 
+### APP-01-TEST — graditelj zahtjeva prijave i javni detalj
+
+| ID | Zadano (Given) | Kada (When) | Tada (Then) | Ishod |
+| --- | --- | --- | --- | --- |
+| APP-01-E2E-01 | Organizator na `/organizer/opportunities/new`. | Doda stavke „Portfolio slike” (IMAGES, najviše 5, obavezno), „Motivacijsko pismo” (PDF, 1, obavezno), „Video rada” (LINK, 1, neobavezno) i spremi priliku. | Nakon ponovnog učitavanja `/organizer/opportunities/:id/edit` prikazuju se iste tri stavke istim redoslijedom. | Prošlo |
+| APP-01-E2E-02 | Stavka s brojem 1; zatim broj 10. | Korisnik klikne `−` (na broju 1); korisnik klikne `+` (na broju 10) | Na broju 1 broj ostaje 1 i gumb je onemogućen; na broju 10 `+` je onemogućen. | Prošlo |
+| APP-01-E2E-03 | Stavke IMAGES 6 i PDF 4. | Korisnik pokuša povećati PDF na 5. | `+` je onemogućen i pokazatelj prikazuje „Datoteke: 10 / 10”. | Prošlo |
+| APP-01-E2E-04 | Postojeće stavke. | Organizator pomakne zadnju stavku na vrh tipkovnicom i spremi. | Javni detalj prikazuje novi redoslijed. | Prošlo |
+| APP-01-E2E-05 | Postojeća stavka. | Organizator je ukloni i spremi. | Više se ne prikazuje u uređivanju ni na detalju. | Prošlo |
+| APP-01-E2E-06 | Prazan naziv stavke. | Organizator spremi. | Prikazuje se poruka uz polje i zahtjev se ne šalje. | Prošlo |
+| APP-01-E2E-07 | Objavljena prilika (OPEN) sa zahtjevima. | Neprijavljeni posjetitelj otvori `/opportunities/:id`. | Vidi odjeljak „Što treba priložiti” s čipovima „Obavezno”/„Neobavezno”. | Prošlo |
+| APP-01-E2E-08 | Prilika bez stavki. | Posjetitelj otvori detalj. | Vidi „Prijava ne zahtijeva priloge.” | Prošlo |
+| APP-01-E2E-09 | Prilika organizatora A. | Organizator B otvori `/organizer/opportunities/:id/edit`. | Vidi „Prilika nije pronađena.” i ne vidi graditelj. | Prošlo |
+
 ## 5.3 Provedena ispitivanja i rezultati
 
 ### PORT-04 — lokalno izvođenje 13. 11. 2026.
@@ -772,6 +786,12 @@ preko Docker Composea, backend i frontend te sprema `e2e-report`: čitljiv
 `report.html`, `test-results/pytest.xml`, logove i PNG/HTML dokaze pada.
 Dokazi se snimaju prije čišćenja, kod pada pripreme ili tijela testa ako je
 preglednik dostupan.
+
+### APP-01-TEST — lokalno izvođenje 20. 12. 2026.
+
+Lokalno `docker compose` okruženje, backend s profilom `dev`, Selenium (headless Chrome) za E2E testove.
+
+`pytest tests/selenium/test_application_requirements.py --html=report.html` - prošlo svih **9 ispitnih slučajeva**, APP-01-E2E-01 - APP-01-E2E-09.
 
 Stupci **Stvarni rezultat** i **Ishod** iznad mjerodavni su rezultati za pojedinačni slučaj. Nemojte kopirati sve rezultate u drugu obaveznu tablicu. Neuspješna i blokirana izvođenja zabilježite iskreno; pri ponovnom izvođenju zadržite relevantnu povijest umjesto prikazivanja starog uspješnog rezultata kao trenutačnog.
 
