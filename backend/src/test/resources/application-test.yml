@@ -1,6 +1,9 @@
 artconnect:
   jobs:
     enabled: false
+    monthly-report:
+      # Test sam pokreće posao s unaprijed postavljenim vremenom.
+      cron: "-"
     opportunity-auto-close:
       # Pozadinski posao ne smije usred testa mijenjati statuse; testovi zovu closeExpired() izravno.
       enabled: false
