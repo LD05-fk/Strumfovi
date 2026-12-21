@@ -1,0 +1,123 @@
+databaseChangeLog:
+  - changeSet:
+      id: RES-01-DB-create-results-participations
+      author: lukadimjasevic
+      comment: >-
+        Objavljeni rezultati prilike i sudjelovanja umjetnika s opcionalnim plasmanom 1-3.
+        Ograničenje objave na 10000 znakova provjerava aplikacija.
+      changes:
+        # Najviše jedan rezultat po prilici: ključ je ujedno strani ključ na priliku.
+        - createTable:
+            tableName: opportunity_results
+            columns:
+              - column:
+                  name: opportunity_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_opportunity_results
+              - column:
+                  name: announcement
+                  type: text
+                  constraints:
+                    nullable: false
+              - column:
+                  name: published_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: opportunity_results
+            baseColumnNames: opportunity_id
+            constraintName: fk_opportunity_results_opportunity
+            referencedTableName: opportunities
+            referencedColumnNames: id
+            onDelete: CASCADE
+
+        - createTable:
+            tableName: participations
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_participations
+              - column:
+                  name: opportunity_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: artist_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              # NULL znači sudjelovanje bez plasmana.
+              - column:
+                  name: result_rank
+                  type: smallint
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: participations
+            baseColumnNames: opportunity_id
+            constraintName: fk_participations_opportunity
+            referencedTableName: opportunities
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            baseTableName: participations
+            baseColumnNames: artist_id
+            constraintName: fk_participations_artist
+            referencedTableName: users
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - sql:
+            sql: >-
+              ALTER TABLE participations
+              ADD CONSTRAINT ck_participations_result_rank
+                CHECK (result_rank IS NULL OR result_rank BETWEEN 1 AND 3)
+        # Jedan umjetnik najviše jednom po prilici. Vodeći stupac opportunity_id služi i
+        # dohvatu sudionika jedne prilike.
+        - createIndex:
+            tableName: participations
+            indexName: ux_participations_opp_artist
+            unique: true
+            columns:
+              - column:
+                  name: opportunity_id
+              - column:
+                  name: artist_id
+        # Plasman je jedinstven unutar prilike, a sudionika bez plasmana može biti više.
+        - sql:
+            sql: >-
+              CREATE UNIQUE INDEX ux_participations_opp_rank
+              ON participations (opportunity_id, result_rank)
+              WHERE result_rank IS NOT NULL
+        # Popis sudjelovanja na javnom profilu umjetnika.
+        - createIndex:
+            tableName: participations
+            indexName: ix_participations_artist
+            columns:
+              - column:
+                  name: artist_id
+      # Brisanjem tablica uklanjaju se i njihovi indeksi i ograničenja.
+      rollback:
+        - dropTable:
+            tableName: participations
+        - dropTable:
+            tableName: opportunity_results
