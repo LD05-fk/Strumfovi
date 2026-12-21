@@ -35,14 +35,13 @@ public interface OrganizerStatisticsRepository extends Repository<Opportunity, U
 
     @Query(value = """
             SELECT o.id AS "opportunityId", o.title AS "title",
-                   COUNT(a.id) AS "applicationCount"
+                   (SELECT COUNT(*)
+                    FROM applications a
+                    WHERE a.opportunity_id = o.id
+                      AND a.status <> 'WITHDRAWN') AS "applicationCount"
             FROM opportunities o
-            LEFT JOIN applications a
-              ON a.opportunity_id = o.id
-             AND a.status <> 'WITHDRAWN'
             WHERE o.organizer_id = :organizerId
-            GROUP BY o.id, o.title, o.created_at
-            ORDER BY COUNT(a.id) DESC, o.created_at DESC
+            ORDER BY "applicationCount" DESC, o.created_at DESC
             """, nativeQuery = true)
     List<OpportunityApplicationCount> countApplicationsByOpportunity(
             @Param("organizerId") UUID organizerId);

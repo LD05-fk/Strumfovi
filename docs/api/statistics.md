@@ -32,6 +32,7 @@ Organizator bez prilika ili prijava dobiva prazne nizove i `acceptedArtists: 0`.
 | 401 | `UNAUTHENTICATED` | Nema valjane sesije |
 | 403 | `FORBIDDEN` | Uloga nije `ORGANIZER` |
 | 403 | `ONBOARDING_REQUIRED` | Korisnik još nije odabrao ulogu |
+| 403 | `USER_BLOCKED` | Račun je blokiran |
 
 ### Poslovna pravila
 

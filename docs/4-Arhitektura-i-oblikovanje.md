@@ -260,12 +260,8 @@ umjetnike s prihvaćenim prijavama. Organizatoru se vraćaju samo njegove prilik
 povučene prijave se isključuju, a arhivirane prilike i prilike bez prijava ostaju
 uključene. Postojeći indeksi za dohvat su `ix_opp_organizer` i
 `ix_app_opp_status`; ne uvode se tablice ni indeksi za pohranu statistike.
-`EXPLAIN ANALYZE` na 100 prilika i 2000 prijava raspoređenih među 20 organizatora
-pokazao je da zadani plan koristi `ix_app_opp_status` za brojanje po području i
-prihvaćenih umjetnika, ali za brojanje po prilici odabire sekvencijalno čitanje
-tablice `applications`. Uz `SET enable_seqscan = off` sva tri plana koriste
-postojeće indekse; prisilni plan služi samo kao dijagnostika, a odluka o daljnjoj
-promjeni plana ostaje za tim.
+Prijave po prilici broje se podupitom za svaku priliku organizatora, pa se
+tablica `applications` čita samo kroz `ix_app_opp_status`, a ne cijela.
 
 <details>
 <summary><strong>Odabir lokacije, provjera valjanosti i podnošenje prijave</strong></summary>
