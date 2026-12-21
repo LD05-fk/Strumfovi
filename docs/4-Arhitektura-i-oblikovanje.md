@@ -253,6 +253,16 @@ prilozi ne ulaze u posao.
 
 `ApplicationSubmissionService` u jednoj transakciji zaključava priliku i provjerava redom: je li prilika javno vidljiva (inače `404`), je li `OPEN`, je li rok još u budućnosti i ima li umjetnik već prijavu koja nije povučena (`409`). Zatim `ApplicationItemsValidator` provjerava stavke prema zahtjevima prilike (`400`). Uspješna predaja sprema prijavu u statusu `SUBMITTED`, njezine stavke i prvi zapis povijesti; vezane datoteke time više nisu kandidati za čišćenje. Zaključavanje prilike znači da od dvije istovremene predaje istog umjetnika druga dobiva `409 ALREADY_APPLIED`. Ugovor rute opisan je u [API dokumentaciji prijava](api/applications.md#post-opportunitiesopportunityidapplications).
 
+**Statistika organizatora:** `GET /api/v1/me/statistics` ograničen je na
+organizatora iz sesije i računa se na zahtjev kroz tri agregatna SQL upita.
+Upiti grupiraju prijave po području umjetnosti i prilici te broje različite
+umjetnike s prihvaćenim prijavama. Organizatoru se vraćaju samo njegove prilike;
+povučene prijave se isključuju, a arhivirane prilike i prilike bez prijava ostaju
+uključene. Postojeći indeksi za dohvat su `ix_opp_organizer` i
+`ix_app_opp_status`; ne uvode se tablice ni indeksi za pohranu statistike.
+Prijave po prilici broje se podupitom za svaku priliku organizatora, pa se
+tablica `applications` čita samo kroz `ix_app_opp_status`, a ne cijela.
+
 <details>
 <summary><strong>Odabir lokacije, provjera valjanosti i podnošenje prijave</strong></summary>
 
