@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import hr.fer.artconnect.application.domain.ApplicationItemRepository;
 import hr.fer.artconnect.artwork.domain.Artwork;
 import hr.fer.artconnect.artwork.domain.ArtworkImage;
 import hr.fer.artconnect.artwork.domain.ArtworkImageRepository;
@@ -39,8 +40,15 @@ class FileAccessServiceTest {
     private static final User ADMIN =
             TestUsers.user(UUID.randomUUID(), "sub-admin", "admin@artconnect.test",
                     UserRole.ADMIN, UserStatus.ACTIVE);
+    private static final User ORGANIZER =
+            TestUsers.user(UUID.randomUUID(), "sub-organizer", "organizer@artconnect.test",
+                    UserRole.ORGANIZER, UserStatus.ACTIVE);
+    private static final User OTHER_ORGANIZER =
+            TestUsers.user(UUID.randomUUID(), "sub-other-organizer", "other-organizer@artconnect.test",
+                    UserRole.ORGANIZER, UserStatus.ACTIVE);
 
     private StoredFileRepository storedFiles;
+    private ApplicationItemRepository applicationItems;
     private ArtworkImageRepository artworkImages;
     private CurrentUserProvider currentUserProvider;
     private FileStorageService fileStorage;
@@ -49,11 +57,12 @@ class FileAccessServiceTest {
     @BeforeEach
     void setUp() {
         storedFiles = mock(StoredFileRepository.class);
+        applicationItems = mock(ApplicationItemRepository.class);
         artworkImages = mock(ArtworkImageRepository.class);
         currentUserProvider = mock(CurrentUserProvider.class);
         fileStorage = mock(FileStorageService.class);
-        service = new FileAccessService(storedFiles, artworkImages, new ArtworkVisibilityPolicy(),
-                currentUserProvider, fileStorage);
+        service = new FileAccessService(storedFiles, applicationItems, artworkImages,
+                new ArtworkVisibilityPolicy(), currentUserProvider, fileStorage);
     }
 
     @Test
@@ -91,22 +100,69 @@ class FileAccessServiceTest {
     }
 
     @Test
-    void prilogPrijaveVideSamoVlasnikIAdministratorOstaliDobivajuForbidden() {
+    void organizatorVidiPrivatnoDjeloPrilozenoNaNjegovuPriliku() {
+        StoredFile privateImage = imageOf(ArtworkVisibility.PRIVATE, false, UserStatus.ACTIVE);
+        Artwork artwork = artworkImages.findWithArtworkByFileId(privateImage.getId())
+                .orElseThrow().getArtwork();
+        when(applicationItems.existsByArtwork_IdAndApplication_Opportunity_Organizer_Id(
+                artwork.getId(), ORGANIZER.getId())).thenReturn(true);
+
+        viewAs(ORGANIZER);
+        FileDownload download = service.resolve(privateImage.getId());
+
+        assertThat(download.publiclyCacheable()).isFalse();
+    }
+
+    @Test
+    void organizatorDrugePrilikeIliSkrivenoDjeloNeDajuPristup() {
+        StoredFile privateImage = imageOf(ArtworkVisibility.PRIVATE, false, UserStatus.ACTIVE);
+        Artwork artwork = artworkImages.findWithArtworkByFileId(privateImage.getId())
+                .orElseThrow().getArtwork();
+        when(applicationItems.existsByArtwork_IdAndApplication_Opportunity_Organizer_Id(
+                artwork.getId(), ORGANIZER.getId())).thenReturn(true);
+        when(applicationItems.existsByArtwork_IdAndApplication_Opportunity_Organizer_Id(
+                artwork.getId(), OTHER_ORGANIZER.getId())).thenReturn(false);
+
+        viewAs(OTHER_ORGANIZER);
+        assertFails(privateImage, ErrorCode.NOT_FOUND);
+
+        StoredFile hiddenImage = imageOf(ArtworkVisibility.PRIVATE, true, UserStatus.ACTIVE);
+        Artwork hiddenArtwork = artworkImages.findWithArtworkByFileId(hiddenImage.getId())
+                .orElseThrow().getArtwork();
+        when(applicationItems.existsByArtwork_IdAndApplication_Opportunity_Organizer_Id(
+                hiddenArtwork.getId(), ORGANIZER.getId())).thenReturn(true);
+        viewAs(ORGANIZER);
+        assertFails(hiddenImage, ErrorCode.NOT_FOUND);
+    }
+
+    @Test
+    void prilogPrijaveVideVlasnikAdministratorIOrganizatorNjegovePrilike() {
         StoredFile attachment = storedFile(FilePurpose.APPLICATION_ATTACHMENT, "zivotopis.pdf",
                 "application/pdf", "application_attachment/" + UUID.randomUUID() + ".pdf");
         onDisk(attachment);
+        when(applicationItems.existsByFile_IdAndApplication_Opportunity_Organizer_Id(
+                attachment.getId(), ORGANIZER.getId())).thenReturn(true);
 
-        for (User viewer : new User[] {null, OTHER_ARTIST}) {
+        for (User viewer : new User[] {null, OTHER_ARTIST, OTHER_ORGANIZER}) {
             viewAs(viewer);
             assertFails(attachment, ErrorCode.FORBIDDEN);
         }
 
-        for (User viewer : new User[] {ARTIST, ADMIN}) {
+        for (User viewer : new User[] {ARTIST, ADMIN, ORGANIZER}) {
             viewAs(viewer);
             FileDownload download = service.resolve(attachment.getId());
             assertThat(download.contentType()).isEqualTo("application/pdf");
             assertThat(download.publiclyCacheable()).isFalse();
         }
+    }
+
+    @Test
+    void nevezanPrilogNeDajeOrganizatoruPristup() {
+        StoredFile attachment = storedFile(FilePurpose.APPLICATION_ATTACHMENT, "zivotopis.pdf",
+                "application/pdf", "application_attachment/" + UUID.randomUUID() + ".pdf");
+        onDisk(attachment);
+        viewAs(ORGANIZER);
+        assertFails(attachment, ErrorCode.FORBIDDEN);
     }
 
     @Test

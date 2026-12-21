@@ -23,5 +23,9 @@ public interface ApplicationItemRepository extends JpaRepository<ApplicationItem
 
     boolean existsByFile_Id(UUID fileId);
 
+    boolean existsByFile_IdAndApplication_Opportunity_Organizer_Id(UUID fileId, UUID organizerId);
+
+    boolean existsByArtwork_IdAndApplication_Opportunity_Organizer_Id(UUID artworkId, UUID organizerId);
+
     List<ApplicationItem> findAllByFile_IdIn(Collection<UUID> fileIds);
 }
