@@ -14,7 +14,7 @@ ArtConnect ima jedan REST API. Ovdje su zajednička pravila, a pojedine rute opi
 | Datoteke | [files.md](files.md) | Dohvat učitanih datoteka |
 | Šifrarnici i postavke | [catalog.md](catalog.md) | Područja umjetnosti, vrste prilika, javne postavke |
 | Prilike | [opportunities.md](opportunities.md) | Objava, uređivanje, pretraga, statusi, arhiviranje, brisanje, geokodiranje |
-| Prijave | [applications.md](applications.md) | Stavke prijave i pravila valjanosti |
+| Prijave | [applications.md](applications.md) | Stavke prijave, pravila valjanosti, predaja, moje prijave i detalj prijave |
 | Administracija | [admin.md](admin.md) | Popis korisnika, uređivanje šifrarnika |
 
 **2. ciklus:** prijave na prilike, rezultati, Google kalendar, statistika, mjesečni izvještaji i ostatak administracije. Te domene dokumentiraju se uz implementaciju.

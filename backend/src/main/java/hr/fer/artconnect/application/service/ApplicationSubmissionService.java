@@ -13,8 +13,6 @@ import hr.fer.artconnect.application.web.ApplicationDto;
 import hr.fer.artconnect.application.web.ApplicationInput;
 import hr.fer.artconnect.application.web.ApplicationItemInput;
 import hr.fer.artconnect.artwork.domain.Artwork;
-import hr.fer.artconnect.artwork.domain.ArtworkImage;
-import hr.fer.artconnect.artwork.domain.ArtworkImageRepository;
 import hr.fer.artconnect.artwork.domain.ArtworkRepository;
 import hr.fer.artconnect.auth.CurrentUserProvider;
 import hr.fer.artconnect.auth.domain.User;
@@ -50,7 +48,7 @@ public class ApplicationSubmissionService {
     private final ApplicationRequirementRepository requirements;
     private final StoredFileRepository files;
     private final ArtworkRepository artworks;
-    private final ArtworkImageRepository artworkImages;
+    private final ApplicationArtworkImages artworkImages;
     private final ApplicationItemsValidator validator;
     private final ApplicationMapper mapper;
     private final CurrentUserProvider currentUser;
@@ -60,7 +58,7 @@ public class ApplicationSubmissionService {
     public ApplicationSubmissionService(OpportunityRepository opportunities, ApplicationRepository applications,
             ApplicationItemRepository applicationItems, ApplicationStatusHistoryRepository history,
             ApplicationRequirementRepository requirements, StoredFileRepository files, ArtworkRepository artworks,
-            ArtworkImageRepository artworkImages, ApplicationItemsValidator validator, ApplicationMapper mapper,
+            ApplicationArtworkImages artworkImages, ApplicationItemsValidator validator, ApplicationMapper mapper,
             CurrentUserProvider currentUser, OpportunityVisibilityPolicy visibilityPolicy,
             @Qualifier("geocodingClock") Clock clock) {
         this.opportunities = opportunities;
@@ -102,7 +100,7 @@ public class ApplicationSubmissionService {
         ApplicationStatusHistory first = history.save(ApplicationStatusHistory.record(
                 application, null, ApplicationStatus.SUBMITTED, null, artist));
 
-        return mapper.toDto(application, items, opportunityRequirements, List.of(first), imagesOf(items));
+        return mapper.toDto(application, items, opportunityRequirements, List.of(first), artworkImages.of(items));
     }
 
     /** Redoslijed provjera: OPPORTUNITY_NOT_OPEN, zatim DEADLINE_PASSED, zatim ALREADY_APPLIED. */
@@ -144,16 +142,6 @@ public class ApplicationSubmissionService {
             });
         }
         return items;
-    }
-
-    private Map<UUID, List<ArtworkImage>> imagesOf(List<ApplicationItem> items) {
-        List<UUID> artworkIds = items.stream().map(ApplicationItem::getArtwork).filter(Objects::nonNull)
-                .map(Artwork::getId).distinct().toList();
-        if (artworkIds.isEmpty()) {
-            return Map.of();
-        }
-        return artworkImages.findAllWithFileByArtworkIds(artworkIds).stream()
-                .collect(Collectors.groupingBy(image -> image.getArtwork().getId()));
     }
 
     private static List<UUID> ids(List<ApplicationItemInput> inputs, Function<ApplicationItemInput, UUID> id) {

@@ -434,6 +434,79 @@ paths:
           description: NOT_FOUND — prilika ne postoji ili nije javno vidljiva
         '409':
           description: OPPORTUNITY_NOT_OPEN, DEADLINE_PASSED ili ALREADY_APPLIED
+  /api/v1/applications/{applicationId}:
+    get:
+      tags:
+      - application-controller
+      operationId: getApplication
+      description: Detalj prijave za umjetnika vlasnika, organizatora prilike ili administratora.
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDto'
+        '401':
+          description: UNAUTHENTICATED
+        '403':
+          description: FORBIDDEN (tuđa prijava ili tuđa prilika), USER_BLOCKED ili ONBOARDING_REQUIRED
+        '404':
+          description: NOT_FOUND — prijava ne postoji
+  /api/v1/me/applications:
+    get:
+      tags:
+      - application-controller
+      operationId: getMyApplications
+      description: Prijave prijavljenog umjetnika, i povučene te one na skrivene ili arhivirane prilike, najnovije prve.
+      parameters:
+      - name: status
+        in: query
+        required: false
+        description: Jedan ili više statusa (ponovljeni parametar ili popis odvojen zarezom); bez njega sve prijave
+        style: form
+        explode: true
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationStatus'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationSummaryPage'
+        '400':
+          description: VALIDATION_ERROR — neispravan status ili straničenje
+        '401':
+          description: UNAUTHENTICATED
+        '403':
+          description: FORBIDDEN (uloga nije ARTIST), USER_BLOCKED ili ONBOARDING_REQUIRED
   /api/v1/me/role:
     post:
       tags:
@@ -1975,6 +2048,36 @@ components:
       - ACCEPTED
       - REJECTED
       - WITHDRAWN
+    ApplicationSummaryDto:
+      type: object
+      description: Sažetak prijave; Application ima ista polja i uz njih items, requirements, missingRequirementIds i history
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        statusMessage:
+          type: [string, 'null']
+        submittedAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+        opportunity:
+          $ref: '#/components/schemas/ApplicationDto/properties/opportunity'
+        artist:
+          $ref: '#/components/schemas/ApplicationDto/properties/artist'
+    ApplicationSummaryPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationSummaryDto'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
     ApplicationDto:
       type: object
       properties:
@@ -2033,7 +2136,7 @@ components:
             $ref: '#/components/schemas/RequirementDto'
         missingRequirementIds:
           type: array
-          description: Zahtjevi koje prijava trenutno ne zadovoljava
+          description: Zahtjevi koje prijava trenutno ne zadovoljava; prazno za ACCEPTED, REJECTED i WITHDRAWN
           items:
             type: string
             format: uuid

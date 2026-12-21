@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,7 +16,21 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
     Optional<Application> findByOpportunity_IdAndArtist_IdAndStatusNot(
             UUID opportunityId, UUID artistId, ApplicationStatus status);
 
+    /** Popis prijava umjetnika; prilika i umjetnik dolaze istim upitom. */
+    @EntityGraph(attributePaths = {"opportunity", "artist"})
     Page<Application> findAllByArtist_Id(UUID artistId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"opportunity", "artist"})
+    Page<Application> findAllByArtist_IdAndStatusIn(UUID artistId, Collection<ApplicationStatus> statuses,
+            Pageable pageable);
+
+    /** Prijava za detalj, s prilikom i umjetnikom. */
+    @Query("""
+            SELECT application FROM Application application
+            JOIN FETCH application.opportunity JOIN FETCH application.artist
+            WHERE application.id = :id
+            """)
+    Optional<Application> findDetailById(@Param("id") UUID id);
 
     Page<Application> findAllByOpportunity_Id(UUID opportunityId, Pageable pageable);
 

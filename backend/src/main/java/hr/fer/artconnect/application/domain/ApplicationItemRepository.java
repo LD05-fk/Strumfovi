@@ -4,9 +4,22 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ApplicationItemRepository extends JpaRepository<ApplicationItem, UUID> {
     List<ApplicationItem> findAllByApplication_IdOrderByPositionAsc(UUID applicationId);
+
+    /** Stavke za detalj prijave, poretkom zahtjeva pa {@code position}, s prilozima u istom upitu. */
+    @Query("""
+            SELECT item FROM ApplicationItem item
+            JOIN FETCH item.requirement requirement
+            LEFT JOIN FETCH item.file
+            LEFT JOIN FETCH item.artwork
+            WHERE item.application.id = :applicationId
+            ORDER BY requirement.position, item.position
+            """)
+    List<ApplicationItem> findAllForDetail(@Param("applicationId") UUID applicationId);
 
     boolean existsByFile_Id(UUID fileId);
 
