@@ -164,7 +164,7 @@ Dijagram prikazuje tablice koje postoje u shemi, s ključevima i najvažnijim st
 - Prijava preživljava brisanje računa jer organizator mora zadržati zapis odluke, račun se anonimizira.
 - Prilika ima najviše jedan rezultat: ključ `opportunity_results` je ID prilike. `published_at` bilježi prvu objavu, a ispravak mijenja samo `updated_at`. Duljinu objave (najviše 10000 znakova) provjerava aplikacija.
 - Umjetnik sudjeluje u prilici najviše jednom (`ux_participations_opp_artist`), a plasman 1–3 jedinstven je unutar prilike (`ux_participations_opp_rank`). Taj je jedinstveni indeks parcijalni (`WHERE result_rank IS NOT NULL`), pa sudionika bez plasmana (`result_rank = NULL`) može biti više. Raspon plasmana provodi `CHECK`.
-- Rezultat i sudjelovanja brišu se zajedno s prilikom, a sudjelovanja i s računom umjetnika (`ON DELETE CASCADE`). Sudionike jedne prilike dohvaća indeks `ux_participations_opp_artist` (vodeći stupac `opportunity_id`), a sudjelovanja na javnom profilu `ix_participations_artist`.
+- Rezultat i sudjelovanja brišu se zajedno s prilikom (`ON DELETE CASCADE`). Sudjelovanja imaju kaskadu i prema `users`, ali ona djeluje samo kad se red korisnika stvarno izbriše. Brisanje računa red anonimizira i ne pokreće kaskadu, pa sudjelovanja tada mora izričito obrisati servis. Sudionike jedne prilike dohvaća indeks `ux_participations_opp_artist` (vodeći stupac `opportunity_id`), a sudjelovanja na javnom profilu `ix_participations_artist`.
 - Javna pretraga prilika koristi indekse za status i rok, grad, područja umjetnosti i pretragu teksta naslova i opisa, pa ostaje brza i uz više podataka.
 - Jedinstveni `period_month` predstavlja mjesec njegovim prvim danom. `generated_by` upućuje na `users(id)` i ostaje prazan za automatski izvještaj.
 
