@@ -163,6 +163,9 @@ class OpportunityFormPage(BasePage):
                 f"//*[@role='option' and normalize-space()='{label}']",
             )
         )
+        WebDriverWait(self.driver, 10).until(
+            lambda _: self.requirement_types()[index] == label
+        )
 
     def requirement_types(self):
         return [

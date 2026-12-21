@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -128,6 +130,35 @@ class ArtworkImageIntegrationTest extends IntegrationTestBase {
         byte[] tooLarge = new byte[DEFAULT_MAX_IMAGE_BYTES + 1];
         System.arraycopy(PNG_SIGNATURE, 0, tooLarge, 0, PNG_SIGNATURE.length);
         upload(artworkId, artistId, "large.png", tooLarge, null)
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(jsonPath("$.error.code").value("FILE_TOO_LARGE"));
+    }
+
+    @Test
+    void promijenjeniLimitOdmahOdbijaVecuSliku() throws Exception {
+        loginAs("ADMIN");
+        mockMvc.perform(put("/api/v1/admin/settings").with(withCsrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "artworkMaxImageBytes": 102400,
+                                  "artworkMaxImages": 3,
+                                  "applicationMaxImageBytes": 5242880,
+                                  "applicationMaxPdfBytes": 10485760,
+                                  "applicationMaxFiles": 10
+                                }
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/settings/public"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.artworkMaxImageBytes").value(102400));
+
+        UUID artistId = loginAs("ARTIST");
+        UUID artworkId = createArtwork(artistId);
+        byte[] oversizedPng = new byte[102401];
+        System.arraycopy(PNG_SIGNATURE, 0, oversizedPng, 0, PNG_SIGNATURE.length);
+        upload(artworkId, artistId, "over-limit.png", oversizedPng, null)
                 .andExpect(status().isPayloadTooLarge())
                 .andExpect(jsonPath("$.error.code").value("FILE_TOO_LARGE"));
     }

@@ -648,6 +648,45 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/CatalogItem'
+  /api/v1/admin/settings:
+    get:
+      tags:
+      - admin-settings-controller
+      operationId: getAdminSettings
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/UploadLimits'
+        '401':
+          description: UNAUTHENTICATED
+        '403':
+          description: FORBIDDEN
+    put:
+      tags:
+      - admin-settings-controller
+      operationId: updateAdminSettings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadLimits'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/UploadLimits'
+        '400':
+          description: VALIDATION_ERROR
+        '401':
+          description: UNAUTHENTICATED
+        '403':
+          description: FORBIDDEN
   /api/v1/settings/public:
     get:
       tags:
@@ -1604,18 +1643,34 @@ components:
         artworkMaxImageBytes:
           type: integer
           format: int64
+          minimum: 102400
+          maximum: 52428800
         artworkMaxImages:
           type: integer
           format: int32
+          minimum: 1
+          maximum: 10
         applicationMaxImageBytes:
           type: integer
           format: int64
+          minimum: 102400
+          maximum: 52428800
         applicationMaxPdfBytes:
           type: integer
           format: int64
+          minimum: 102400
+          maximum: 52428800
         applicationMaxFiles:
           type: integer
           format: int32
+          minimum: 1
+          maximum: 30
+      required:
+      - artworkMaxImageBytes
+      - artworkMaxImages
+      - applicationMaxImageBytes
+      - applicationMaxPdfBytes
+      - applicationMaxFiles
     PageRequestParams:
       type: object
       properties:

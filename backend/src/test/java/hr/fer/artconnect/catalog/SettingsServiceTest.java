@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import hr.fer.artconnect.catalog.service.SettingsService;
@@ -11,6 +12,7 @@ import hr.fer.artconnect.catalog.web.UploadLimits;
 import hr.fer.artconnect.common.domain.SystemSetting;
 import hr.fer.artconnect.common.domain.SystemSettingRepository;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -56,6 +58,20 @@ class SettingsServiceTest {
 
         assertThat(service.getUploadLimits())
                 .isEqualTo(new UploadLimits(5242880, 3, 5242880, 10485760, 7));
+    }
+
+    @Test
+    void spremaSvakuVrijednostPodOdgovarajucimKljucem() {
+        var limits = new UploadLimits(102400, 10, 52428800, 20971520, 30);
+        var adminId = UUID.randomUUID();
+
+        assertThat(service.updateUploadLimits(limits, adminId)).isEqualTo(limits);
+
+        verify(settings).upsert("upload.artwork.maxImageBytes", "102400", adminId);
+        verify(settings).upsert("upload.artwork.maxImagesPerArtwork", "10", adminId);
+        verify(settings).upsert("upload.application.maxImageBytes", "52428800", adminId);
+        verify(settings).upsert("upload.application.maxPdfBytes", "20971520", adminId);
+        verify(settings).upsert("upload.application.maxFiles", "30", adminId);
     }
 
     @ParameterizedTest

@@ -5,6 +5,7 @@ import hr.fer.artconnect.common.domain.SystemSettingRepository;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,17 @@ public class SettingsService {
                 readLimit(values, "upload.application.maxImageBytes", 5242880, 102400, 52428800),
                 readLimit(values, "upload.application.maxPdfBytes", 10485760, 102400, 52428800),
                 (int) readLimit(values, "upload.application.maxFiles", 10, 1, 30));
+    }
+
+    @Transactional
+    public UploadLimits updateUploadLimits(UploadLimits limits, UUID updatedBy) {
+        settings.upsert("upload.artwork.maxImageBytes", Long.toString(limits.artworkMaxImageBytes()), updatedBy);
+        settings.upsert("upload.artwork.maxImagesPerArtwork", Integer.toString(limits.artworkMaxImages()), updatedBy);
+        settings.upsert("upload.application.maxImageBytes",
+                Long.toString(limits.applicationMaxImageBytes()), updatedBy);
+        settings.upsert("upload.application.maxPdfBytes", Long.toString(limits.applicationMaxPdfBytes()), updatedBy);
+        settings.upsert("upload.application.maxFiles", Integer.toString(limits.applicationMaxFiles()), updatedBy);
+        return limits;
     }
 
     private long readLimit(Map<String, String> values, String key, long defaultValue, long min, long max) {

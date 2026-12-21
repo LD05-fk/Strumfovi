@@ -252,3 +252,44 @@ implementirani. Pri njihovoj implementaciji treba odbiti neaktivne stavke
 pri novom unosu i omogućiti prikaz stavki koje postojeći zapisi već koriste.
 Test deaktivacije zasad provjerava čitljivost postojećih veza SQL spajanjem;
 provjera kroz endpoint prilike ostaje za integraciju s tim servisom.
+
+## Postavke ograničenja uploada
+
+`GET /api/v1/admin/settings` čita, a `PUT /api/v1/admin/settings` mijenja
+ograničenja uploada u `system_settings`. Oba endpointa traže valjanu sesiju i
+ulogu `ADMIN`. PUT dodatno traži CSRF token u kolačiću `XSRF-TOKEN` i zaglavlju
+`X-XSRF-TOKEN`. GET ne traži CSRF token.
+
+Oba endpointa vraćaju `200 OK` i objekt `UploadLimits`:
+
+| Polje | Ograničenje | Zadana vrijednost |
+| --- | --- | --- |
+| `artworkMaxImageBytes` | 102400–52428800 bajtova | 5242880 (5 MiB) |
+| `artworkMaxImages` | 1–10 slika po djelu | 3 |
+| `applicationMaxImageBytes` | 102400–52428800 bajtova | 5242880 (5 MiB) |
+| `applicationMaxPdfBytes` | 102400–52428800 bajtova | 10485760 (10 MiB) |
+| `applicationMaxFiles` | 1–30 datoteka po prijavi | 10 |
+
+PUT prima svih pet cjelobrojnih polja, primjerice:
+
+```json
+{
+  "artworkMaxImageBytes": 5242880,
+  "artworkMaxImages": 3,
+  "applicationMaxImageBytes": 5242880,
+  "applicationMaxPdfBytes": 10485760,
+  "applicationMaxFiles": 10
+}
+```
+
+Sve se vrijednosti spremaju zajedno u jednoj transakciji. Postavke se odmah
+primjenjuju: javni `GET /api/v1/settings/public` vraća nove vrijednosti, a
+validacija novih uploada koristi ažurirane limite. Svaka vrijednost izvan
+granica vraća `400 VALIDATION_ERROR` s detaljem za odgovarajuće polje; zapis
+se ne mijenja.
+
+| Status | Kod | Razlog |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | PUT s neispravnim ili izostavljenim poljem; detalji po polju |
+| 401 | `UNAUTHENTICATED` | nema valjane sesije |
+| 403 | `FORBIDDEN` | korisnik nema ulogu `ADMIN` ili nedostaje valjani CSRF token za PUT |
