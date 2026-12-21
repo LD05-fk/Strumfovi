@@ -1,7 +1,7 @@
 # Prijave na prilike
 
 Sve putanje počinju s `/api/v1`. Predaja ([`POST /opportunities/{opportunityId}/applications`](#post-opportunitiesopportunityidapplications))
-i dopuna (`PUT /applications/{applicationId}`, dodaje se uz svoj zadatak) provjeravaju
+i dopuna ([`PUT /applications/{applicationId}`](#put-applicationsapplicationid)) provjeravaju
 stavke prijave prema pravilima ispod.
 
 ## Stavka prijave
@@ -268,3 +268,73 @@ administrator.
 
 - Umjetnik vidi svoju prijavu i kad je prilika skrivena ili arhivirana.
 - Zahtjev nema nuspojava.
+
+## PUT /applications/{applicationId}
+
+Umjetnik dopunjuje prijavu u statusu `NEEDS_INFO` i ponovno je predaje. Pristup: umjetnik čija je
+prijava (CSRF).
+
+Tijelo je `ApplicationInput` kao pri [predaji](#post-opportunitiesopportunityidapplications): cijeli
+novi popis stavki, najviše 100, koji zamjenjuje sve dosadašnje stavke.
+
+### Odgovor
+
+`200 OK` i objekt [`Application`](#get-applicationsapplicationid) sa `status = SUBMITTED`,
+`statusMessage = null`, novim `submittedAt`, novim stavkama i zadnjim zapisom povijesti
+`{ "fromStatus": "NEEDS_INFO", "toStatus": "SUBMITTED", "message": null, "bySystem": false }`.
+
+### Greške
+
+Provjere se izvode redom `404` → `403` → `409` → `400` za stavke; prva koja ne prođe određuje odgovor.
+
+| HTTP | Kod | Razlog |
+| --- | --- | --- |
+| 401 | `UNAUTHENTICATED` | nema valjane sesije |
+| 403 | `ONBOARDING_REQUIRED` | korisnik još nije odabrao ulogu |
+| 403 | `USER_BLOCKED` | račun je blokiran |
+| 403 | `FORBIDDEN` | uloga nije `ARTIST` ili prijava pripada drugom umjetniku |
+| 400 | `VALIDATION_ERROR` | tijelo nema `items` ili ima više od 100 stavki |
+| 404 | `NOT_FOUND` | prijava ne postoji ili `applicationId` nije UUID |
+| 409 | `INVALID_STATUS_TRANSITION` | prijava nije u statusu `NEEDS_INFO` |
+| 400 | `VALIDATION_ERROR` | stavke ne zadovoljavaju [pravila valjanosti](#pravila-valjanosti-prijave) prema trenutnim zahtjevima prilike |
+
+### Poslovna pravila
+
+- Dopuna nije ograničena statusom prilike ni rokom: organizator smije tražiti dopunu i nakon roka,
+  pa umjetnik smije odgovoriti i kad je prilika `CLOSED` ili `SELECTION`.
+- Datoteke već priložene uz ovu prijavu smiju se ponovno navesti; datoteka koja više nije navedena
+  postaje nevezana i briše je [čišćenje nevezanih priloga](files.md).
+- U jednoj transakciji brišu se stari redovi `application_items` i umeću novi, prijava dobiva
+  `status = SUBMITTED`, `status_message = NULL` i `submitted_at = now()` (`created_at` se ne mijenja),
+  a u `application_status_history` upisuje se `NEEDS_INFO → SUBMITTED` s `changed_by` = umjetnik.
+  Neuspjela provjera ne mijenja ništa.
+- Servis zaključava red prilike pa red prijave, istim redom kao izmjena zahtjeva, pa se dopuna i
+  izmjena zahtjeva ne isprepliću.
+
+## POST /applications/{applicationId}/withdraw
+
+Umjetnik povlači svoju prijavu prije odluke. Pristup: umjetnik čija je prijava (CSRF). Bez tijela.
+
+### Odgovor
+
+`200 OK` i objekt [`Application`](#get-applicationsapplicationid) sa `status = WITHDRAWN`,
+`statusMessage = null`, nepromijenjenim stavkama, praznim `missingRequirementIds` i zadnjim zapisom
+povijesti `{ "fromStatus": "<prethodni>", "toStatus": "WITHDRAWN", "message": null, "bySystem": false }`.
+
+### Greške
+
+| HTTP | Kod | Razlog |
+| --- | --- | --- |
+| 401 | `UNAUTHENTICATED` | nema valjane sesije |
+| 403 | `ONBOARDING_REQUIRED` | korisnik još nije odabrao ulogu |
+| 403 | `USER_BLOCKED` | račun je blokiran |
+| 403 | `FORBIDDEN` | uloga nije `ARTIST` ili prijava pripada drugom umjetniku |
+| 404 | `NOT_FOUND` | prijava ne postoji ili `applicationId` nije UUID |
+| 409 | `INVALID_STATUS_TRANSITION` | prijava je `ACCEPTED`, `REJECTED` ili `WITHDRAWN` |
+
+### Poslovna pravila
+
+- Povlačenje je dopušteno iz `SUBMITTED`, `UNDER_REVIEW` i `NEEDS_INFO`, u bilo kojem statusu prilike.
+- Prijava dobiva `status = WITHDRAWN` i `status_message = NULL`, a u `application_status_history`
+  upisuje se prijelaz s `changed_by` = umjetnik. Stavke i datoteke ostaju vezane uz prijavu.
+- Povučena prijava ne brani novu: dok je prilika otvorena, umjetnik se smije ponovno prijaviti.

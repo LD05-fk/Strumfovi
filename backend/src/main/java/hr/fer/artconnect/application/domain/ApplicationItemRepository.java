@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -20,6 +21,11 @@ public interface ApplicationItemRepository extends JpaRepository<ApplicationItem
             ORDER BY requirement.position, item.position
             """)
     List<ApplicationItem> findAllForDetail(@Param("applicationId") UUID applicationId);
+
+    /** Brisanje odmah, prije umetanja novih stavki pri dopuni. */
+    @Modifying
+    @Query("DELETE FROM ApplicationItem item WHERE item.application.id = :applicationId")
+    void deleteAllByApplicationId(@Param("applicationId") UUID applicationId);
 
     boolean existsByFile_Id(UUID fileId);
 
