@@ -343,6 +343,18 @@ Ponovna prijava nakon brisanja stvara novi račun, a ne oživljava obrisani red.
 
 </details>
 
+### 4.4.3 Automatski mjesečni izvještaj (REP-01)
+
+`MonthlyReportJob` poziva `MonthlyReportService` prvog dana u mjesecu u 01:00. Izraz `0 0 1 1 * *` primjenjuje se u zoni `Europe/Zagreb`. Posao iz aplikacijskog `Clock` objekta određuje prethodni mjesec. Nakon uspjeha u log zapisuje mjesec i svih šest brojki. Nakon greške zapisuje `ERROR`, a raspored ostaje aktivan.
+
+Servis kao početak i kraj uzima lokalnu ponoć prvog dana izvještajnog i sljedećeg mjeseca. Obje granice zasebno pretvara u trenutke kako bi primijenio ispravan vremenski pomak pri promjeni sata. Nove stavke broji od početka uključivo do kraja isključivo. Ukupne broji od početka evidencije do iste završne granice.
+
+- Umjetnik se broji prema `users.created_at` uz trenutačnu ulogu `ARTIST` i status `ACTIVE` ili `BLOCKED`.
+- Prilika se broji prema `opportunities.published_at`, uključujući arhivirane i skrivene. Prazan datum objave izostavlja priliku iz izračuna.
+- Prijava se broji prema `applications.created_at`, uključujući povučene. Dopuna mijenja `submitted_at` na istom redu. Ponovna prijava nakon povlačenja nastaje kao novi red.
+
+Jedna SQL naredba u transakciji izračuna brojke i spremi ih u `monthly_reports`. Pri ponovnom izračunu `ON CONFLICT (period_month) DO UPDATE` zadržava ID postojećeg reda i ažurira brojke, vrijeme generiranja i oznaku izvora. Brojke odražavaju trenutačno stanje baze, pa se pri ponovnom izračunu mogu promijeniti nakon promjene uloge ili statusa korisnika. Administratorski GET samo čita spremljene redove. [API dokumentacija izvještaja](api/reports.md#get-adminreports)
+
 ## 4.5 Zapisi arhitekturnih odluka
 
 **Cilj:** Sačuvati razloge i obrazložiti odabrane važne arhitekturne odluke kada tablica u odjelku 4.1 nije dovoljna za očuvanje konteksta, razmatranih alternativa i prihvaćenih kompromisa.
