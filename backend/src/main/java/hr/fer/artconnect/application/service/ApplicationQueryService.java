@@ -70,10 +70,15 @@ public class ApplicationQueryService {
         if (!canView(application, viewer)) {
             throw new ApiException(ErrorCode.FORBIDDEN, "Nemate pristup ovoj prijavi.");
         }
-        List<ApplicationItem> applicationItems = items.findAllForDetail(applicationId);
+        return toDto(application);
+    }
+
+    /** Puna shema Application za prijavu koju je pozivatelj već smio vidjeti ili promijeniti. */
+    public ApplicationDto toDto(Application application) {
+        List<ApplicationItem> applicationItems = items.findAllForDetail(application.getId());
         return mapper.toDto(application, applicationItems,
                 requirements.findAllByOpportunity_IdOrderByPositionAsc(application.getOpportunity().getId()),
-                history.findAllByApplication_IdOrderByChangedAtAsc(applicationId),
+                history.findAllByApplication_IdOrderByChangedAtAsc(application.getId()),
                 artworkImages.of(applicationItems));
     }
 
