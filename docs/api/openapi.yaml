@@ -849,20 +849,35 @@ paths:
       tags:
       - file-controller
       operationId: downloadFile
+      description: Javna ruta; ako postoji sesija, pristup se određuje prema pravilima datoteke.
+      security: []
       parameters:
       - name: fileId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
       responses:
         '200':
-          description: OK
+          description: Sadržaj datoteke
           content:
-            '*/*':
+            image/jpeg:
               schema:
                 type: string
                 format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: FORBIDDEN, datoteka postoji ali pozivatelj nema pravo pristupa
+        '404':
+          description: NOT_FOUND, datoteka ne postoji ili slika nije vidljiva pozivatelju
   /api/v1/files:
     post:
       tags:

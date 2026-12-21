@@ -243,6 +243,16 @@ jedan red. Posao najprije uklanja disk datoteku, pa red baze; ako datoteka već
 nedostaje, zapisuje `WARN` i ipak uklanja red. `ARTWORK_IMAGE` i vezani ili mlađi
 prilozi ne ulaze u posao.
 
+**Sigurnost posluživanja datoteka:** `GET /api/v1/files/{fileId}` je javna ruta,
+ali se, kad postoji sesija, pravo provjerava za njezina korisnika. Prilog
+`APPLICATION_ATTACHMENT` dostupan je vlasniku, administratoru i organizatoru
+prilike na koju se odnosi prijava čija ga stavka referencira. Privatna slika
+djela dostupna je i organizatoru prilike čija stavka prijave referencira djelo.
+Veza se provjerava kroz `application_items` bez obzira na status prijave, pa
+ostaje važeća i nakon povlačenja. Nevezani prilog ostaje dostupan samo vlasniku
+i administratoru. Skriveno djelo ostaje vidljivo isključivo vlasniku i
+administratoru; nedopušten prilog vraća `403`, a nevidljiva slika `404`.
+
 **Scenarij:** predaja prijave na priliku (APP-02-BE45).
 
 ![Sekvencijski dijagram predaje prijave](assets/diagrams/4-7-artconnect-application-submit-SD.svg)
