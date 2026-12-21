@@ -1,5 +1,5 @@
 @startuml
-' ER dijagram tablica sheme (Liquibase changesetovi 001–009, 021, 040 i 050).
+' ER dijagram tablica sheme (Liquibase changesetovi 001–009, 021, 040, 050 i 051).
 ' Prikazani su ključevi i najvažniji stupci; svi stupci su u changelogovima.
 hide circle
 hide methods
@@ -140,6 +140,23 @@ entity "application_status_history" as application_status_history {
   changed_at
 }
 
+entity "opportunity_results" as opportunity_results {
+  * opportunity_id : uuid <<PK, FK>>
+  --
+  announcement
+  published_at : prva objava
+  updated_at
+}
+
+entity "participations" as participations {
+  * id : uuid <<PK>>
+  --
+  * opportunity_id : uuid <<FK>>
+  * artist_id : uuid <<FK>>
+  result_rank : 1..3 | NULL
+  created_at
+}
+
 entity "monthly_reports" as monthly_reports {
   * id : uuid <<PK>>
   --
@@ -210,6 +227,9 @@ stored_files |o--o{ application_items
 artworks |o--o{ application_items
 applications ||--o{ application_status_history
 users |o--o{ application_status_history
+opportunities ||--o| opportunity_results
+opportunities ||--o{ participations
+users ||--o{ participations
 users |o--o{ monthly_reports
 spring_session ||--o{ spring_session_attributes
 @enduml
