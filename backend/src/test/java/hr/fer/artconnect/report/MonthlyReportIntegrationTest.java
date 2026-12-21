@@ -4,23 +4,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.mockito.Mockito.when;
 
 import hr.fer.artconnect.report.domain.MonthlyReport;
 import hr.fer.artconnect.report.domain.MonthlyReportRepository;
 import hr.fer.artconnect.report.service.MonthlyReportJob;
+import hr.fer.artconnect.report.service.MonthlyReportService;
 import hr.fer.artconnect.support.IntegrationTestBase;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 class MonthlyReportIntegrationTest extends IntegrationTestBase {
     private static final String REPORTS = "/api/v1/admin/reports";
@@ -29,10 +31,10 @@ class MonthlyReportIntegrationTest extends IntegrationTestBase {
     private static final OffsetDateTime START = OffsetDateTime.parse("2026-12-01T00:00:00+01:00");
     private static final OffsetDateTime END = OffsetDateTime.parse("2027-01-01T00:00:00+01:00");
 
-    @Autowired private MonthlyReportJob job;
+    @Autowired private MonthlyReportService service;
     @Autowired private MonthlyReportRepository reports;
     @Autowired private JdbcTemplate jdbc;
-    @MockitoBean(name = "zagrebClock") private Clock clock;
+    @Autowired @Qualifier("zagrebClock") private Clock clock;
 
     @Test
     void posaoRacunaSvihSestBrojkiIAzuriraIstiRedPriPonovnomIzracunu() {
@@ -58,7 +60,9 @@ class MonthlyReportIntegrationTest extends IntegrationTestBase {
         application(newOpportunity, newArtist, "SUBMITTED", START.plusDays(1), START.plusDays(1));
         application(newOpportunity, nextMonthArtist, "SUBMITTED", END, END);
 
-        when(clock.instant()).thenReturn(GENERATED_AT);
+        // Fiksni sat određuje mjesec posla, a servis i baza ostaju iz zajedničkog konteksta testova.
+        var job = new MonthlyReportJob(service, Clock.fixed(GENERATED_AT, ZoneOffset.UTC));
+        Instant startedAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
         job.generatePreviousMonth();
 
         MonthlyReport report = reports.findByPeriodMonth(DECEMBER).orElseThrow();
@@ -68,20 +72,18 @@ class MonthlyReportIntegrationTest extends IntegrationTestBase {
         assertThat(report.getTotalOpportunities()).isEqualTo(3);
         assertThat(report.getNewApplications()).isEqualTo(2);
         assertThat(report.getTotalApplications()).isEqualTo(3);
-        assertThat(report.getGeneratedAt()).isEqualTo(GENERATED_AT);
+        assertThat(report.getGeneratedAt()).isBetween(startedAt, clock.instant());
         assertThat(report.getGeneratedBy()).isNull();
 
         // Ponovni izračun uzima trenutno stanje korisnika i sprema ga pod istim ID-jem.
         jdbc.update("UPDATE users SET status = 'DELETED' WHERE id = ?", blockedArtist);
-        Instant regeneratedAt = GENERATED_AT.plusSeconds(60);
-        when(clock.instant()).thenReturn(regeneratedAt);
         job.generatePreviousMonth();
 
         assertThat(reports.count()).isEqualTo(1);
         MonthlyReport updated = reports.findById(report.getId()).orElseThrow();
         assertThat(updated.getNewArtists()).isEqualTo(1);
         assertThat(updated.getTotalArtists()).isEqualTo(2);
-        assertThat(updated.getGeneratedAt()).isEqualTo(regeneratedAt);
+        assertThat(updated.getGeneratedAt()).isAfter(report.getGeneratedAt());
     }
 
     @Test
