@@ -1,0 +1,583 @@
+import AddIcon from '@mui/icons-material/Add'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined'
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  Checkbox,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Pagination,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material'
+import { useState } from 'react'
+import {
+  useController,
+  type Control,
+  type FieldErrors,
+  type UseFormSetValue,
+} from 'react-hook-form'
+import { ApiError } from '../../../api/client'
+import { hr } from '../../../i18n/hr'
+import { useArtistArtworks } from '../../portfolio/portfolioQueries'
+import type { Artwork } from '../../portfolio/types'
+import type { PublicSettings } from '../../settings/types'
+import { useUploadApplicationFile } from '../applicationQueries'
+import type {
+  ApplicationFormValues,
+  ApplicationRequirementFormValue,
+  Requirement,
+} from '../types'
+import { FileDropzone } from './FileDropzone'
+
+type RequirementFieldProps = {
+  control: Control<ApplicationFormValues>
+  setValue: UseFormSetValue<ApplicationFormValues>
+  errors: FieldErrors<ApplicationFormValues>
+  requirement: Requirement
+  index: number
+  artistId: string
+  publicSettings: PublicSettings
+  isSubmitting?: boolean
+}
+
+type ArtworkPickerProps = {
+  open: boolean
+  artistId: string
+  requirement: Requirement
+  selectedIds: string[]
+  onConfirm: (artworkIds: string[]) => void
+  onClose: () => void
+}
+
+function ArtworkPicker({
+  open,
+  artistId,
+  requirement,
+  selectedIds,
+  onConfirm,
+  onClose,
+}: ArtworkPickerProps) {
+  const [page, setPage] = useState(1)
+  const [draftIds, setDraftIds] = useState(selectedIds)
+
+  const artworks = useArtistArtworks(artistId, page, 24)
+
+  const openWithSelection = () => {
+    setDraftIds(selectedIds)
+  }
+
+  const toggleArtwork = (artwork: Artwork) => {
+    setDraftIds((current) => {
+      if (current.includes(artwork.id)) {
+        return current.filter((id) => id !== artwork.id)
+      }
+
+      if (current.length >= requirement.maxCount) {
+        return current
+      }
+
+      return [...current, artwork.id]
+    })
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      onTransitionEnter={openWithSelection}
+      fullScreen={false}
+      maxWidth="md"
+      fullWidth
+      aria-labelledby={`artwork-picker-title-${requirement.id}`}
+    >
+      <DialogTitle id={`artwork-picker-title-${requirement.id}`}>
+        {hr.applications.apply.pickArtworks}
+      </DialogTitle>
+
+      <DialogContent>
+        <Alert severity="info" sx={{ mb: 2 }}>
+          {hr.applications.apply.privateArtworkHint}
+        </Alert>
+
+        {artworks.isPending && (
+          <Typography color="text.secondary">
+            {hr.applications.apply.loadingArtworks}
+          </Typography>
+        )}
+
+        {artworks.isError && (
+          <Alert severity="error" role="alert">
+            {hr.applications.apply.loadArtworksError}
+          </Alert>
+        )}
+
+        {artworks.data?.data && (
+          <Stack spacing={1}>
+            <Typography variant="body2" color="text.secondary">
+              {hr.applications.apply.selectedCount(
+                draftIds.length,
+                requirement.maxCount,
+              )}
+            </Typography>
+
+            {artworks.data.data
+              .filter((artwork) => !artwork.hiddenByAdmin)
+              .map((artwork) => {
+                const checked = draftIds.includes(artwork.id)
+                const disabled =
+                  !checked && draftIds.length >= requirement.maxCount
+
+                return (
+                  <Card key={artwork.id} variant="outlined" sx={{ p: 1.5 }}>
+                    <Box
+                      component="label"
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1,
+                        cursor: disabled ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      <Checkbox
+                        checked={checked}
+                        disabled={disabled}
+                        onChange={() => toggleArtwork(artwork)}
+                        slotProps={{
+                          input: {
+                            'aria-label': artwork.title,
+                          },
+                        }}
+                      />
+
+                      <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+                        <Typography sx={{ fontWeight: 600 }}>
+                          {artwork.title}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {artwork.year}
+                          {artwork.visibility === 'PRIVATE'
+                            ? ` · ${hr.applications.apply.privateArtwork}`
+                            : ''}
+                        </Typography>
+                      </Stack>
+                    </Box>
+                  </Card>
+                )
+              })}
+
+            {artworks.data.meta.total > 24 && (
+              <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+                <Pagination
+                  count={Math.ceil(artworks.data.meta.total / 24)}
+                  page={page}
+                  onChange={(_, nextPage) => setPage(nextPage)}
+                />
+              </Box>
+            )}
+          </Stack>
+        )}
+      </DialogContent>
+
+      <DialogActions>
+        <Button type="button" variant="outlined" onClick={onClose}>
+          {hr.applications.apply.cancelSelection}
+        </Button>
+        <Button
+          type="button"
+          variant="contained"
+          onClick={() => onConfirm(draftIds)}
+        >
+          {hr.applications.apply.confirmSelection}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+export function RequirementField({
+  control,
+  setValue,
+  errors,
+  requirement,
+  index,
+  artistId,
+  publicSettings,
+  isSubmitting = false,
+}: RequirementFieldProps) {
+  const { field } = useController({
+    control,
+    name: `items.${index}`,
+  })
+
+  const item = field.value as ApplicationRequirementFormValue
+  const uploadFile = useUploadApplicationFile()
+  const [uploadError, setUploadError] = useState<string>()
+  const [uploadingName, setUploadingName] = useState<string>()
+  const [pickerOpen, setPickerOpen] = useState(false)
+
+  if (!item) return null
+
+  const itemErrors = errors.items?.[index]
+  const itemCount =
+    item.type === 'TEXT'
+      ? item.textValues.length
+      : item.type === 'LINK'
+        ? item.urlValues.length
+        : item.type === 'PORTFOLIO_WORKS'
+          ? item.artworkIds.length
+          : item.fileIds.length
+
+  const setTextValues = (values: string[]) => {
+    setValue(`items.${index}.textValues`, values, {
+      shouldDirty: true,
+      shouldValidate: true,
+    })
+  }
+
+  const setUrlValues = (values: string[]) => {
+    setValue(`items.${index}.urlValues`, values, {
+      shouldDirty: true,
+      shouldValidate: true,
+    })
+  }
+
+  const setFileIds = (fileIds: ApplicationRequirementFormValue['fileIds']) => {
+    setValue(`items.${index}.fileIds`, fileIds, {
+      shouldDirty: true,
+      shouldValidate: true,
+    })
+  }
+
+  const setArtworkIds = (artworkIds: string[]) => {
+    setValue(`items.${index}.artworkIds`, artworkIds, {
+      shouldDirty: true,
+      shouldValidate: true,
+    })
+  }
+
+  const uploadFiles = async (files: File[]) => {
+    setUploadError(undefined)
+
+    let nextFiles = [...item.fileIds]
+
+    for (const file of files) {
+      if (nextFiles.length >= requirement.maxCount) break
+
+      setUploadingName(file.name)
+
+      try {
+        const uploaded = await uploadFile.mutateAsync(file)
+        nextFiles = [...nextFiles, uploaded]
+        setFileIds(nextFiles)
+      } catch (error) {
+        if (error instanceof ApiError) {
+          setUploadError(error.message)
+        } else {
+          setUploadError(hr.errors.generic)
+        }
+        break
+      }
+    }
+
+    setUploadingName(undefined)
+  }
+
+  return (
+    <Card
+      component="section"
+      aria-label={requirement.label}
+      sx={{ p: { xs: 2, sm: 2.5 } }}
+    >
+      <Stack spacing={2}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
+        >
+          <Typography component="h3" variant="h6" sx={{ flexGrow: 1 }}>
+            {requirement.label}
+          </Typography>
+
+          <Chip
+            label={
+              requirement.required
+                ? hr.applications.requirements.required
+                : hr.applications.requirements.optional
+            }
+            color={requirement.required ? 'primary' : 'default'}
+            variant={requirement.required ? 'filled' : 'outlined'}
+          />
+
+          <Typography role="status" variant="body2" color="text.secondary">
+            {`${itemCount} / ${requirement.maxCount}`}
+          </Typography>
+        </Stack>
+
+        {requirement.type === 'TEXT' && (
+          <Stack spacing={1}>
+            {(item.textValues.length === 0 ? [''] : item.textValues).map(
+              (text, textIndex) => (
+                <Stack
+                  key={textIndex}
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: 'flex-start' }}
+                >
+                  <TextField
+                    fullWidth
+                    multiline
+                    minRows={4}
+                    label={requirement.label}
+                    value={text}
+                    disabled={isSubmitting}
+                    error={Boolean(
+                      itemErrors &&
+                      'textValue' in itemErrors &&
+                      itemErrors.textValues?.[textIndex]?.message,
+                    )}
+                    helperText={
+                      itemErrors &&
+                      'textValue' in itemErrors &&
+                      itemErrors.textValues?.[textIndex]?.message
+                        ? itemErrors.textValues[textIndex]?.message
+                        : undefined
+                    }
+                    slotProps={{
+                      htmlInput: {
+                        maxLength: 5000,
+                        'aria-label': `${requirement.label} ${textIndex + 1}`,
+                      },
+                    }}
+                    onChange={(event) => {
+                      const next = [
+                        ...(item.textValues.length === 0
+                          ? ['']
+                          : item.textValues),
+                      ]
+                      next[textIndex] = event.target.value
+                      setTextValues(next)
+                    }}
+                  />
+
+                  {item.textValues.length > 1 && (
+                    <IconButton
+                      type="button"
+                      aria-label={hr.applications.apply.removeText}
+                      disabled={isSubmitting}
+                      onClick={() =>
+                        setTextValues(
+                          item.textValues.filter(
+                            (_, currentIndex) => currentIndex !== textIndex,
+                          ),
+                        )
+                      }
+                      sx={{ color: 'error.main' }}
+                    >
+                      <DeleteOutlineIcon />
+                    </IconButton>
+                  )}
+                </Stack>
+              ),
+            )}
+
+            {item.textValues.length < requirement.maxCount && (
+              <Button
+                type="button"
+                variant="outlined"
+                startIcon={<AddIcon />}
+                disabled={isSubmitting}
+                onClick={() => setTextValues([...item.textValues, ''])}
+                sx={{ alignSelf: 'flex-start' }}
+              >
+                {hr.applications.apply.addText}
+              </Button>
+            )}
+          </Stack>
+        )}
+
+        {requirement.type === 'LINK' && (
+          <Stack spacing={1}>
+            {(item.urlValues.length === 0 ? [''] : item.urlValues).map(
+              (url, urlIndex) => (
+                <Stack
+                  key={urlIndex}
+                  direction={{ xs: 'column', sm: 'row' }}
+                  spacing={1}
+                  sx={{ alignItems: 'flex-start' }}
+                >
+                  <TextField
+                    fullWidth
+                    type="url"
+                    label={hr.applications.apply.linkLabel(urlIndex + 1)}
+                    placeholder="https://example.com"
+                    value={url}
+                    disabled={isSubmitting}
+                    slotProps={{
+                      htmlInput: {
+                        maxLength: 1024,
+                        'aria-label': hr.applications.apply.linkLabel(
+                          urlIndex + 1,
+                        ),
+                      },
+                    }}
+                    onChange={(event) => {
+                      const next = [
+                        ...(item.urlValues.length === 0
+                          ? ['']
+                          : item.urlValues),
+                      ]
+                      next[urlIndex] = event.target.value
+                      setUrlValues(next)
+                    }}
+                  />
+
+                  {item.urlValues.length > 1 && (
+                    <IconButton
+                      type="button"
+                      aria-label={hr.applications.apply.removeLink}
+                      disabled={isSubmitting}
+                      onClick={() =>
+                        setUrlValues(
+                          item.urlValues.filter(
+                            (_, currentIndex) => currentIndex !== urlIndex,
+                          ),
+                        )
+                      }
+                      sx={{ color: 'error.main' }}
+                    >
+                      <DeleteOutlineIcon />
+                    </IconButton>
+                  )}
+                </Stack>
+              ),
+            )}
+
+            {item.urlValues.length < requirement.maxCount && (
+              <Button
+                type="button"
+                variant="outlined"
+                startIcon={<AddIcon />}
+                disabled={isSubmitting}
+                onClick={() => setUrlValues([...item.urlValues, ''])}
+                sx={{ alignSelf: 'flex-start' }}
+              >
+                {hr.applications.apply.addLink}
+              </Button>
+            )}
+          </Stack>
+        )}
+
+        {(requirement.type === 'IMAGES' || requirement.type === 'PDF') && (
+          <Stack spacing={1}>
+            <FileDropzone
+              type={requirement.type}
+              maxBytes={
+                requirement.type === 'IMAGES'
+                  ? publicSettings.applicationMaxImageBytes
+                  : publicSettings.applicationMaxPdfBytes
+              }
+              maxCount={requirement.maxCount}
+              selectedCount={item.fileIds.length}
+              isUploading={uploadFile.isPending}
+              uploadingName={uploadingName}
+              disabled={isSubmitting}
+              onFiles={(files) => void uploadFiles(files)}
+              onReject={setUploadError}
+            />
+
+            {uploadError && (
+              <Alert severity="error" role="alert">
+                {uploadError}
+              </Alert>
+            )}
+
+            {item.fileIds.map((file) => (
+              <Stack
+                key={file.id}
+                direction="row"
+                spacing={1}
+                sx={{ alignItems: 'center' }}
+              >
+                <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                  <Typography sx={{ fontWeight: 600 }} noWrap>
+                    {file.originalName}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {(file.sizeBytes / 1024 / 1024).toFixed(2)} MB
+                  </Typography>
+                </Box>
+
+                <IconButton
+                  type="button"
+                  aria-label={hr.applications.apply.removeFile}
+                  disabled={isSubmitting}
+                  onClick={() =>
+                    setFileIds(
+                      item.fileIds.filter((current) => current.id !== file.id),
+                    )
+                  }
+                  sx={{ color: 'error.main' }}
+                >
+                  <DeleteOutlineIcon />
+                </IconButton>
+              </Stack>
+            ))}
+          </Stack>
+        )}
+
+        {requirement.type === 'PORTFOLIO_WORKS' && (
+          <Stack spacing={1}>
+            <Button
+              type="button"
+              variant="outlined"
+              disabled={
+                isSubmitting || item.artworkIds.length >= requirement.maxCount
+              }
+              onClick={() => setPickerOpen(true)}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              {hr.applications.apply.pickArtworks}
+            </Button>
+
+            {item.artworkIds.map((artworkId) => (
+              <Chip
+                key={artworkId}
+                label={artworkId}
+                onDelete={
+                  isSubmitting
+                    ? undefined
+                    : () =>
+                        setArtworkIds(
+                          item.artworkIds.filter(
+                            (currentId) => currentId !== artworkId,
+                          ),
+                        )
+                }
+              />
+            ))}
+
+            <ArtworkPicker
+              open={pickerOpen}
+              artistId={artistId}
+              requirement={requirement}
+              selectedIds={item.artworkIds}
+              onClose={() => setPickerOpen(false)}
+              onConfirm={(artworkIds) => {
+                setArtworkIds(artworkIds)
+                setPickerOpen(false)
+              }}
+            />
+          </Stack>
+        )}
+      </Stack>
+    </Card>
+  )
+}
