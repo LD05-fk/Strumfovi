@@ -1,0 +1,32 @@
+databaseChangeLog:
+  - changeSet:
+      id: APP-01-TEST-seed-second-dev-organizer
+      author: artconnect
+      context: dev
+      changes:
+        - insert:
+            tableName: users
+            columns:
+              - column: { name: id, valueComputed: gen_random_uuid() }
+              - column: { name: google_sub, value: dev-organizer-2 }
+              - column: { name: email, value: organizator2@artconnect.test }
+              - column: { name: display_name, value: Drugi Testni Organizator }
+              - column: { name: role, value: ORGANIZER }
+              - column: { name: status, value: ACTIVE }
+              - column: { name: organizer_approval, value: APPROVED }
+        - insert:
+            tableName: organizer_profiles
+            columns:
+              - column:
+                  name: user_id
+                  valueComputed: "(SELECT id FROM users WHERE email = 'organizator2@artconnect.test')"
+              - column:
+                  name: organization_name
+                  value: Druga testna galerija
+      rollback:
+        - delete:
+            tableName: organizer_profiles
+            where: "user_id in (select id from users where email = 'organizator2@artconnect.test')"
+        - delete:
+            tableName: users
+            where: "email = 'organizator2@artconnect.test'"
