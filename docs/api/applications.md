@@ -146,6 +146,40 @@ Provjere prilike i stavki izvode se redom `404` → `409 OPPORTUNITY_NOT_OPEN` �
   (`from_status = NULL`, `to_status = SUBMITTED`, `changed_by` = umjetnik). Priložene datoteke time
   postaju vezane uz prijavu, pa ih [čišćenje nevezanih priloga](files.md) više ne briše.
 
+## GET /opportunities/{opportunityId}/applications
+
+Straničeni popis prijava na priliku. Pristup: organizator-vlasnik prilike ili administrator.
+Radi neovisno o statusu prilike te uključuje skrivene i arhivirane prilike.
+
+Parametri upita:
+
+| Parametar | Opis |
+| --- | --- |
+| `status` | Neobavezan; jedan ili više `ApplicationStatus` (`?status=SUBMITTED&status=NEEDS_INFO` ili `?status=SUBMITTED,NEEDS_INFO`). Bez njega vraćaju se svi statusi osim `WITHDRAWN`. |
+| `sort` | `submittedAt` uzlazno ili `-submittedAt` silazno; zadano `-submittedAt`. |
+| `page` | Stranica, od 1 (zadano 1). |
+| `pageSize` | Veličina stranice, 1 do 100 (zadano 20). |
+
+### Odgovor
+
+`200 OK` i `ApplicationSummaryPage`, istog oblika kao [popis umjetnikovih prijava](#get-meapplications).
+Polja sažetka uključuju `id`, `status`, `statusMessage`, `submittedAt`, `decidedAt`, `opportunity` i `artist`.
+
+### Greške
+
+| HTTP | Kod | Razlog |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | nepoznat status, nedopušten `sort` ili neispravno straničenje |
+| 401 | `UNAUTHENTICATED` | nema valjane sesije |
+| 403 | `FORBIDDEN` | uloga nije `ORGANIZER` ili `ADMIN`, ili organizator nije vlasnik prilike |
+| 404 | `NOT_FOUND` | prilika ne postoji |
+
+### Poslovna pravila
+
+- Filtar `status` podržava više vrijednosti; kad je poslan, vraćaju se samo navedeni statusi, uključujući `WITHDRAWN` samo ako je izričito zatražen.
+- Organizator vidi isključivo prijave na vlastitu priliku; administrator može pregledati prijave svake postojeće prilike.
+- Redoslijed po `submittedAt` ima `id` kao stabilni dodatni ključ.
+
 ## GET /me/applications
 
 Popis prijava prijavljenog umjetnika. Pristup: sesija s ulogom `ARTIST`.
@@ -338,3 +372,50 @@ povijesti `{ "fromStatus": "<prethodni>", "toStatus": "WITHDRAWN", "message": nu
 - Prijava dobiva `status = WITHDRAWN` i `status_message = NULL`, a u `application_status_history`
   upisuje se prijelaz s `changed_by` = umjetnik. Stavke i datoteke ostaju vezane uz prijavu.
 - Povučena prijava ne brani novu: dok je prilika otvorena, umjetnik se smije ponovno prijaviti.
+
+## POST /applications/{applicationId}/status
+
+Organizator-vlasnik prilike mijenja status prijave. Pristup: sesija s ulogom `ORGANIZER`, vlasništvo nad
+prilikom i CSRF token. Administrator, umjetnik i drugi organizator dobivaju `403 FORBIDDEN`.
+Promjena je dopuštena i dok je prilika `OPEN`.
+
+Tijelo je `ApplicationStatusChange`:
+
+```json
+{ "status": "NEEDS_INFO", "message": "Dodajte poveznicu na web stranicu." }
+```
+
+`status` je obavezan i može biti `UNDER_REVIEW`, `NEEDS_INFO`, `ACCEPTED` ili `REJECTED`.
+`message` je neobavezan (može biti `null`) i ima najviše 2000 znakova. Obavezan je za `NEEDS_INFO`
+i `REJECTED`; poruka prazna nakon uklanjanja rubnih razmaka nije dopuštena. Sve neprazne poruke
+pohranjuju se trimane, a opcionalna prazna poruka kao `null`.
+
+### Odgovor
+
+`200 OK` i objekt [`Application`](#get-applicationsapplicationid) s novim statusom i `statusMessage`.
+U `history` se dodaje prijelaz s organizatorom kao autorom (`bySystem = false`) i istom porukom
+koja je vidljiva umjetniku. Za `ACCEPTED` i `REJECTED` postavlja se `decidedAt`.
+
+### Greške
+
+| HTTP | Kod | Razlog |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | ciljni status nije dopušten u zahtjevu, poruka je dulja od 2000 znakova ili nedostaje/prazna je za `NEEDS_INFO` i `REJECTED`; za poruku je `field = "message"` |
+| 401 | `UNAUTHENTICATED` | nema valjane sesije |
+| 403 | `FORBIDDEN` | pozivatelj nije organizator-vlasnik prilike (uključujući administratora) |
+| 404 | `NOT_FOUND` | prijava ne postoji |
+| 409 | `INVALID_STATUS_TRANSITION` | prijelaz iz trenutačnog statusa nije dopušten, uključujući isti status |
+
+### Dopušteni prijelazi
+
+| Iz | U |
+| --- | --- |
+| `SUBMITTED` | `UNDER_REVIEW`, `NEEDS_INFO`, `ACCEPTED`, `REJECTED` |
+| `UNDER_REVIEW` | `NEEDS_INFO`, `ACCEPTED`, `REJECTED` |
+| `NEEDS_INFO` | `REJECTED` |
+| `ACCEPTED`, `REJECTED`, `WITHDRAWN` | — |
+
+Poruka je opcionalna za `UNDER_REVIEW` i `ACCEPTED`. Ako nije poslana, `status_message` postaje
+`NULL`; prethodna poruka ne ostaje u statusu. Status, poruka, `updated_at`, `decided_at` (za
+`ACCEPTED`/`REJECTED`) i zapis povijesti spremaju se u jednoj transakciji. Neuspjela provjera ne
+mijenja prijavu niti povijest.

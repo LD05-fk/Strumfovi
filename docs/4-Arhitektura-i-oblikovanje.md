@@ -330,6 +330,40 @@ u testovima je isključen i testovi pozivaju `closeExpired()` izravno. Naredbu n
 bazi pokriva [integracijski test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityAutoCloseIntegrationTest.java),
 a raspored i isključivanje [jedinični test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityAutoCloseJobTest.java).
 
+m **Prijava (`applications.status`).** Prijava počinje u `SUBMITTED`. Organizator-vlasnik može je
+prebaciti u `UNDER_REVIEW`, zatražiti dopunu (`NEEDS_INFO`) uz poruku, prihvatiti (`ACCEPTED`) ili
+odbiti (`REJECTED`) prema [matrici prijelaza](api/applications.md#dopušteni-prijelazi). Iz `NEEDS_INFO`
+umjetnik je može ponovno predati (`SUBMITTED`) ili je organizator može odbiti. Umjetnik može povući
+prijavu iz `SUBMITTED`, `UNDER_REVIEW` ili `NEEDS_INFO`; `ACCEPTED`, `REJECTED` i `WITHDRAWN` završna
+su stanja. Neispravan prijelaz vraća `INVALID_STATUS_TRANSITION`; poruka je obavezna za `NEEDS_INFO`
+i `REJECTED`. Promjena statusa, poruka i povijest spremaju se u jednoj transakciji, a odluka
+postavlja `decidedAt`. Administrator smije pregledavati popis prijava, ali ne smije mijenjati njihov
+status.
+
+```mermaid
+stateDiagram-v2
+    [*] --> SUBMITTED: predaja umjetnika
+    SUBMITTED --> UNDER_REVIEW: organizator započinje pregled
+    SUBMITTED --> NEEDS_INFO: organizator traži dopunu
+    SUBMITTED --> ACCEPTED: organizator prihvaća
+    SUBMITTED --> REJECTED: organizator odbija
+    UNDER_REVIEW --> NEEDS_INFO: organizator traži dopunu
+    UNDER_REVIEW --> ACCEPTED: organizator prihvaća
+    UNDER_REVIEW --> REJECTED: organizator odbija
+    NEEDS_INFO --> SUBMITTED: umjetnik ponovno predaje
+    NEEDS_INFO --> REJECTED: organizator odbija
+    SUBMITTED --> WITHDRAWN: umjetnik povlači
+    UNDER_REVIEW --> WITHDRAWN: umjetnik povlači
+    NEEDS_INFO --> WITHDRAWN: umjetnik povlači
+    ACCEPTED --> [*]
+    REJECTED --> [*]
+    WITHDRAWN --> [*]
+```
+
+**PlantUML izvor:** [stanja prijave](puml/4-8-artconnect-application-SM.puml).
+Prijelaze odluke pokriva [jedinični test politike](../backend/src/test/java/hr/fer/artconnect/application/ApplicationStatusPolicyTest.java),
+a HTTP odgovore i zapis povijesti [integracijski test](../backend/src/test/java/hr/fer/artconnect/application/ApplicationOrganizerIntegrationTest.java).
+
 Vlasnik stanja je korisnički račun (`users.status`). Nova Google prijava stvara
 račun u stanju `ONBOARDING`, dok pozvani račun ima unaprijed zadanu ulogu.
 Jednokratni odabir uloge aktivira novi račun i osvježava prava u istoj sesiji.
