@@ -12,6 +12,7 @@ import hr.fer.artconnect.auth.domain.User;
 import hr.fer.artconnect.auth.domain.UserRepository;
 import hr.fer.artconnect.auth.domain.UserRole;
 import hr.fer.artconnect.auth.domain.UserStatus;
+import hr.fer.artconnect.auth.service.VisibilityPolicy;
 import hr.fer.artconnect.common.ApiException;
 import hr.fer.artconnect.common.ErrorCode;
 import java.util.Comparator;
@@ -52,10 +53,9 @@ public class ArtistPublicProfileService {
         }
 
         User viewer = currentUserProvider.getOptionalCurrentUser().orElse(null);
-        boolean isOwner = viewer != null && viewer.getId().equals(artistId);
-        boolean isAdministrator = viewer != null && viewer.getRole() == UserRole.ADMIN;
-        if (artist.getStatus() != UserStatus.ACTIVE
-                && !(artist.getStatus() == UserStatus.BLOCKED && (isOwner || isAdministrator))) {
+        // Blokiran profil vidi samo administrator; ostali statusi osim ACTIVE nemaju javni profil.
+        if (!VisibilityPolicy.canViewAuthor(artist, viewer)
+                || (artist.getStatus() != UserStatus.ACTIVE && artist.getStatus() != UserStatus.BLOCKED)) {
             throw notFound();
         }
 

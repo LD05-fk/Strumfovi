@@ -5,32 +5,30 @@ import hr.fer.artconnect.artwork.domain.ArtworkVisibility;
 import hr.fer.artconnect.auth.domain.User;
 import hr.fer.artconnect.auth.domain.UserRole;
 import hr.fer.artconnect.auth.domain.UserStatus;
+import hr.fer.artconnect.auth.service.VisibilityPolicy;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ArtworkVisibilityPolicy {
     public boolean canViewArtist(User artist, User viewer) {
-        if (artist.getRole() != UserRole.ARTIST) {
+        // Blokiranog umjetnika vidi samo administrator, neovisno o pravilima portfolija.
+        if (artist.getRole() != UserRole.ARTIST || !VisibilityPolicy.canViewAuthor(artist, viewer)) {
             return false;
         }
-        return isOwnerOrAdministrator(artist, viewer) || artist.getStatus() == UserStatus.ACTIVE;
+        return VisibilityPolicy.isOwnerOrAdministrator(artist, viewer) || artist.getStatus() == UserStatus.ACTIVE;
     }
 
     public boolean canViewArtwork(Artwork artwork, User viewer) {
         User artist = artwork.getArtist();
-        if (!canViewArtist(artist, viewer)) {
+        if (!canViewArtist(artist, viewer)
+                || !VisibilityPolicy.canViewContent(artist, artwork.isHiddenByAdmin(), viewer)) {
             return false;
         }
-        return isOwnerOrAdministrator(artist, viewer)
-                || (artwork.getVisibility() == ArtworkVisibility.PUBLIC && !artwork.isHiddenByAdmin());
+        return VisibilityPolicy.isOwnerOrAdministrator(artist, viewer)
+                || artwork.getVisibility() == ArtworkVisibility.PUBLIC;
     }
 
     public boolean canViewAllArtworks(User artist, User viewer) {
-        return isOwnerOrAdministrator(artist, viewer);
-    }
-
-    private static boolean isOwnerOrAdministrator(User artist, User viewer) {
-        return viewer != null && (artist.getId().equals(viewer.getId())
-                || viewer.getRole() == UserRole.ADMIN);
+        return VisibilityPolicy.isOwnerOrAdministrator(artist, viewer);
     }
 }

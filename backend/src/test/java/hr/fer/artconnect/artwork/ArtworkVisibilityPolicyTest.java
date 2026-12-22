@@ -30,12 +30,20 @@ class ArtworkVisibilityPolicyTest {
     }
 
     @Test
-    void vlasnikIVidiSveSvojeRadoveNeovisnoOVidljivostiIStatusu() {
-        for (UserStatus status : new UserStatus[] {UserStatus.ACTIVE, UserStatus.BLOCKED, UserStatus.DELETED}) {
+    void vlasnikVidiSveSvojeRadoveNeovisnoOVidljivostiISkrivanju() {
+        for (UserStatus status : new UserStatus[] {UserStatus.ACTIVE, UserStatus.DELETED}) {
             User artist = user(ARTIST_ID, UserRole.ARTIST, status);
             assertThat(policy.canViewArtist(artist, artist)).isTrue();
             assertThat(policy.canViewArtwork(artwork(artist, ArtworkVisibility.PRIVATE, true), artist)).isTrue();
         }
+    }
+
+    @Test
+    void blokiraniVlasnikNeVidiSvojPortfolio() {
+        // Sadržaj blokiranog korisnika vidi samo administrator (VisibilityPolicy).
+        User artist = user(ARTIST_ID, UserRole.ARTIST, UserStatus.BLOCKED);
+        assertThat(policy.canViewArtist(artist, artist)).isFalse();
+        assertThat(policy.canViewArtwork(artwork(artist, ArtworkVisibility.PUBLIC, false), artist)).isFalse();
     }
 
     @Test
