@@ -44,6 +44,14 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 
     Page<Application> findAllByOpportunity_Id(UUID opportunityId, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"opportunity", "artist"})
+    Page<Application> findAllByOpportunity_IdAndStatusNot(
+            UUID opportunityId, ApplicationStatus status, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"opportunity", "artist"})
+    Page<Application> findAllByOpportunity_IdAndStatusIn(
+            UUID opportunityId, Collection<ApplicationStatus> statuses, Pageable pageable);
+
     long countByOpportunity_IdAndStatus(UUID opportunityId, ApplicationStatus status);
 
     boolean existsByOpportunity_Id(UUID opportunityId);
