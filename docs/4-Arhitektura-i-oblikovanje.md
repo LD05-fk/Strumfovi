@@ -255,7 +255,10 @@ djela dostupna je i organizatoru prilike čija stavka prijave referencira djelo.
 Veza se provjerava kroz `application_items` bez obzira na status prijave, pa
 ostaje važeća i nakon povlačenja. Nevezani prilog ostaje dostupan samo vlasniku
 i administratoru. Skriveno djelo ostaje vidljivo isključivo vlasniku i
-administratoru; nedopušten prilog vraća `403`, a nevidljiva slika `404`.
+administratoru, a sliku djela blokiranog umjetnika vidi samo administrator,
+pa ni organizator prilike na koju je djelo priloženo ne vidi takvu sliku
+([vidljivost sadržaja](#vidljivost-sadržaja)); nedopušten prilog vraća `403`,
+a nevidljiva slika `404`.
 
 **Scenarij:** predaja prijave na priliku (APP-02-BE45).
 
@@ -477,9 +480,15 @@ Ovdje su pravila koja vrijede u cijelom sustavu. Zajednički kod backenda je u p
 
 Provjera da sesija preživi ponovno pokretanje backenda opisana je u [poglavlju 5](5-Ispitivanje.md#provjera-fnd-04--18-10-2026).
 
-### Vidljivost prilika
+### Vidljivost sadržaja
 
-Jedno pravilo (`OpportunityVisibilityPolicy`) određuje tko vidi priliku. Vlasnik i administrator vide je uvijek. Ostali, uključujući neprijavljene, vide samo objavljene prilike (`OPEN`, `CLOSED`, `SELECTION`, `FINISHED`) koje nisu arhivirane ni skrivene i čiji organizator nije blokiran. Iznimka je umjetnik koji ima prijavu na priliku (u bilo kojem statusu, i povučenu): on vidi i arhiviranu priliku, uz ista ostala pravila. Postoji li prijava, pravilo pita modul prijava preko sučelja `OpportunityApplicantLookup`, i to samo za arhiviranu priliku, pa modul prilika ne ovisi o modulu prijava. Za priliku koju korisnik ne smije vidjeti API vraća `404`, isto kao za nepostojeću.
+Zajedničko pravilo `VisibilityPolicy` (paket `auth.service`) određuje što se smije pokazati nakon administratorskih radnji: sadržaj blokiranog korisnika vidi samo administrator, a sadržaj skriven od administratora (`hidden_by_admin`) samo njegov vlasnik i administrator. Pravila modula grade se na njemu i ne mogu ga zaobići:
+
+- **Prilike** (`OpportunityVisibilityPolicy`): vlasnik i administrator vide priliku u svakom statusu. Ostali, uključujući neprijavljene, vide samo objavljene prilike (`OPEN`, `CLOSED`, `SELECTION`, `FINISHED`) koje nisu arhivirane. Iznimka je umjetnik koji ima prijavu na priliku (u bilo kojem statusu, i povučenu): on vidi i arhiviranu priliku. Postoji li prijava, pravilo pita modul prijava preko sučelja `OpportunityApplicantLookup`, i to samo za arhiviranu priliku, pa modul prilika ne ovisi o modulu prijava. Isto pravilo koriste detalj prilike, njezini zahtjevi i predaja prijave.
+- **Portfolio** (`ArtworkVisibilityPolicy`): javni profil i djela ima samo aktivan umjetnik. Ostali vide samo njegova `PUBLIC` djela, a vlasnik i administrator i privatna. Organizator vidi sliku privatnog djela priloženog uz prijavu na njegovu priliku, ali ne i skriveno djelo ni djelo blokiranog umjetnika.
+- **Javna pretraga prilika** isto pravilo izražava SQL uvjetima (`archived = false`, `hidden_by_admin = false`, organizator nije `BLOCKED`) i zato koristi djelomični indeks `ix_opp_public`. Pretraga je jednaka za sve pozivatelje, pa ni vlasnik ni administrator u njoj ne vide skrivene prilike.
+
+Pravilo se računa iz trenutačnog stanja pri svakom zahtjevu, pa je sadržaj odblokiranog korisnika odmah ponovno vidljiv. Za sadržaj koji korisnik ne smije vidjeti API vraća `404`, isto kao za nepostojeći, kako se ne bi otkrilo da postoji. Zahtjev samog blokiranog korisnika `OnboardingEnforcementFilter` odbija s `403 USER_BLOCKED` prije ovih pravila.
 
 ### Greške
 

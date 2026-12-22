@@ -10,6 +10,7 @@ import hr.fer.artconnect.auth.CurrentUserProvider;
 import hr.fer.artconnect.auth.domain.User;
 import hr.fer.artconnect.auth.domain.UserRole;
 import hr.fer.artconnect.auth.domain.UserStatus;
+import hr.fer.artconnect.auth.service.VisibilityPolicy;
 import hr.fer.artconnect.common.ApiException;
 import hr.fer.artconnect.common.ErrorCode;
 import hr.fer.artconnect.file.domain.StoredFile;
@@ -77,15 +78,19 @@ public class FileAccessService {
             }
             return false;
         }
-        if (!visibilityPolicy.canViewArtwork(artwork, viewer)) {
-            if (artwork.isHiddenByAdmin()
-                    || artwork.getVisibility() != ArtworkVisibility.PRIVATE
-                    || artwork.getArtist().getStatus() != UserStatus.ACTIVE
-                    || !isOrganizerOfAttachedArtwork(artwork, viewer)) {
-                throw notFound();
-            }
+        if (!visibilityPolicy.canViewArtwork(artwork, viewer) && !canViewAsOrganizerOfApplication(artwork, viewer)) {
+            throw notFound();
         }
         return isPublicArtwork(artwork);
+    }
+
+    // Organizator vidi privatnu sliku djela priloženog uz prijavu na njegovu priliku, ali ne i skriveno djelo
+    // ni djelo blokiranog umjetnika.
+    private boolean canViewAsOrganizerOfApplication(Artwork artwork, User viewer) {
+        User artist = artwork.getArtist();
+        return artist.getStatus() == UserStatus.ACTIVE
+                && VisibilityPolicy.canViewContent(artist, artwork.isHiddenByAdmin(), viewer)
+                && isOrganizerOfAttachedArtwork(artwork, viewer);
     }
 
     private boolean resolveAttachmentAccess(StoredFile file, User viewer) {

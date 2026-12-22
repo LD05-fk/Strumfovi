@@ -2,7 +2,7 @@ package hr.fer.artconnect.opportunity.service;
 
 import hr.fer.artconnect.auth.domain.User;
 import hr.fer.artconnect.auth.domain.UserRole;
-import hr.fer.artconnect.auth.domain.UserStatus;
+import hr.fer.artconnect.auth.service.VisibilityPolicy;
 import hr.fer.artconnect.opportunity.domain.Opportunity;
 import hr.fer.artconnect.opportunity.domain.OpportunityStatus;
 
@@ -26,14 +26,14 @@ public class OpportunityVisibilityPolicy {
 
     public boolean canView(Opportunity opportunity, User viewer) {
         User organizer = opportunity.getOrganizer();
-        if (viewer != null && (organizer.getId().equals(viewer.getId())
-                || viewer.getRole() == UserRole.ADMIN)) {
+        // Skrivenu priliku vide vlasnik i administrator, a priliku blokiranog organizatora samo administrator.
+        if (!VisibilityPolicy.canViewContent(organizer, opportunity.isHiddenByAdmin(), viewer)) {
+            return false;
+        }
+        if (VisibilityPolicy.isOwnerOrAdministrator(organizer, viewer)) {
             return true;
         }
-        boolean published = PUBLIC_STATUSES.contains(opportunity.getStatus())
-                && !opportunity.isHiddenByAdmin()
-                && organizer.getStatus() != UserStatus.BLOCKED;
-        if (!published) {
+        if (!PUBLIC_STATUSES.contains(opportunity.getStatus())) {
             return false;
         }
         if (!opportunity.isArchived()) {

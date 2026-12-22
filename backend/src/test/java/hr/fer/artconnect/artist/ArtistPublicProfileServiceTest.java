@@ -89,14 +89,15 @@ class ArtistPublicProfileServiceTest {
     }
 
     @Test
-    void vlasnikIAdministratorMoguVidjetiBlokiranogUmjetnika() {
+    void blokiranogUmjetnikaVidiSamoAdministrator() {
         User blockedArtist = user(ARTIST_ID, UserRole.ARTIST, UserStatus.BLOCKED);
         when(users.findById(ARTIST_ID)).thenReturn(Optional.of(blockedArtist));
         when(artistProfiles.findById(ARTIST_ID)).thenReturn(Optional.empty());
         when(pastExhibitions.findAllByArtistProfile_UserId(ARTIST_ID)).thenReturn(List.of());
 
+        // Preko HTTP-a blokiranog vlasnika zaustavlja filter; pravilo vidljivosti ga ni samo ne propušta.
         when(currentUserProvider.getOptionalCurrentUser()).thenReturn(Optional.of(blockedArtist));
-        assertThat(service().getPublicProfile(ARTIST_ID).userId()).isEqualTo(ARTIST_ID);
+        assertNotFound(ARTIST_ID);
 
         when(currentUserProvider.getOptionalCurrentUser())
                 .thenReturn(Optional.of(user(UUID.randomUUID(), UserRole.ADMIN, UserStatus.ACTIVE)));

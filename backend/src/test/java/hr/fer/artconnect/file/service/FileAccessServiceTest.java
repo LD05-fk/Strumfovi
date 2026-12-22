@@ -94,6 +94,11 @@ class FileAccessServiceTest {
             }
             for (User viewer : new User[] {file.getOwner(), ADMIN}) {
                 viewAs(viewer);
+                // Sadržaj blokiranog umjetnika vidi samo administrator, pa ni blokirani vlasnik.
+                if (file == blockedImage && viewer != ADMIN) {
+                    assertFails(file, ErrorCode.NOT_FOUND);
+                    continue;
+                }
                 assertThat(service.resolve(file.getId()).publiclyCacheable()).isFalse();
             }
         }

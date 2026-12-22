@@ -35,6 +35,8 @@ Zahtjevi su grupirani u deset povezanih korisničkih ciljeva. Svaki ima stabilan
 
 **Pravila mjesečnog izvještaja (FR-08).** Nove stavke pripadaju mjesecu izvještaja, a ukupne obuhvaćaju sve do kraja tog mjeseca. Umjetnici se broje prema datumu nastanka korisničkog računa uz trenutačnu ulogu `ARTIST` i status `ACTIVE` ili `BLOCKED`. Prilike se broje prema datumu prve objave, uključujući skrivene i arhivirane. Prijave se broje prema datumu nastanka reda, uključujući povučene, pa dopuna iste prijave ne povećava broj. Ponovno generiranje ažurira isti izvještaj.
 
+**Pravila vidljivosti sadržaja (FR-09).** Sadržaj blokiranog korisnika (javni profil i portfolio umjetnika, djela i njihove slike te prilike organizatora) vidi samo administrator. Prilika ili djelo koje je administrator sakrio ne pojavljuje se u javnim popisima ni u pretrazi, a detalj i slike vide samo vlasnik i administrator; to vrijedi i za organizatora prilike na koju je djelo priloženo. Ostalima takav sadržaj izgleda kao da ne postoji (`404`), a na skrivenu priliku i priliku blokiranog organizatora ne može se prijaviti. Nakon odblokiranja sadržaj korisnika odmah je ponovno javno vidljiv; skriven sadržaj ostaje skriven dok ga administrator ne vrati.
+
 **Izvan opsega (odluka tima, 6. 12. 2026.):** obavijesti unutar aplikacije (FR-10), odobravanje novih organizatora, zapisnik administratorskih radnji, grafikoni statistike, izravno umetanje događanja putem Google Calendar API-ja te povijest i ručno generiranje izvještaja. Tim ih ponovno procjenjuje nekoliko tjedana prije završne predaje.
 
 ## 2.2 Nefunkcijski zahtjevi
