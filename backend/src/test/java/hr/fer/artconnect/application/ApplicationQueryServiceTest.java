@@ -20,6 +20,7 @@ import hr.fer.artconnect.application.service.ApplicationMapper;
 import hr.fer.artconnect.application.service.ApplicationQueryService;
 import hr.fer.artconnect.application.service.RequirementComplianceEvaluator;
 import hr.fer.artconnect.application.web.MyApplicationsQueryParams;
+import hr.fer.artconnect.application.web.OpportunityApplicationsQueryParams;
 import hr.fer.artconnect.artwork.service.ArtworkMapper;
 import hr.fer.artconnect.auth.CurrentUserProvider;
 import hr.fer.artconnect.auth.domain.User;
@@ -29,6 +30,7 @@ import hr.fer.artconnect.common.ApiException;
 import hr.fer.artconnect.common.ErrorCode;
 import hr.fer.artconnect.opportunity.domain.Location;
 import hr.fer.artconnect.opportunity.domain.Opportunity;
+import hr.fer.artconnect.opportunity.domain.OpportunityRepository;
 import hr.fer.artconnect.support.TestUsers;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -46,11 +48,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 class ApplicationQueryServiceTest {
     private final ApplicationRepository applications = mock(ApplicationRepository.class);
     private final ApplicationItemRepository items = mock(ApplicationItemRepository.class);
+    private final OpportunityRepository opportunities = mock(OpportunityRepository.class);
     private final CurrentUserProvider currentUser = mock(CurrentUserProvider.class);
     private final ApplicationQueryService service = new ApplicationQueryService(applications, items,
             mock(ApplicationRequirementRepository.class), mock(ApplicationStatusHistoryRepository.class),
             mock(ApplicationArtworkImages.class),
-            new ApplicationMapper(new ArtworkMapper(), new RequirementComplianceEvaluator()), currentUser);
+            new ApplicationMapper(new ArtworkMapper(), new RequirementComplianceEvaluator()), currentUser, opportunities);
 
     private final User artist = user(UserRole.ARTIST);
     private final User organizer = user(UserRole.ORGANIZER);
@@ -93,6 +96,58 @@ class ApplicationQueryServiceTest {
         assertThat(pageable.getValue().getPageNumber()).isEqualTo(2);
         assertThat(pageable.getValue().getPageSize()).isEqualTo(5);
         assertThat(pageable.getValue().getSort().getOrderFor("createdAt").isDescending()).isTrue();
+    }
+
+    @Test
+    void popisPrilikeBezFiltraIskljucujePovuceneISortiraPoPredaji() {
+        when(currentUser.getCurrentUser()).thenReturn(organizer);
+        when(opportunities.findById(application.getOpportunity().getId()))
+                .thenReturn(Optional.of(application.getOpportunity()));
+        when(applications.findAllByOpportunity_IdAndStatusNot(any(), any(), any())).thenReturn(page(application));
+
+        service.listForOpportunity(application.getOpportunity().getId(), new OpportunityApplicationsQueryParams());
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(applications).findAllByOpportunity_IdAndStatusNot(
+                eq(application.getOpportunity().getId()), eq(ApplicationStatus.WITHDRAWN), pageable.capture());
+        assertThat(pageable.getValue().getSort())
+                .isEqualTo(Sort.by(Sort.Order.desc("submittedAt"), Sort.Order.asc("id")));
+        assertThat(pageable.getValue().getPageNumber()).isZero();
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(20);
+    }
+
+    @Test
+    void popisPrilikePodrzavaViseStatusaIRastuciSort() {
+        when(currentUser.getCurrentUser()).thenReturn(organizer);
+        when(opportunities.findById(application.getOpportunity().getId()))
+                .thenReturn(Optional.of(application.getOpportunity()));
+        when(applications.findAllByOpportunity_IdAndStatusIn(any(), any(), any())).thenReturn(page(application));
+        OpportunityApplicationsQueryParams params = new OpportunityApplicationsQueryParams();
+        params.setStatus(Set.of(ApplicationStatus.SUBMITTED, ApplicationStatus.NEEDS_INFO));
+        params.setSort("submittedAt");
+
+        service.listForOpportunity(application.getOpportunity().getId(), params);
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(applications).findAllByOpportunity_IdAndStatusIn(
+                eq(application.getOpportunity().getId()),
+                eq(Set.of(ApplicationStatus.SUBMITTED, ApplicationStatus.NEEDS_INFO)), pageable.capture());
+        assertThat(pageable.getValue().getSort())
+                .isEqualTo(Sort.by(Sort.Order.asc("submittedAt"), Sort.Order.asc("id")));
+    }
+
+    @Test
+    void popisPrilikeVlasnistvoProvjeravaPrijeDohvataPrijava() {
+        User otherOrganizer = user(UserRole.ORGANIZER);
+        when(currentUser.getCurrentUser()).thenReturn(otherOrganizer);
+        when(opportunities.findById(application.getOpportunity().getId()))
+                .thenReturn(Optional.of(application.getOpportunity()));
+
+        assertThatThrownBy(() -> service.listForOpportunity(
+                application.getOpportunity().getId(), new OpportunityApplicationsQueryParams()))
+                .isInstanceOfSatisfying(ApiException.class,
+                        error -> assertThat(error.getCode()).isEqualTo(ErrorCode.FORBIDDEN));
+        verify(applications, never()).findAllByOpportunity_IdAndStatusNot(any(), any(), any());
     }
 
     @Test

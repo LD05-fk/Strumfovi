@@ -92,12 +92,16 @@ public class Application {
         this.statusMessage = null;
     }
 
-    public void changeStatus(ApplicationStatus newStatus, String message) {
+    public void changeStatus(ApplicationStatus newStatus, String message, OffsetDateTime now) {
         this.status = newStatus;
         this.statusMessage = message;
         if (newStatus == ApplicationStatus.ACCEPTED || newStatus == ApplicationStatus.REJECTED) {
-            this.decidedAt = OffsetDateTime.now();
+            this.decidedAt = now;
         }
+    }
+
+    public void changeStatus(ApplicationStatus newStatus, String message) {
+        changeStatus(newStatus, message, OffsetDateTime.now());
     }
 
     @PrePersist

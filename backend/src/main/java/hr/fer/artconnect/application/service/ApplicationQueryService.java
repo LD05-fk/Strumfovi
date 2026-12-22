@@ -10,11 +10,16 @@ import hr.fer.artconnect.application.domain.ApplicationStatusHistoryRepository;
 import hr.fer.artconnect.application.web.ApplicationDto;
 import hr.fer.artconnect.application.web.ApplicationSummaryDto;
 import hr.fer.artconnect.application.web.MyApplicationsQueryParams;
+import hr.fer.artconnect.application.web.OpportunityApplicationsQueryParams;
 import hr.fer.artconnect.auth.CurrentUserProvider;
 import hr.fer.artconnect.auth.domain.User;
+import hr.fer.artconnect.auth.domain.UserRole;
 import hr.fer.artconnect.common.ApiException;
 import hr.fer.artconnect.common.ErrorCode;
 import hr.fer.artconnect.common.PageResponse;
+import hr.fer.artconnect.common.SortParser;
+import hr.fer.artconnect.opportunity.domain.Opportunity;
+import hr.fer.artconnect.opportunity.domain.OpportunityRepository;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -36,10 +41,12 @@ public class ApplicationQueryService {
     private final ApplicationArtworkImages artworkImages;
     private final ApplicationMapper mapper;
     private final CurrentUserProvider currentUser;
+    private final OpportunityRepository opportunities;
 
     public ApplicationQueryService(ApplicationRepository applications, ApplicationItemRepository items,
             ApplicationRequirementRepository requirements, ApplicationStatusHistoryRepository history,
-            ApplicationArtworkImages artworkImages, ApplicationMapper mapper, CurrentUserProvider currentUser) {
+            ApplicationArtworkImages artworkImages, ApplicationMapper mapper, CurrentUserProvider currentUser,
+            OpportunityRepository opportunities) {
         this.applications = applications;
         this.items = items;
         this.requirements = requirements;
@@ -47,6 +54,7 @@ public class ApplicationQueryService {
         this.artworkImages = artworkImages;
         this.mapper = mapper;
         this.currentUser = currentUser;
+        this.opportunities = opportunities;
     }
 
     /** Sve prijave umjetnika, i povučene te one na skrivene ili arhivirane prilike, najnovije prve. */
@@ -58,6 +66,31 @@ public class ApplicationQueryService {
         Page<Application> page = statuses == null || statuses.isEmpty()
                 ? applications.findAllByArtist_Id(artistId, pageable)
                 : applications.findAllByArtist_IdAndStatusIn(artistId, statuses, pageable);
+        return PageResponse.from(page.map(mapper::toSummary));
+    }
+
+    /** Organizator vlasnik i administrator pregledavaju prijave, zadano bez povučenih. */
+    @Transactional(readOnly = true)
+    public PageResponse<ApplicationSummaryDto> listForOpportunity(
+            UUID opportunityId, OpportunityApplicationsQueryParams params) {
+        User viewer = currentUser.getCurrentUser();
+        Opportunity opportunity = opportunities.findById(opportunityId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Prilika nije pronađena."));
+        if (viewer.getRole() != UserRole.ADMIN
+                && (viewer.getRole() != UserRole.ORGANIZER
+                        || !opportunity.getOrganizer().getId().equals(viewer.getId()))) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Nemate pristup prijavama ove prilike.");
+        }
+
+        Sort sort = params.getSort() == null
+                ? Sort.by(Sort.Order.desc("submittedAt"))
+                : SortParser.parse(params.getSort(), Set.of("submittedAt"));
+        Pageable pageable = params.toPageable(sort.and(Sort.by(Sort.Order.asc("id"))));
+        Set<ApplicationStatus> statuses = params.getStatus();
+        Page<Application> page = statuses == null || statuses.isEmpty()
+                ? applications.findAllByOpportunity_IdAndStatusNot(
+                        opportunityId, ApplicationStatus.WITHDRAWN, pageable)
+                : applications.findAllByOpportunity_IdAndStatusIn(opportunityId, statuses, pageable);
         return PageResponse.from(page.map(mapper::toSummary));
     }
 

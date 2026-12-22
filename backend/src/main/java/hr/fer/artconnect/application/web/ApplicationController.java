@@ -2,6 +2,7 @@ package hr.fer.artconnect.application.web;
 
 import hr.fer.artconnect.application.service.ApplicationQueryService;
 import hr.fer.artconnect.application.service.ApplicationSubmissionService;
+import hr.fer.artconnect.application.service.ApplicationStatusChangeService;
 import hr.fer.artconnect.common.ApiException;
 import hr.fer.artconnect.common.ApiPaths;
 import hr.fer.artconnect.common.ErrorCode;
@@ -24,10 +25,13 @@ public class ApplicationController {
     static final String APPLICATIONS_PATH = ApiPaths.V1 + "/applications";
     private final ApplicationSubmissionService submissions;
     private final ApplicationQueryService queries;
+    private final ApplicationStatusChangeService statusChanges;
 
-    public ApplicationController(ApplicationSubmissionService submissions, ApplicationQueryService queries) {
+    public ApplicationController(ApplicationSubmissionService submissions, ApplicationQueryService queries,
+            ApplicationStatusChangeService statusChanges) {
         this.submissions = submissions;
         this.queries = queries;
+        this.statusChanges = statusChanges;
     }
 
     @PostMapping(ApiPaths.V1 + "/opportunities/{opportunityId}/applications")
@@ -43,6 +47,13 @@ public class ApplicationController {
     public PageResponse<ApplicationSummaryDto> getMyApplications(
             @Valid @ModelAttribute MyApplicationsQueryParams params) {
         return queries.listMine(params);
+    }
+
+    @GetMapping(ApiPaths.V1 + "/opportunities/{opportunityId}/applications")
+    @PreAuthorize("hasAnyRole('ORGANIZER', 'ADMIN')")
+    public PageResponse<ApplicationSummaryDto> getOpportunityApplications(@PathVariable String opportunityId,
+            @Valid @ModelAttribute OpportunityApplicationsQueryParams params) {
+        return queries.listForOpportunity(parseId(opportunityId, "Prilika nije pronađena."), params);
     }
 
     @GetMapping(APPLICATIONS_PATH + "/{applicationId}")
@@ -61,6 +72,13 @@ public class ApplicationController {
     @PreAuthorize("hasRole('ARTIST')")
     public ApplicationDto withdraw(@PathVariable String applicationId) {
         return submissions.withdraw(parseId(applicationId, "Prijava nije pronađena."));
+    }
+
+    @PostMapping(APPLICATIONS_PATH + "/{applicationId}/status")
+    @PreAuthorize("hasRole('ORGANIZER')")
+    public ApplicationDto changeStatus(@PathVariable String applicationId,
+            @Valid @RequestBody ApplicationStatusChange input) {
+        return statusChanges.changeStatus(parseId(applicationId, "Prijava nije pronađena."), input);
     }
 
     private static UUID parseId(String value, String notFoundMessage) {
