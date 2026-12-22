@@ -330,7 +330,7 @@ u testovima je isključen i testovi pozivaju `closeExpired()` izravno. Naredbu n
 bazi pokriva [integracijski test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityAutoCloseIntegrationTest.java),
 a raspored i isključivanje [jedinični test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityAutoCloseJobTest.java).
 
-m **Prijava (`applications.status`).** Prijava počinje u `SUBMITTED`. Organizator-vlasnik može je
+**Prijava (`applications.status`).** Prijava počinje u `SUBMITTED`. Organizator-vlasnik može je
 prebaciti u `UNDER_REVIEW`, zatražiti dopunu (`NEEDS_INFO`) uz poruku, prihvatiti (`ACCEPTED`) ili
 odbiti (`REJECTED`) prema [matrici prijelaza](api/applications.md#dopušteni-prijelazi). Iz `NEEDS_INFO`
 umjetnik je može ponovno predati (`SUBMITTED`) ili je organizator može odbiti. Umjetnik može povući
