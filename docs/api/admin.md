@@ -164,6 +164,10 @@ Skriveni sadržaj vide samo vlasnik (s `hiddenByAdmin = true`) i administrator
 (`VisibilityPolicy`). Prilika nestaje iz javne pretrage, a djelo i njegove slike
 iz portfolija; njihov detalj ostalima vraća `404`.
 
+Iznimke su postojeće prijave (`GET /api/v1/applications/{applicationId}`): umjetnik
+i dalje vidi naslov i status skrivene prilike na koju se prijavio, a organizator
+podatke djela priloženog prije skrivanja, ali ne može otvoriti njegove slike (`404`).
+
 Greške: `400 VALIDATION_ERROR` (neispravan UUID), `401 UNAUTHENTICATED`,
 `403 FORBIDDEN` (nije `ADMIN`), `404 NOT_FOUND` (prilika ili djelo ne postoji).
 
