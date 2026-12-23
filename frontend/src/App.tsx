@@ -29,6 +29,8 @@ import { OpportunityDetailPage } from './features/opportunities/pages/Opportunit
 import { MyOpportunitiesPage } from './features/opportunities/pages/MyOpportunitiesPage'
 import { ApplicationApplyPage } from './features/applications/pages/ApplicationApplyPage'
 import { ApplicationDetailPage } from './features/applications/pages/ApplicationDetailPage'
+import { OrganizerStatisticsPage } from './features/statistics/OrganizerStatisticsPage'
+
 type PageProps = {
     title: string
 }
@@ -92,10 +94,10 @@ const router = createBrowserRouter(
                 }
             />
             <Route
-                path="statistics"
+                path="organizer/statistics"
                 element={
                     <RequireRole roles={['ORGANIZER']}>
-                        <Page title="Statistika" />
+                        <OrganizerStatisticsPage />
                     </RequireRole>
                 }
             />

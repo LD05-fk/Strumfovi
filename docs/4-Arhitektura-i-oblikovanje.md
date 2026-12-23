@@ -34,6 +34,7 @@ ArtConnect je web-aplikacija klijent–poslužitelj: React aplikacija u pregledn
 | Geokodiranje preko backenda ([ADR-03](#adr-03-geokodiranje-preko-backenda-nominatim)) | Nominatim poziv izravno iz preglednika | Backend centralno poštuje ograničenje od jednog zahtjeva u sekundi. Kad usluga ne odgovori, organizator ručno postavlja lokaciju. |
 | Datoteke na Docker volumenu, a podaci o njima u bazi ([ADR-04](#adr-04-pohrana-datoteka-na-docker-volumenu)) | Datoteke u bazi ili u vanjskoj pohrani | Baza ostaje mala, a datoteke prežive zamjenu kontejnera. Volumen treba zasebnu sigurnosnu kopiju. |
 | Jedan poslužitelj AWS EC2 koji se pali po potrebi | Stalno upaljen poslužitelj ili upravljana platforma | Štedi ograničeni AWS kredit. Aplikacija nije uvijek dostupna (NF-09) i nema zasebnog testnog okruženja. |
+| Zahtjevi prijave uvijek su izmjenjivi; promjena može zatražiti dopunu | Zaključati zahtjeve nakon prve prijave | Organizator može održavati priliku, a sustav provjerava postojeće neodlučene prijave i automatski traži dopunu kada izmjena zahtjeve učini neispunjenima. |
 
 ## 4.2 Gradivni blokovi i UML dijagram komponenata
 
@@ -147,6 +148,7 @@ Dijagram prikazuje tablice koje postoje u shemi, s ključevima i najvažnijim st
 | Portfolio umjetnika | `artist_profiles`, `artist_links`, `past_exhibitions`, `artist_profile_art_fields`, `artworks`, `artwork_images`, `stored_files` | Profil umjetnika, poveznice, prethodne izložbe, područja umjetnosti, djela i njihove slike. `stored_files` čuva podatke o datoteci, a sama datoteka je na disku. |
 | Prilike | `opportunities`, `opportunity_art_fields` | Prilika s rokom, lokacijom, statusom i područjima umjetnosti. |
 | Prijave | `application_requirements`, `applications`, `application_items`, `application_status_history` | Zahtjevi prijave koje organizator definira na prilici, prijava umjetnika sa statusom, prilozi prijave (tekst, poveznica, datoteka ili djelo iz portfolija) i povijest prijelaza statusa. |
+| Rezultati | `opportunity_results`, `participations` | Objava rezultata prilike (tekst, vrijeme prve objave i zadnjeg ispravka) i sudjelovanja umjetnika s opcionalnim plasmanom 1–3. |
 | Mjesečni izvještaji | `monthly_reports` | Broj novih i ukupnih umjetnika, prilika i prijava po mjesecu, vrijeme generiranja i opcionalna veza na korisnika. |
 | Šifrarnici i postavke | `art_fields`, `opportunity_types`, `system_settings` | Područja umjetnosti, vrste prilika i postavke koje mijenja administrator (npr. ograničenja datoteka). |
 | Sesije | `spring_session`, `spring_session_attributes` | Prijavljene sesije; njima izravno upravlja Spring Session. |
@@ -161,6 +163,9 @@ Dijagram prikazuje tablice koje postoje u shemi, s ključevima i najvažnijim st
 - Prilog prijave (`application_items`) drži najviše jednu vrijednost: tekst, poveznicu, datoteku ili djelo. Datoteka i djelo i dalje pripadaju umjetniku, pa ih brisanje samo odveže od priloga (`ON DELETE SET NULL`) — zato baza dopušta i stavku bez vrijednosti, a pravilo "točno jedna vrijednost" provjerava servis pri predaji.
 - Prilozi se pretražuju i obrnuto, od datoteke ili djela prema prijavi, pa `application_items` ima dva parcijalna indeksa: `ix_app_items_file` (`WHERE file_id IS NOT NULL`) i `ix_app_items_artwork` (`WHERE artwork_id IS NOT NULL`). Prvi odgovara na pitanje je li datoteka još negdje priložena — po tome posao čišćenja prepoznaje nevezane datoteke i po tome se provjerava ima li tražitelj pravo preuzeti prilog. Drugi služi provjeri smije li organizator vidjeti privatno djelo, tj. je li mu ono priloženo uz prijavu. Indeksi su parcijalni jer prilog drži samo jednu vrijednost, pa je u tim stupcima većina redaka `NULL`.
 - Prijava preživljava brisanje računa jer organizator mora zadržati zapis odluke, račun se anonimizira.
+- Prilika ima najviše jedan rezultat: ključ `opportunity_results` je ID prilike. `published_at` bilježi prvu objavu, a ispravak mijenja samo `updated_at`. Duljinu objave (najviše 10000 znakova) provjerava aplikacija.
+- Umjetnik sudjeluje u prilici najviše jednom (`ux_participations_opp_artist`), a plasman 1–3 jedinstven je unutar prilike (`ux_participations_opp_rank`). Taj je jedinstveni indeks parcijalni (`WHERE result_rank IS NOT NULL`), pa sudionika bez plasmana (`result_rank = NULL`) može biti više. Raspon plasmana provodi `CHECK`.
+- Rezultat i sudjelovanja brišu se zajedno s prilikom (`ON DELETE CASCADE`). Sudjelovanja imaju kaskadu i prema `users`, ali ona djeluje samo kad se red korisnika stvarno izbriše. Brisanje računa red anonimizira i ne pokreće kaskadu, pa sudjelovanja tada mora izričito obrisati servis. Sudionike jedne prilike dohvaća indeks `ux_participations_opp_artist` (vodeći stupac `opportunity_id`), a sudjelovanja na javnom profilu `ix_participations_artist`.
 - Javna pretraga prilika koristi indekse za status i rok, grad, područja umjetnosti i pretragu teksta naslova i opisa, pa ostaje brza i uz više podataka.
 - Jedinstveni `period_month` predstavlja mjesec njegovim prvim danom. `generated_by` upućuje na `users(id)` i ostaje prazan za automatski izvještaj.
 
@@ -243,6 +248,19 @@ jedan red. Posao najprije uklanja disk datoteku, pa red baze; ako datoteka već
 nedostaje, zapisuje `WARN` i ipak uklanja red. `ARTWORK_IMAGE` i vezani ili mlađi
 prilozi ne ulaze u posao.
 
+**Sigurnost posluživanja datoteka:** `GET /api/v1/files/{fileId}` je javna ruta,
+ali se, kad postoji sesija, pravo provjerava za njezina korisnika. Prilog
+`APPLICATION_ATTACHMENT` dostupan je vlasniku, administratoru i organizatoru
+prilike na koju se odnosi prijava čija ga stavka referencira. Privatna slika
+djela dostupna je i organizatoru prilike čija stavka prijave referencira djelo.
+Veza se provjerava kroz `application_items` bez obzira na status prijave, pa
+ostaje važeća i nakon povlačenja. Nevezani prilog ostaje dostupan samo vlasniku
+i administratoru. Skriveno djelo ostaje vidljivo isključivo vlasniku i
+administratoru, a sliku djela blokiranog umjetnika vidi samo administrator,
+pa ni organizator prilike na koju je djelo priloženo ne vidi takvu sliku
+([vidljivost sadržaja](#vidljivost-sadržaja)); nedopušten prilog vraća `403`,
+a nevidljiva slika `404`.
+
 **Scenarij:** predaja prijave na priliku (APP-02-BE45).
 
 ![Sekvencijski dijagram predaje prijave](assets/diagrams/4-7-artconnect-application-submit-SD.svg)
@@ -252,6 +270,16 @@ prilozi ne ulaze u posao.
 **Izvor dijagrama:** [`docs/puml/4-7-artconnect-application-submit-SD.puml`](puml/4-7-artconnect-application-submit-SD.puml)
 
 `ApplicationSubmissionService` u jednoj transakciji zaključava priliku i provjerava redom: je li prilika javno vidljiva (inače `404`), je li `OPEN`, je li rok još u budućnosti i ima li umjetnik već prijavu koja nije povučena (`409`). Zatim `ApplicationItemsValidator` provjerava stavke prema zahtjevima prilike (`400`). Uspješna predaja sprema prijavu u statusu `SUBMITTED`, njezine stavke i prvi zapis povijesti; vezane datoteke time više nisu kandidati za čišćenje. Zaključavanje prilike znači da od dvije istovremene predaje istog umjetnika druga dobiva `409 ALREADY_APPLIED`. Ugovor rute opisan je u [API dokumentaciji prijava](api/applications.md#post-opportunitiesopportunityidapplications).
+
+**Statistika organizatora:** `GET /api/v1/me/statistics` ograničen je na
+organizatora iz sesije i računa se na zahtjev kroz tri agregatna SQL upita.
+Upiti grupiraju prijave po području umjetnosti i prilici te broje različite
+umjetnike s prihvaćenim prijavama. Organizatoru se vraćaju samo njegove prilike;
+povučene prijave se isključuju, a arhivirane prilike i prilike bez prijava ostaju
+uključene. Postojeći indeksi za dohvat su `ix_opp_organizer` i
+`ix_app_opp_status`; ne uvode se tablice ni indeksi za pohranu statistike.
+Prijave po prilici broje se podupitom za svaku priliku organizatora, pa se
+tablica `applications` čita samo kroz `ix_app_opp_status`, a ne cijela.
 
 <details>
 <summary><strong>Odabir lokacije, provjera valjanosti i podnošenje prijave</strong></summary>
@@ -306,6 +334,44 @@ u testovima je isključen i testovi pozivaju `closeExpired()` izravno. Naredbu n
 bazi pokriva [integracijski test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityAutoCloseIntegrationTest.java),
 a raspored i isključivanje [jedinični test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityAutoCloseJobTest.java).
 
+**Prijava (`applications.status`).** Prijava počinje u `SUBMITTED`. Organizator-vlasnik može je
+prebaciti u `UNDER_REVIEW`, zatražiti dopunu (`NEEDS_INFO`) uz poruku, prihvatiti (`ACCEPTED`) ili
+odbiti (`REJECTED`) prema [matrici prijelaza](api/applications.md#dopušteni-prijelazi). Kad izmjena
+zahtjeva prilike učini prijavu u `SUBMITTED` ili `UNDER_REVIEW` neusklađenom, sustav je sam prebacuje
+u `NEEDS_INFO` s generiranom porukom. Iz `NEEDS_INFO`
+umjetnik je može ponovno predati (`SUBMITTED`) ili je organizator može odbiti. Umjetnik može povući
+prijavu iz `SUBMITTED`, `UNDER_REVIEW` ili `NEEDS_INFO`; `ACCEPTED`, `REJECTED` i `WITHDRAWN` završna
+su stanja. Neispravan prijelaz vraća `INVALID_STATUS_TRANSITION`; poruka je obavezna za `NEEDS_INFO`
+i `REJECTED`. Promjena statusa, poruka i povijest spremaju se u jednoj transakciji, a odluka
+postavlja `decidedAt`. Administrator smije pregledavati popis prijava, ali ne smije mijenjati njihov
+status.
+
+```mermaid
+stateDiagram-v2
+    [*] --> SUBMITTED: predaja umjetnika
+    SUBMITTED --> UNDER_REVIEW: organizator započinje pregled
+    SUBMITTED --> NEEDS_INFO: organizator traži dopunu
+    SUBMITTED --> NEEDS_INFO: izmjena zahtjeva (sustav)
+    SUBMITTED --> ACCEPTED: organizator prihvaća
+    SUBMITTED --> REJECTED: organizator odbija
+    UNDER_REVIEW --> NEEDS_INFO: organizator traži dopunu
+    UNDER_REVIEW --> NEEDS_INFO: izmjena zahtjeva (sustav)
+    UNDER_REVIEW --> ACCEPTED: organizator prihvaća
+    UNDER_REVIEW --> REJECTED: organizator odbija
+    NEEDS_INFO --> SUBMITTED: umjetnik ponovno predaje
+    NEEDS_INFO --> REJECTED: organizator odbija
+    SUBMITTED --> WITHDRAWN: umjetnik povlači
+    UNDER_REVIEW --> WITHDRAWN: umjetnik povlači
+    NEEDS_INFO --> WITHDRAWN: umjetnik povlači
+    ACCEPTED --> [*]
+    REJECTED --> [*]
+    WITHDRAWN --> [*]
+```
+
+**PlantUML izvor:** [stanja prijave](puml/4-8-artconnect-application-SM.puml).
+Prijelaze odluke pokriva [jedinični test politike](../backend/src/test/java/hr/fer/artconnect/application/ApplicationStatusPolicyTest.java),
+a HTTP odgovore i zapis povijesti [integracijski test](../backend/src/test/java/hr/fer/artconnect/application/ApplicationOrganizerIntegrationTest.java).
+
 Vlasnik stanja je korisnički račun (`users.status`). Nova Google prijava stvara
 račun u stanju `ONBOARDING`, dok pozvani račun ima unaprijed zadanu ulogu.
 Jednokratni odabir uloge aktivira novi račun i osvježava prava u istoj sesiji.
@@ -342,6 +408,18 @@ Ponovna prijava nakon brisanja stvara novi račun, a ne oživljava obrisani red.
 **Analiza primjera:** Dvije regije opisuju neovisne aspekte modeliranog sustava: način koordinacije kriznog događaja i opaženu dostupnost usluge. Izvode se paralelno; aktivni krizni događaj može postojati uz normalno ili ograničeno pružanje usluge. Grane nakon oporavka poslužiteljskog sustava uzimaju u obzir da pružatelj karte možda i dalje nije dostupan. Prijelazi stanja imaju imenovane okidače ili uvjete umjesto da budu samo popis zaslona. Ovaj oblik koristite samo ako aplikacija stvarno održava ili pouzdano izvodi obje vrste stanja. Projekt čiji važan životni ciklus pripada prijavi, rezervaciji ili narudžbi treba modelirati taj objekt; složenost dijagrama nije kriterij vrednovanja. Pri završnom pregledu model stanja usporedite s ponašanjem koje pokrenuta aplikacija stvarno podržava.
 
 </details>
+
+### 4.4.3 Automatski mjesečni izvještaj (REP-01)
+
+`MonthlyReportJob` poziva `MonthlyReportService` prvog dana u mjesecu u 01:00. Izraz `0 0 1 1 * *` primjenjuje se u zoni `Europe/Zagreb`. Posao iz aplikacijskog `Clock` objekta određuje prethodni mjesec. Nakon uspjeha u log zapisuje mjesec i svih šest brojki. Nakon greške zapisuje `ERROR`, a raspored ostaje aktivan.
+
+Servis kao početak i kraj uzima lokalnu ponoć prvog dana izvještajnog i sljedećeg mjeseca. Obje granice zasebno pretvara u trenutke kako bi primijenio ispravan vremenski pomak pri promjeni sata. Nove stavke broji od početka uključivo do kraja isključivo. Ukupne broji od početka evidencije do iste završne granice.
+
+- Umjetnik se broji prema `users.created_at` uz trenutačnu ulogu `ARTIST` i status `ACTIVE` ili `BLOCKED`.
+- Prilika se broji prema `opportunities.published_at`, uključujući arhivirane i skrivene. Prazan datum objave izostavlja priliku iz izračuna.
+- Prijava se broji prema `applications.created_at`, uključujući povučene. Dopuna mijenja `submitted_at` na istom redu. Ponovna prijava nakon povlačenja nastaje kao novi red.
+
+Jedna SQL naredba u transakciji izračuna brojke i spremi ih u `monthly_reports`. Pri ponovnom izračunu `ON CONFLICT (period_month) DO UPDATE` zadržava ID postojećeg reda i ažurira brojke, vrijeme generiranja i oznaku izvora. Brojke odražavaju trenutačno stanje baze, pa se pri ponovnom izračunu mogu promijeniti nakon promjene uloge ili statusa korisnika. Administratorski GET samo čita spremljene redove. [API dokumentacija izvještaja](api/reports.md#get-adminreports)
 
 ## 4.5 Zapisi arhitekturnih odluka
 
@@ -441,9 +519,15 @@ Ovdje su pravila koja vrijede u cijelom sustavu. Zajednički kod backenda je u p
 
 Provjera da sesija preživi ponovno pokretanje backenda opisana je u [poglavlju 5](5-Ispitivanje.md#provjera-fnd-04--18-10-2026).
 
-### Vidljivost prilika
+### Vidljivost sadržaja
 
-Jedno pravilo (`OpportunityVisibilityPolicy`) određuje tko vidi priliku. Vlasnik i administrator vide je uvijek. Ostali, uključujući neprijavljene, vide samo objavljene prilike (`OPEN`, `CLOSED`, `SELECTION`, `FINISHED`) koje nisu arhivirane ni skrivene i čiji organizator nije blokiran. Iznimka je umjetnik koji ima prijavu na priliku (u bilo kojem statusu, i povučenu): on vidi i arhiviranu priliku, uz ista ostala pravila. Postoji li prijava, pravilo pita modul prijava preko sučelja `OpportunityApplicantLookup`, i to samo za arhiviranu priliku, pa modul prilika ne ovisi o modulu prijava. Za priliku koju korisnik ne smije vidjeti API vraća `404`, isto kao za nepostojeću.
+Zajedničko pravilo `VisibilityPolicy` (paket `auth.service`) određuje što se smije pokazati nakon administratorskih radnji: sadržaj blokiranog korisnika vidi samo administrator, a sadržaj skriven od administratora (`hidden_by_admin`) samo njegov vlasnik i administrator. Pravila modula grade se na njemu i ne mogu ga zaobići:
+
+- **Prilike** (`OpportunityVisibilityPolicy`): vlasnik i administrator vide priliku u svakom statusu. Ostali, uključujući neprijavljene, vide samo objavljene prilike (`OPEN`, `CLOSED`, `SELECTION`, `FINISHED`) koje nisu arhivirane. Iznimka je umjetnik koji ima prijavu na priliku (u bilo kojem statusu, i povučenu): on vidi i arhiviranu priliku. Postoji li prijava, pravilo pita modul prijava preko sučelja `OpportunityApplicantLookup`, i to samo za arhiviranu priliku, pa modul prilika ne ovisi o modulu prijava. Isto pravilo koriste detalj prilike, njezini zahtjevi i predaja prijave.
+- **Portfolio** (`ArtworkVisibilityPolicy`): javni profil i djela ima samo aktivan umjetnik. Ostali vide samo njegova `PUBLIC` djela, a vlasnik i administrator i privatna. Organizator vidi sliku privatnog djela priloženog uz prijavu na njegovu priliku, ali ne i skriveno djelo ni djelo blokiranog umjetnika.
+- **Javna pretraga prilika** isto pravilo izražava SQL uvjetima (`archived = false`, `hidden_by_admin = false`, organizator nije `BLOCKED`) i zato koristi djelomični indeks `ix_opp_public`. Pretraga je jednaka za sve pozivatelje, pa ni vlasnik ni administrator u njoj ne vide skrivene prilike.
+
+Pravilo se računa iz trenutačnog stanja pri svakom zahtjevu, pa je sadržaj odblokiranog korisnika odmah ponovno vidljiv. Za sadržaj koji korisnik ne smije vidjeti API vraća `404`, isto kao za nepostojeći, kako se ne bi otkrilo da postoji. Zahtjev samog blokiranog korisnika `OnboardingEnforcementFilter` odbija s `403 USER_BLOCKED` prije ovih pravila.
 
 ### Greške
 

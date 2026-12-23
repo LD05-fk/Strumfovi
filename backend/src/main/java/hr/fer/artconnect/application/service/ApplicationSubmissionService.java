@@ -8,7 +8,6 @@ import hr.fer.artconnect.application.domain.ApplicationRequirement;
 import hr.fer.artconnect.application.domain.ApplicationRequirementRepository;
 import hr.fer.artconnect.application.domain.ApplicationStatus;
 import hr.fer.artconnect.application.domain.ApplicationStatusHistory;
-import hr.fer.artconnect.application.domain.ApplicationStatusHistoryRepository;
 import hr.fer.artconnect.application.web.ApplicationDto;
 import hr.fer.artconnect.application.web.ApplicationInput;
 import hr.fer.artconnect.application.web.ApplicationItemInput;
@@ -44,7 +43,8 @@ public class ApplicationSubmissionService {
     private final OpportunityRepository opportunities;
     private final ApplicationRepository applications;
     private final ApplicationItemRepository applicationItems;
-    private final ApplicationStatusHistoryRepository history;
+    private final ApplicationStatusService statusService;
+    private final ApplicationQueryService queries;
     private final ApplicationRequirementRepository requirements;
     private final StoredFileRepository files;
     private final ArtworkRepository artworks;
@@ -56,7 +56,8 @@ public class ApplicationSubmissionService {
     private final Clock clock;
 
     public ApplicationSubmissionService(OpportunityRepository opportunities, ApplicationRepository applications,
-            ApplicationItemRepository applicationItems, ApplicationStatusHistoryRepository history,
+            ApplicationItemRepository applicationItems, ApplicationStatusService statusService,
+            ApplicationQueryService queries,
             ApplicationRequirementRepository requirements, StoredFileRepository files, ArtworkRepository artworks,
             ApplicationArtworkImages artworkImages, ApplicationItemsValidator validator, ApplicationMapper mapper,
             CurrentUserProvider currentUser, OpportunityVisibilityPolicy visibilityPolicy,
@@ -64,7 +65,8 @@ public class ApplicationSubmissionService {
         this.opportunities = opportunities;
         this.applications = applications;
         this.applicationItems = applicationItems;
-        this.history = history;
+        this.statusService = statusService;
+        this.queries = queries;
         this.requirements = requirements;
         this.files = files;
         this.artworks = artworks;
@@ -97,10 +99,59 @@ public class ApplicationSubmissionService {
         Application application = applications.save(Application.create(opportunity, artist));
         List<ApplicationItem> items = applicationItems.saveAll(
                 items(application, opportunityRequirements, input.items()));
-        ApplicationStatusHistory first = history.save(ApplicationStatusHistory.record(
-                application, null, ApplicationStatus.SUBMITTED, null, artist));
+        ApplicationStatusHistory first = statusService.recordTransition(application, null, null, artist);
 
         return mapper.toDto(application, items, opportunityRequirements, List.of(first), artworkImages.of(items));
+    }
+
+    /**
+     * Dopuna i ponovna predaja iz NEEDS_INFO, i nakon roka ili zatvaranja prilike. Stavke se zamjenjuju
+     * novima; datoteke koje više nisu priložene postaju nevezane. Redoslijed provjera: 404, 403, 409, 400.
+     */
+    @Transactional
+    public ApplicationDto resubmit(UUID applicationId, ApplicationInput input) {
+        User artist = currentUser.getCurrentUser();
+        // Prilika se zaključava prije prijave, istim redom kao izmjena zahtjeva, da se ne isprepletu.
+        UUID opportunityId = applications.findOpportunityId(applicationId)
+                .orElseThrow(ApplicationSubmissionService::notFound);
+        opportunities.findByIdForUpdate(opportunityId).orElseThrow(ApplicationSubmissionService::notFound);
+        Application application = ownForUpdate(applicationId, artist);
+
+        ApplicationStatus from = application.getStatus();
+        // Ako validacija ne prođe, transakcija se poništava zajedno s promjenom statusa.
+        application.resubmit();
+        List<ApplicationRequirement> opportunityRequirements =
+                requirements.findAllByOpportunity_IdOrderByPositionAsc(opportunityId);
+        validator.validate(opportunityRequirements, input.items(), artist.getId(), applicationId);
+
+        applicationItems.deleteAllByApplicationId(applicationId);
+        applicationItems.saveAll(items(application, opportunityRequirements, input.items()));
+        statusService.recordTransition(application, from, null, artist);
+        return queries.toDto(application);
+    }
+
+    /** Povlačenje iz SUBMITTED, UNDER_REVIEW ili NEEDS_INFO; stavke i datoteke ostaju vezane. */
+    @Transactional
+    public ApplicationDto withdraw(UUID applicationId) {
+        User artist = currentUser.getCurrentUser();
+        Application application = ownForUpdate(applicationId, artist);
+        ApplicationStatus from = application.getStatus();
+        application.withdraw();
+        statusService.recordTransition(application, from, null, artist);
+        return queries.toDto(application);
+    }
+
+    private Application ownForUpdate(UUID applicationId, User artist) {
+        Application application = applications.findByIdForUpdate(applicationId)
+                .orElseThrow(ApplicationSubmissionService::notFound);
+        if (!application.getArtist().getId().equals(artist.getId())) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Nemate pristup ovoj prijavi.");
+        }
+        return application;
+    }
+
+    private static ApiException notFound() {
+        return new ApiException(ErrorCode.NOT_FOUND, "Prijava nije pronađena.");
     }
 
     /** Redoslijed provjera: OPPORTUNITY_NOT_OPEN, zatim DEADLINE_PASSED, zatim ALREADY_APPLIED. */

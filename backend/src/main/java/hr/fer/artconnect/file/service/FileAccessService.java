@@ -1,5 +1,6 @@
 package hr.fer.artconnect.file.service;
 
+import hr.fer.artconnect.application.domain.ApplicationItemRepository;
 import hr.fer.artconnect.artwork.domain.Artwork;
 import hr.fer.artconnect.artwork.domain.ArtworkImage;
 import hr.fer.artconnect.artwork.domain.ArtworkImageRepository;
@@ -9,6 +10,7 @@ import hr.fer.artconnect.auth.CurrentUserProvider;
 import hr.fer.artconnect.auth.domain.User;
 import hr.fer.artconnect.auth.domain.UserRole;
 import hr.fer.artconnect.auth.domain.UserStatus;
+import hr.fer.artconnect.auth.service.VisibilityPolicy;
 import hr.fer.artconnect.common.ApiException;
 import hr.fer.artconnect.common.ErrorCode;
 import hr.fer.artconnect.file.domain.StoredFile;
@@ -26,15 +28,17 @@ public class FileAccessService {
     private static final Logger log = LoggerFactory.getLogger(FileAccessService.class);
 
     private final StoredFileRepository storedFiles;
+    private final ApplicationItemRepository applicationItems;
     private final ArtworkImageRepository artworkImages;
     private final ArtworkVisibilityPolicy visibilityPolicy;
     private final CurrentUserProvider currentUserProvider;
     private final FileStorageService fileStorage;
 
-    public FileAccessService(StoredFileRepository storedFiles, ArtworkImageRepository artworkImages,
-            ArtworkVisibilityPolicy visibilityPolicy, CurrentUserProvider currentUserProvider,
-            FileStorageService fileStorage) {
+    public FileAccessService(StoredFileRepository storedFiles, ApplicationItemRepository applicationItems,
+            ArtworkImageRepository artworkImages, ArtworkVisibilityPolicy visibilityPolicy,
+            CurrentUserProvider currentUserProvider, FileStorageService fileStorage) {
         this.storedFiles = storedFiles;
+        this.applicationItems = applicationItems;
         this.artworkImages = artworkImages;
         this.visibilityPolicy = visibilityPolicy;
         this.currentUserProvider = currentUserProvider;
@@ -74,18 +78,42 @@ public class FileAccessService {
             }
             return false;
         }
-        if (!visibilityPolicy.canViewArtwork(artwork, viewer)) {
+        if (!visibilityPolicy.canViewArtwork(artwork, viewer) && !canViewAsOrganizerOfApplication(artwork, viewer)) {
             throw notFound();
         }
         return isPublicArtwork(artwork);
     }
 
-    /** Prilog prijave: u Fazi 1 samo vlasnik i administrator, organizatora dodaje APP-04-BE3. */
+    // Organizator vidi privatnu sliku djela priloženog uz prijavu na njegovu priliku, ali ne i skriveno djelo
+    // ni djelo blokiranog umjetnika.
+    private boolean canViewAsOrganizerOfApplication(Artwork artwork, User viewer) {
+        User artist = artwork.getArtist();
+        return artist.getStatus() == UserStatus.ACTIVE
+                && VisibilityPolicy.canViewContent(artist, artwork.isHiddenByAdmin(), viewer)
+                && isOrganizerOfAttachedArtwork(artwork, viewer);
+    }
+
     private boolean resolveAttachmentAccess(StoredFile file, User viewer) {
-        if (!isOwnerOrAdministrator(file, viewer)) {
+        if (!isOwnerOrAdministrator(file, viewer) && !isOrganizerOfAttachedFile(file, viewer)) {
             throw new ApiException(ErrorCode.FORBIDDEN, "Nemate pravo pristupa ovoj datoteci.");
         }
         return false;
+    }
+
+    private boolean isOrganizerOfAttachedFile(StoredFile file, User viewer) {
+        return isOrganizer(viewer)
+                && applicationItems.existsByFile_IdAndApplication_Opportunity_Organizer_Id(
+                        file.getId(), viewer.getId());
+    }
+
+    private boolean isOrganizerOfAttachedArtwork(Artwork artwork, User viewer) {
+        return isOrganizer(viewer)
+                && applicationItems.existsByArtwork_IdAndApplication_Opportunity_Organizer_Id(
+                        artwork.getId(), viewer.getId());
+    }
+
+    private static boolean isOrganizer(User viewer) {
+        return viewer != null && viewer.getRole() == UserRole.ORGANIZER;
     }
 
     private static boolean isPublicArtwork(Artwork artwork) {

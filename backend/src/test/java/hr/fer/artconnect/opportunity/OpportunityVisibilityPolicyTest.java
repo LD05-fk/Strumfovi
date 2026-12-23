@@ -72,10 +72,11 @@ class OpportunityVisibilityPolicyTest {
                                 .as("applicant: %s, archived=%s, hidden=%s, organizer=%s",
                                         status, archived, hidden, organizerStatus)
                                 .isEqualTo(visibleToApplicant);
+                        // Priliku blokiranog organizatora vidi samo administrator (VisibilityPolicy).
                         assertThat(policy.canView(opportunity, owner))
                                 .as("owner: %s, archived=%s, hidden=%s, organizer=%s",
                                         status, archived, hidden, organizerStatus)
-                                .isTrue();
+                                .isEqualTo(organizerStatus != UserStatus.BLOCKED);
                         assertThat(policy.canView(opportunity, admin))
                                 .as("admin: %s, archived=%s, hidden=%s, organizer=%s",
                                         status, archived, hidden, organizerStatus)

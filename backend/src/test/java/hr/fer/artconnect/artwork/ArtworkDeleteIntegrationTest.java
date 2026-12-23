@@ -14,6 +14,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +35,20 @@ class ArtworkDeleteIntegrationTest extends IntegrationTestBase {
 
     @Autowired
     FileStorageService fileStorage;
+
+    private Path originalRoot;
+
+    // FileStorageService dijele svi testovi na IntegrationTestBase, pa se korijen preusmjeren
+    // na @TempDir mora vratiti; inače kasniji testovi traže datoteke u obrisanom direktoriju.
+    @BeforeEach
+    void rememberStorageRoot() {
+        originalRoot = (Path) ReflectionTestUtils.getField(fileStorage, "root");
+    }
+
+    @AfterEach
+    void restoreStorageRoot() {
+        ReflectionTestUtils.setField(fileStorage, "root", originalRoot);
+    }
 
     @Test
     void briseDjeloSlikeMetapodatkeIDatotekeNakonCommita() throws Exception {

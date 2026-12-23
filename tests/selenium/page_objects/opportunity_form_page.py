@@ -156,17 +156,34 @@ class OpportunityFormPage(BasePage):
         return self.wait_visible((By.ID, error_id)).text
 
     def set_requirement_type(self, index, label):
-        self.click((By.ID, f"requirement-{index}-type"))
-        self.click(
-            (
-                By.XPATH,
-                f"//*[@role='option' and normalize-space()='{label}']",
+        field_locator = (By.ID, f"requirement-{index}-type")
+        self.click(field_locator)
+        listbox_id = WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.find_element(*field_locator).get_attribute(
+                "aria-controls"
             )
+        )
+        listbox = self.wait_visible((By.ID, listbox_id))
+        option = WebDriverWait(self.driver, 10).until(
+            lambda _: next(
+                (
+                    option
+                    for option in listbox.find_elements(
+                        By.CSS_SELECTOR, "[role='option']"
+                    )
+                    if option.is_displayed() and option.text.strip() == label
+                ),
+                False,
+            )
+        )
+        option.click()
+        WebDriverWait(self.driver, 10).until(
+            lambda _: self.requirement_types()[index] == label
         )
 
     def requirement_types(self):
         return [
-            self.wait_visible((By.ID, f"requirement-{index}-type")).text
+            self.wait_visible((By.ID, f"requirement-{index}-type")).text.strip()
             for index, _ in enumerate(self.requirement_labels())
         ]
 

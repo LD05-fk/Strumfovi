@@ -460,6 +460,69 @@ paths:
           description: FORBIDDEN (tuđa prijava ili tuđa prilika), USER_BLOCKED ili ONBOARDING_REQUIRED
         '404':
           description: NOT_FOUND — prijava ne postoji
+    put:
+      tags:
+      - application-controller
+      operationId: resubmit
+      description: Dopuna i ponovna predaja prijave iz NEEDS_INFO, i nakon roka; stavke se zamjenjuju novima.
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationInput'
+        required: true
+      responses:
+        '200':
+          description: Prijava je ponovno predana (status SUBMITTED)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDto'
+        '400':
+          description: VALIDATION_ERROR — tijelo ili stavke ne zadovoljavaju pravila
+        '401':
+          description: UNAUTHENTICATED
+        '403':
+          description: FORBIDDEN (uloga nije ARTIST ili tuđa prijava), USER_BLOCKED ili ONBOARDING_REQUIRED
+        '404':
+          description: NOT_FOUND — prijava ne postoji
+        '409':
+          description: INVALID_STATUS_TRANSITION — prijava nije u statusu NEEDS_INFO
+  /api/v1/applications/{applicationId}/withdraw:
+    post:
+      tags:
+      - application-controller
+      operationId: withdraw
+      description: Povlačenje prijave iz SUBMITTED, UNDER_REVIEW ili NEEDS_INFO; stavke ostaju zapisane.
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Prijava je povučena (status WITHDRAWN)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDto'
+        '401':
+          description: UNAUTHENTICATED
+        '403':
+          description: FORBIDDEN (uloga nije ARTIST ili tuđa prijava), USER_BLOCKED ili ONBOARDING_REQUIRED
+        '404':
+          description: NOT_FOUND — prijava ne postoji
+        '409':
+          description: INVALID_STATUS_TRANSITION — prijava je ACCEPTED, REJECTED ili WITHDRAWN
   /api/v1/me/applications:
     get:
       tags:
@@ -648,6 +711,45 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/CatalogItem'
+  /api/v1/admin/settings:
+    get:
+      tags:
+      - admin-settings-controller
+      operationId: getAdminSettings
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/UploadLimits'
+        '401':
+          description: UNAUTHENTICATED
+        '403':
+          description: FORBIDDEN
+    put:
+      tags:
+      - admin-settings-controller
+      operationId: updateAdminSettings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadLimits'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/UploadLimits'
+        '400':
+          description: VALIDATION_ERROR
+        '401':
+          description: UNAUTHENTICATED
+        '403':
+          description: FORBIDDEN
   /api/v1/settings/public:
     get:
       tags:
@@ -747,20 +849,35 @@ paths:
       tags:
       - file-controller
       operationId: downloadFile
+      description: Javna ruta; ako postoji sesija, pristup se određuje prema pravilima datoteke.
+      security: []
       parameters:
       - name: fileId
         in: path
         required: true
         schema:
           type: string
+          format: uuid
       responses:
         '200':
-          description: OK
+          description: Sadržaj datoteke
           content:
-            '*/*':
+            image/jpeg:
               schema:
                 type: string
                 format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: FORBIDDEN, datoteka postoji ali pozivatelj nema pravo pristupa
+        '404':
+          description: NOT_FOUND, datoteka ne postoji ili slika nije vidljiva pozivatelju
   /api/v1/files:
     post:
       tags:
@@ -873,6 +990,47 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/PageResponseCatalogItem'
+  /api/v1/admin/reports:
+    get:
+      tags:
+      - monthly-report-controller
+      operationId: getReports
+      description: Administrator dohvaća spremljene mjesečne izvještaje od najnovijeg prema najstarijem.
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+      - name: pageSize
+        in: query
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: Stranica spremljenih izvještaja
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonthlyReportPage'
+        '400':
+          description: VALIDATION_ERROR za neispravne parametre straničenja
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
   /api/v1/admin/users:
     get:
       tags:
@@ -981,6 +1139,11 @@ paths:
         '200':
           description: OK
 components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: SESSION
   responses:
     AdminInvalidUserId:
       description: VALIDATION_ERROR za neispravan UUID korisnika
@@ -1558,18 +1721,34 @@ components:
         artworkMaxImageBytes:
           type: integer
           format: int64
+          minimum: 102400
+          maximum: 52428800
         artworkMaxImages:
           type: integer
           format: int32
+          minimum: 1
+          maximum: 10
         applicationMaxImageBytes:
           type: integer
           format: int64
+          minimum: 102400
+          maximum: 52428800
         applicationMaxPdfBytes:
           type: integer
           format: int64
+          minimum: 102400
+          maximum: 52428800
         applicationMaxFiles:
           type: integer
           format: int32
+          minimum: 1
+          maximum: 30
+      required:
+      - artworkMaxImageBytes
+      - artworkMaxImages
+      - applicationMaxImageBytes
+      - applicationMaxPdfBytes
+      - applicationMaxFiles
     PageRequestParams:
       type: object
       properties:
@@ -1594,6 +1773,51 @@ components:
         total:
           type: integer
           format: int64
+    MonthlyReport:
+      type: object
+      required: [id, periodMonth, newArtists, totalArtists, newOpportunities, totalOpportunities, newApplications, totalApplications, generatedAt, automatic]
+      properties:
+        id:
+          type: string
+          format: uuid
+        periodMonth:
+          type: string
+          pattern: '^\d{4}-\d{2}$'
+          example: '2026-12'
+        newArtists:
+          type: integer
+          format: int32
+        totalArtists:
+          type: integer
+          format: int32
+        newOpportunities:
+          type: integer
+          format: int32
+        totalOpportunities:
+          type: integer
+          format: int32
+        newApplications:
+          type: integer
+          format: int32
+        totalApplications:
+          type: integer
+          format: int32
+        generatedAt:
+          type: string
+          format: date-time
+        automatic:
+          type: boolean
+          description: True ako u spremljenom izvještaju nema ID-ja korisnika koji ga je generirao.
+    MonthlyReportPage:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthlyReport'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
     PageResponseCatalogItem:
       type: object
       properties:

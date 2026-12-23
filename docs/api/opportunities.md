@@ -348,8 +348,15 @@ Tijelo je `{ "items": [...] }` s najviše 20 stavki. Svaka stavka ima
 `LINK` ili `PORTFOLIO_WORKS`), `maxCount` (1–10) i `required`. Neobavezni `id`
 određuje postojeću stavku za ažuriranje; bez `id` ili s `id: null` umeće se
 nova stavka. Izostavljene postojeće stavke brišu se zajedno s odgovorima i
-prilozima. Ažuriranje postojeće stavke zadržava odgovore i priloge postojećih
-prijava, uključujući i pri promjeni vrste. Position je indeks stavke u nizu,
+prilozima. Ažuriranje postojeće stavke zadržava odgovore i priloge, osim ako
+se promijeni `type`: tada se brišu svi pripadajući retci `application_items`
+(tekst, poveznice i veze na datoteke ili djela). Sami zapisi datoteka i djela
+ostaju u bazi, ali više nisu povezani s prijavom. Nakon spremanja novih
+zahtjeva sustav provjerava prijave u statusima `SUBMITTED` i `UNDER_REVIEW`;
+one koje više ne zadovoljavaju zahtjeve prelaze u `NEEDS_INFO` s generiranom
+porukom vidljivom umjetniku i sistemskim zapisom povijesti. Prijave u drugim
+statusima ostaju nepromijenjene. `affectedApplications` je broj prijava koje
+su ovim pozivom prešle u `NEEDS_INFO`. Position je indeks stavke u nizu,
 počevši od nule. Isti ID ne smije se ponoviti niti pripadati drugoj prilici.
 Svaka greška `400` vraća
 `VALIDATION_ERROR` u zajedničkoj omotnici; `details[].field` je
@@ -358,9 +365,10 @@ odnosno `items` za više od 20 stavki ili prekoračen zbroj datotečnih stavki.
 
 Zbroj `maxCount` svih stavki tipa `IMAGES` i `PDF` ne smije biti veći od
 `upload.application.maxFiles` u `system_settings` (zadano 10). Cijela zamjena
-obavlja se u jednoj transakciji uz zaključavanje prilike; neispravan zahtjev
+i provjera prijava obavljaju se u jednoj transakciji uz zaključavanje prilike;
+time se predaja prijave i izmjena zahtjeva serijaliziraju. Neispravan zahtjev
 ne mijenja spremljeni popis. Odgovor `200` sadrži `{ "data": Requirement[],
-"affectedApplications": 0 }`.
+"affectedApplications": integer }`.
 
 ```json
 {
@@ -373,7 +381,7 @@ ne mijenja spremljeni popis. Odgovor `200` sadrži `{ "data": Requirement[],
 
 | HTTP | Kod | Razlog |
 | --- | --- | --- |
-| 200 | — | Popis zahtjeva zamijenjen |
+| 200 | — | Popis zahtjeva zamijenjen; neusklađene neodlučene prijave prelaze u `NEEDS_INFO` |
 | 400 | `VALIDATION_ERROR` | Neispravna stavka, ID ili zbroj datotečnih stavki |
 | 401 | `UNAUTHENTICATED` | Nema valjane sesije |
 | 403 | `FORBIDDEN` | Korisnik nije vlasnik, nema ulogu organizatora, račun nije aktivan ili je CSRF token nevaljan |
