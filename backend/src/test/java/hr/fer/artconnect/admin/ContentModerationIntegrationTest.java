@@ -177,6 +177,72 @@ class ContentModerationIntegrationTest extends IntegrationTestBase {
         assertThat(artworkRow(artwork).get("hidden_by_admin")).isEqualTo(false);
     }
 
+    @Test
+    void skriveniSadrzajFiltriraTipStraniciMjesovitiSkupISortiraPoVremenuSkrivanja() throws Exception {
+        UUID olderOpportunity = opportunity();
+        UUID newerOpportunity = opportunity();
+        UUID olderArtwork = artwork("PRIVATE");
+        UUID newerArtwork = artwork("PUBLIC");
+        OffsetDateTime older = OffsetDateTime.parse("2026-10-01T10:00:00Z");
+        OffsetDateTime artworkTime = OffsetDateTime.parse("2026-10-02T10:00:00Z");
+        OffsetDateTime newer = OffsetDateTime.parse("2026-10-03T10:00:00Z");
+        jdbc.update("UPDATE opportunities SET hidden_by_admin = true, hidden_at = ? WHERE id = ?",
+                older, olderOpportunity);
+        jdbc.update("UPDATE opportunities SET hidden_by_admin = true, hidden_at = ? WHERE id = ?",
+                newer, newerOpportunity);
+        jdbc.update("UPDATE artworks SET hidden_by_admin = true, hidden_at = ? WHERE id = ?",
+                older, olderArtwork);
+        jdbc.update("UPDATE artworks SET hidden_by_admin = true, hidden_at = ? WHERE id = ?",
+                artworkTime, newerArtwork);
+
+        mockMvc.perform(get("/api/v1/admin/hidden-content").with(as(admin)).param("pageSize", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(3))
+                .andExpect(jsonPath("$.data[0].id").value(newerOpportunity.toString()))
+                .andExpect(jsonPath("$.data[0].type").value("OPPORTUNITY"))
+                .andExpect(jsonPath("$.data[0].owner.id").value(organizer.toString()))
+                .andExpect(jsonPath("$.data[0].owner.displayName").value("Test korisnik"))
+                .andExpect(jsonPath("$.data[1].id").value(newerArtwork.toString()))
+                .andExpect(jsonPath("$.data[1].type").value("ARTWORK"))
+                .andExpect(jsonPath("$.data[1].owner.id").value(artist.toString()))
+                .andExpect(jsonPath("$.data[2].id").value(olderArtwork.toString()))
+                .andExpect(jsonPath("$.meta.page").value(1))
+                .andExpect(jsonPath("$.meta.pageSize").value(3))
+                .andExpect(jsonPath("$.meta.total").value(4));
+
+        mockMvc.perform(get("/api/v1/admin/hidden-content").with(as(admin))
+                        .param("type", "OPPORTUNITY").param("page", "2").param("pageSize", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].id").value(olderOpportunity.toString()))
+                .andExpect(jsonPath("$.data[0].type").value("OPPORTUNITY"))
+                .andExpect(jsonPath("$.meta.page").value(2))
+                .andExpect(jsonPath("$.meta.pageSize").value(1))
+                .andExpect(jsonPath("$.meta.total").value(2));
+
+        mockMvc.perform(get("/api/v1/admin/hidden-content").with(as(admin))
+                        .param("type", "ARTWORK").param("pageSize", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].id").value(newerArtwork.toString()))
+                .andExpect(jsonPath("$.data[0].type").value("ARTWORK"))
+                .andExpect(jsonPath("$.meta.total").value(2));
+    }
+
+    @Test
+    void popisSkrivenogSadrzajaValidiraTipIZahtijevaAdministratora() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/hidden-content").with(as(organizer)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
+        mockMvc.perform(get("/api/v1/admin/hidden-content").with(anonymous()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("UNAUTHENTICATED"));
+        mockMvc.perform(get("/api/v1/admin/hidden-content").with(as(admin)).param("type", "UNKNOWN"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.error.details[0].field").value("type"));
+    }
+
     private ResultActions moderate(String type, UUID id, String action) throws Exception {
         return mockMvc.perform(post("/api/v1/admin/{type}/{id}/{action}", type, id, action)
                 .with(as(admin)).with(withCsrf()));

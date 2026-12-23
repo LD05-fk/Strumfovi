@@ -1049,6 +1049,53 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/PageResponseAdminUser'
+  /api/v1/admin/hidden-content:
+    get:
+      tags:
+      - admin-content-controller
+      operationId: getHiddenContent
+      description: Vraća objedinjeni stranični popis sadržaja skrivenog od administratora, najnovije skriveno prvo.
+      parameters:
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - OPPORTUNITY
+          - ARTWORK
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: Skriveni sadržaj
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HiddenContentPage'
+        '400':
+          description: VALIDATION_ERROR za neispravne filtre ili straničenje
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
   /api/v1/admin/users/{userId}/block:
     post:
       tags:
@@ -2294,6 +2341,59 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AdminUser'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+    UserSummary:
+      type: object
+      required:
+      - id
+      - displayName
+      - avatarUrl
+      - deleted
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+        deleted:
+          type: boolean
+    HiddenContent:
+      type: object
+      required:
+      - type
+      - id
+      - title
+      - owner
+      - hiddenAt
+      properties:
+        type:
+          type: string
+          enum:
+          - OPPORTUNITY
+          - ARTWORK
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        owner:
+          $ref: '#/components/schemas/UserSummary'
+        hiddenAt:
+          type: string
+          format: date-time
+    HiddenContentPage:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/HiddenContent'
         meta:
           $ref: '#/components/schemas/PageMeta'
     ApplicationItemInput:

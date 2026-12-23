@@ -171,6 +171,51 @@ podatke djela priloženog prije skrivanja, ali ne može otvoriti njegove slike (
 Greške: `400 VALIDATION_ERROR` (neispravan UUID), `401 UNAUTHENTICATED`,
 `403 FORBIDDEN` (nije `ADMIN`), `404 NOT_FOUND` (prilika ili djelo ne postoji).
 
+### GET /api/v1/admin/hidden-content
+
+Vraća objedinjeni stranični popis prilika i djela sa `hidden_by_admin = true`.
+Zahtijeva valjanu sesiju i ulogu `ADMIN`; GET ne traži CSRF token.
+
+- `type`: neobavezan filtar `OPPORTUNITY` ili `ARTWORK`.
+- `page`: najmanje 1, zadano 1. `pageSize`: 1–100, zadano 20.
+- Redoslijed: `hiddenAt DESC`, zatim `type ASC` i `id ASC` za stabilan redoslijed
+  kod jednakog vremena skrivanja.
+- `meta.total` broji sve skrivene zapise koji odgovaraju filtru prije
+  straničenja.
+
+Odgovor `200 OK` je `HiddenContentPage`:
+
+```json
+{
+  "data": [
+    {
+      "type": "OPPORTUNITY",
+      "id": "8f1c2a4e-5b6d-4e7f-9a0b-1c2d3e4f5a6b",
+      "title": "Natječaj za izložbu",
+      "owner": {
+        "id": "5b6d4e7f-9a0b-1c2d-3e4f-5a6b8f1c2a4e",
+        "displayName": "Marko Horvat",
+        "avatarUrl": null,
+        "deleted": false
+      },
+      "hiddenAt": "2026-10-02T10:00:00Z"
+    }
+  ],
+  "meta": { "page": 1, "pageSize": 20, "total": 1 }
+}
+```
+
+`owner` je sažetak vlasnika iz `UserSummary`. Ako je vlasnik obrisan,
+`displayName` je `"Obrisani korisnik"`, `avatarUrl` je `null`, a `deleted` je
+`true`. Skriveni skup obuhvaća prilike neovisno o statusu i djela neovisno o
+vidljivosti.
+
+| Status | Kod | Razlog |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | nepoznata vrijednost `type` ili neispravno straničenje |
+| 401 | `UNAUTHENTICATED` | nema valjane sesije |
+| 403 | `FORBIDDEN` | prijavljeni korisnik nema ulogu `ADMIN` |
+
 ## Administracija šifrarnika
 
 ADM-04-BE1 (#218) dodaje upravljanje područjima umjetnosti i vrstama prilika.
