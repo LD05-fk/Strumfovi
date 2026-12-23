@@ -315,6 +315,24 @@ export const hr = {
       'Naziv organizacije smije imati najviše 200 znakova.',
   },
 
+  statistics: {
+    pageTitle: 'Statistika',
+    acceptedArtists: 'Prihvaćeni umjetnici',
+    acceptedArtistsHelper:
+      'Različiti umjetnici s barem jednom prihvaćenom prijavom.',
+    applicationsByArtField: 'Prijave po području umjetnosti',
+    artField: 'Područje',
+    applications: 'Prijave',
+    noApplications: 'Nema prijava.',
+    applicationsByOpportunity: 'Prijave po prilici',
+    opportunity: 'Prilika',
+    withdrawnApplicationsNote: 'Povučene prijave nisu uključene.',
+    noOpportunitiesTitle: 'Još nema prijava na tvoje prilike.',
+    noOpportunitiesDescription:
+      'Statistika će se pojaviti čim stignu prve prijave.',
+    createOpportunity: 'Nova prilika',
+  },
+
   opportunities: {
     pageTitle: 'Prilike',
     detail: {

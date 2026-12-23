@@ -38,3 +38,6 @@ databaseChangeLog:
   - include:
       file: changes/050-monthly-reports.yaml
       relativeToChangelogFile: true
+  - include:
+      file: changes/051-results-participations.yaml
+      relativeToChangelogFile: true

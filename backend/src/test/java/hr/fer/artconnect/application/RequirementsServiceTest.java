@@ -3,14 +3,24 @@ package hr.fer.artconnect.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import hr.fer.artconnect.application.domain.Application;
+import hr.fer.artconnect.application.domain.ApplicationItem;
+import hr.fer.artconnect.application.domain.ApplicationItemRepository;
+import hr.fer.artconnect.application.domain.ApplicationRepository;
 import hr.fer.artconnect.application.domain.ApplicationRequirement;
 import hr.fer.artconnect.application.domain.ApplicationRequirementRepository;
+import hr.fer.artconnect.application.domain.ApplicationStatus;
 import hr.fer.artconnect.application.domain.RequirementType;
+import hr.fer.artconnect.application.service.ApplicationStatusService;
+import hr.fer.artconnect.application.service.RequirementComplianceEvaluator;
 import hr.fer.artconnect.application.service.RequirementsService;
 import hr.fer.artconnect.application.web.RequirementInput;
 import hr.fer.artconnect.application.web.RequirementsUpdate;
@@ -49,6 +59,9 @@ class RequirementsServiceTest {
 
     private final OpportunityRepository opportunities = mock(OpportunityRepository.class);
     private final ApplicationRequirementRepository requirements = mock(ApplicationRequirementRepository.class);
+    private final ApplicationRepository applications = mock(ApplicationRepository.class);
+    private final ApplicationItemRepository applicationItems = mock(ApplicationItemRepository.class);
+    private final ApplicationStatusService statusService = mock(ApplicationStatusService.class);
     private final CurrentUserProvider currentUser = mock(CurrentUserProvider.class);
     private final SettingsService settings = mock(SettingsService.class);
     private final User owner = TestUsers.user(UUID.randomUUID(), "owner", "owner@test.hr",
@@ -56,7 +69,8 @@ class RequirementsServiceTest {
     private final Opportunity opportunity = Opportunity.create(owner, null, Set.of(), "Prilika", "Opis",
             NOW.plusDays(1), null, null, Location.online("https://example.org"), null, null, NOW);
     private final RequirementsService service = new RequirementsService(opportunities, requirements,
-            currentUser, new OpportunityVisibilityPolicy(mock(OpportunityApplicantLookup.class)), settings, CLOCK);
+            applications, applicationItems, statusService, new RequirementComplianceEvaluator(), currentUser,
+            new OpportunityVisibilityPolicy(mock(OpportunityApplicantLookup.class)), settings, CLOCK);
 
     @BeforeEach
     void setUp() {
@@ -64,6 +78,8 @@ class RequirementsServiceTest {
         when(currentUser.getCurrentUserForUpdate()).thenReturn(owner);
         when(opportunities.findByIdForUpdate(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
         when(settings.getUploadLimits()).thenReturn(new UploadLimits(1, 1, 1, 1, 10));
+        when(applications.findAllByOpportunity_IdAndStatusInForUpdate(eq(OPPORTUNITY_ID), anyCollection()))
+                .thenReturn(List.of());
     }
 
     @Test
@@ -168,8 +184,112 @@ class RequirementsServiceTest {
         verify(requirements, never()).deleteAll(any());
     }
 
+    @Test
+    void novaObaveznaStavkaPrebacujePredanuPrijavuUNeedsInfo() {
+        Application application = application(ApplicationStatus.SUBMITTED);
+        when(applications.findAllByOpportunity_IdAndStatusInForUpdate(eq(OPPORTUNITY_ID), anyCollection()))
+                .thenReturn(List.of(application));
+        when(requirements.findAllByOpportunity_IdOrderByPositionAsc(OPPORTUNITY_ID))
+                .thenReturn(List.of(), List.of(requirement("Motivacijsko pismo", RequirementType.TEXT, 0)));
+        when(requirements.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(applicationItems.findAllByApplication_IdIn(anyCollection())).thenReturn(List.of());
+
+        var result = service.replace(OPPORTUNITY_ID, new RequirementsUpdate(List.of(
+                input("Motivacijsko pismo", RequirementType.TEXT, 1))));
+
+        assertThat(result.affectedApplications()).isEqualTo(1);
+        assertThat(application.getStatus()).isEqualTo(ApplicationStatus.NEEDS_INFO);
+        assertThat(application.getStatusMessage()).contains("Motivacijsko pismo");
+        verify(statusService).recordTransition(eq(application), eq(ApplicationStatus.SUBMITTED),
+                eq(application.getStatusMessage()), isNull());
+    }
+
+    @Test
+    void neobaveznaStavkaPromijenjenaUObaveznuPrebacujePrijavuUNeedsInfo() {
+        ApplicationRequirement requirement = requirement("Poveznica", RequirementType.LINK, 0);
+        requirement.updateDetails("Poveznica", RequirementType.LINK, (short) 1, false, (short) 0);
+        Application application = application(ApplicationStatus.UNDER_REVIEW);
+        when(applications.findAllByOpportunity_IdAndStatusInForUpdate(eq(OPPORTUNITY_ID), anyCollection()))
+                .thenReturn(List.of(application));
+        when(requirements.findAllByOpportunity_IdOrderByPositionAsc(OPPORTUNITY_ID))
+                .thenReturn(List.of(requirement), List.of(requirement));
+        when(requirements.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(applicationItems.findAllByApplication_IdIn(anyCollection())).thenReturn(List.of());
+
+        var result = service.replace(OPPORTUNITY_ID, new RequirementsUpdate(List.of(
+                new RequirementInput(requirement.getId(), "Poveznica", RequirementType.LINK, 1, true))));
+
+        assertThat(result.affectedApplications()).isEqualTo(1);
+        assertThat(application.getStatus()).isEqualTo(ApplicationStatus.NEEDS_INFO);
+    }
+
+    @Test
+    void smanjenMaxCountPrebacujePrijavuKojaImaPrevišePrilogaUNeedsInfo() {
+        ApplicationRequirement requirement = requirement("Djela", RequirementType.TEXT, 0);
+        requirement.updateDetails("Djela", RequirementType.TEXT, (short) 2, false, (short) 0);
+        Application application = application(ApplicationStatus.UNDER_REVIEW);
+        when(applications.findAllByOpportunity_IdAndStatusInForUpdate(eq(OPPORTUNITY_ID), anyCollection()))
+                .thenReturn(List.of(application));
+        when(requirements.findAllByOpportunity_IdOrderByPositionAsc(OPPORTUNITY_ID))
+                .thenReturn(List.of(requirement), List.of(requirement));
+        when(requirements.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(applicationItems.findAllByApplication_IdIn(anyCollection())).thenReturn(List.of(
+                ApplicationItem.ofText(application, requirement, "Jedan", (short) 0),
+                ApplicationItem.ofText(application, requirement, "Dva", (short) 1)));
+
+        var result = service.replace(OPPORTUNITY_ID, new RequirementsUpdate(List.of(
+                new RequirementInput(requirement.getId(), "Djela", RequirementType.TEXT, 1, false))));
+
+        assertThat(result.affectedApplications()).isEqualTo(1);
+        assertThat(application.getStatus()).isEqualTo(ApplicationStatus.NEEDS_INFO);
+        assertThat(application.getStatusMessage()).contains("priloženo 2", "najviše 1");
+    }
+
+    @Test
+    void promjenaVrsteBrišeOdgovoreIProvjeravaNoviObavezniZahtjev() {
+        ApplicationRequirement requirement = requirement("Prilog", RequirementType.PDF, 0);
+        Application application = application(ApplicationStatus.SUBMITTED);
+        when(applications.findAllByOpportunity_IdAndStatusInForUpdate(eq(OPPORTUNITY_ID), anyCollection()))
+                .thenReturn(List.of(application));
+        when(requirements.findAllByOpportunity_IdOrderByPositionAsc(OPPORTUNITY_ID))
+                .thenReturn(List.of(requirement), List.of(requirement));
+        when(requirements.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(applicationItems.findAllByApplication_IdIn(anyCollection())).thenReturn(List.of());
+
+        var result = service.replace(OPPORTUNITY_ID, new RequirementsUpdate(List.of(
+                new RequirementInput(requirement.getId(), "Prilog", RequirementType.TEXT, 1, true))));
+
+        verify(applicationItems).deleteAllByRequirementIdIn(List.of(requirement.getId()));
+        assertThat(result.affectedApplications()).isEqualTo(1);
+        assertThat(application.getStatus()).isEqualTo(ApplicationStatus.NEEDS_INFO);
+    }
+
+    @Test
+    void brisanjeZahtjevaNePrebacujePrijavuUNeedsInfo() {
+        ApplicationRequirement requirement = requirement("Uvjet", RequirementType.TEXT, 0);
+        Application application = application(ApplicationStatus.SUBMITTED);
+        when(applications.findAllByOpportunity_IdAndStatusInForUpdate(eq(OPPORTUNITY_ID), anyCollection()))
+                .thenReturn(List.of(application));
+        when(requirements.findAllByOpportunity_IdOrderByPositionAsc(OPPORTUNITY_ID))
+                .thenReturn(List.of(requirement), List.of());
+
+        var result = service.replace(OPPORTUNITY_ID, new RequirementsUpdate(List.of()));
+
+        assertThat(result.affectedApplications()).isZero();
+        assertThat(application.getStatus()).isEqualTo(ApplicationStatus.SUBMITTED);
+        verify(statusService, never()).recordTransition(any(), any(), any(), any());
+    }
+
     private RequirementInput input(String label, RequirementType type, int maxCount) {
         return new RequirementInput(null, label, type, maxCount, true);
+    }
+
+    private Application application(ApplicationStatus status) {
+        Application application = Application.create(opportunity,
+                TestUsers.user(UUID.randomUUID(), "artist", "artist@test.hr", UserRole.ARTIST, UserStatus.ACTIVE));
+        ReflectionTestUtils.setField(application, "id", UUID.randomUUID());
+        ReflectionTestUtils.setField(application, "status", status);
+        return application;
     }
 
     private ApplicationRequirement requirement(String label, RequirementType type, int position) {

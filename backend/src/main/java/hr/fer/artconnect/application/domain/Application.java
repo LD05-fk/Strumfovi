@@ -1,6 +1,8 @@
 package hr.fer.artconnect.application.domain;
 
 import hr.fer.artconnect.auth.domain.User;
+import hr.fer.artconnect.common.ApiException;
+import hr.fer.artconnect.common.ErrorCode;
 import hr.fer.artconnect.opportunity.domain.Opportunity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,11 +18,16 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.OffsetDateTime;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
 @Table(name = "applications")
 public class Application {
+    private static final Set<ApplicationStatus> WITHDRAWABLE = EnumSet.of(
+            ApplicationStatus.SUBMITTED, ApplicationStatus.UNDER_REVIEW, ApplicationStatus.NEEDS_INFO);
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -62,19 +69,39 @@ public class Application {
         return application;
     }
 
-    /** Dopuna i ponovna predaja: status se vraća na SUBMITTED, a submitted_at pokazuje na zadnju predaju. */
+    /**
+     * Dopuna i ponovna predaja, samo iz NEEDS_INFO: status se vraća na SUBMITTED, a submitted_at
+     * pokazuje na zadnju predaju.
+     */
     public void resubmit() {
+        if (status != ApplicationStatus.NEEDS_INFO) {
+            throw new ApiException(ErrorCode.INVALID_STATUS_TRANSITION,
+                    "Dopuniti možete samo prijavu za koju je zatražena dopuna.");
+        }
         this.status = ApplicationStatus.SUBMITTED;
         this.statusMessage = null;
         this.submittedAt = OffsetDateTime.now();
     }
 
-    public void changeStatus(ApplicationStatus newStatus, String message) {
+    /** Povlačenje prije odluke; ACCEPTED, REJECTED i WITHDRAWN su završna stanja. */
+    public void withdraw() {
+        if (!WITHDRAWABLE.contains(status)) {
+            throw new ApiException(ErrorCode.INVALID_STATUS_TRANSITION, "Ovu prijavu više nije moguće povući.");
+        }
+        this.status = ApplicationStatus.WITHDRAWN;
+        this.statusMessage = null;
+    }
+
+    public void changeStatus(ApplicationStatus newStatus, String message, OffsetDateTime now) {
         this.status = newStatus;
         this.statusMessage = message;
         if (newStatus == ApplicationStatus.ACCEPTED || newStatus == ApplicationStatus.REJECTED) {
-            this.decidedAt = OffsetDateTime.now();
+            this.decidedAt = now;
         }
+    }
+
+    public void changeStatus(ApplicationStatus newStatus, String message) {
+        changeStatus(newStatus, message, OffsetDateTime.now());
     }
 
     @PrePersist

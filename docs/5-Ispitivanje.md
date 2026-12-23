@@ -555,6 +555,23 @@ pa su testovi neovisni o postojećim seed podacima i redoslijedu.
 | APP-01-E2E-09a | Prilika organizatora A u pripremi (PREPARATION). | Organizator B otvori `/organizer/opportunities/:id/edit`. | Vidi „Prilika nije pronađena.” i ne vidi graditelj. | Prošlo |
 | APP-01-E2E-09b | Objavljena prilika organizatora A (OPEN). | Organizator B otvori `/organizer/opportunities/:id/edit`. | Vidi „Nemate pristup ovoj prilici.” i ne vidi graditelj. | Nije prošlo: prikazuje se cijeli obrazac s graditeljem (test označen `xfail`) |
 
+### ADM-01-BE5 — skriveni sadržaj i sadržaj blokiranih korisnika
+
+Integracijski izvor je [ContentVisibilityIntegrationTest](../backend/src/test/java/hr/fer/artconnect/admin/ContentVisibilityIntegrationTest.java),
+a jedinični [VisibilityPolicyTest](../backend/src/test/java/hr/fer/artconnect/auth/VisibilityPolicyTest.java).
+Blokada se u slučajevima 01–04 postavlja izravno u bazi, pa prilika blokiranog
+organizatora ostaje `OPEN` i `404` je posljedica samo pravila vidljivosti.
+Korištenje indeksa `ix_opp_public` uz skrivene prilike i blokirane organizatore
+provjerava OPP-02-PERF-01.
+
+| ID | Zadano (Given) | Kada (When) | Tada (Then) | Ishod |
+| --- | --- | --- | --- | --- |
+| ADM-01-BE5-IT-01 | Organizator ima javnu i skrivenu `OPEN` priliku. | Anonimni posjetitelj, drugi organizator, vlasnik i administrator pretražuju; drugi korisnici i vlasnik/administrator otvaraju detalj; umjetnik se prijavljuje (`skrivenaPrilikaNijeUPretraziADetaljVideSamoVlasnikIAdministrator`). | Pretraga svima vraća samo javnu priliku; detalj skrivene je 404 za druge, a 200 s `hiddenByAdmin=true` za vlasnika i administratora; prijava na skrivenu je 404, na javnu 201. | Prošlo |
+| ADM-01-BE5-IT-02 | Blokirani organizator ima `OPEN` priliku. | Pretraga, detalj i prijava za sve četiri vrste pozivatelja (`prilikuBlokiranogOrganizatoraVidiSamoAdministrator`). | Prilike nema u pretrazi ni za administratora; detalj je 404 za druge, `403 USER_BLOCKED` za vlasnika, 200 za administratora; prijava je 404. | Prošlo |
+| ADM-01-BE5-IT-03 | Umjetnik ima javno, skriveno javno i skriveno privatno djelo sa slikama; privatno je priloženo uz prijavu na priliku organizatora. | Posjetitelj, drugi umjetnik i taj organizator, pa vlasnik i administrator čitaju profil, popis djela, detalj i slike (`skrivenoDjeloNijeUPortfolijuADetaljISlikuVideSamoVlasnikIAdministrator`). | Drugima profil 200, popis samo javno djelo, skriveno djelo i obje skrivene slike 404; vlasnik i administrator vide sva tri djela i slike. | Prošlo |
+| ADM-01-BE5-IT-04 | Blokirani umjetnik ima javno djelo sa slikom priloženo uz prijavu. | Profil, popis djela, detalj i slika za sve četiri vrste pozivatelja i organizatora prilike (`sadrzajBlokiranogUmjetnikaVidiSamoAdministrator`). | Sve četiri rute su 404 za druge, `403 USER_BLOCKED` za vlasnika i 200 za administratora. | Prošlo |
+| ADM-01-BE5-IT-05 | Organizator s `OPEN` prilikom i umjetnik s javnim djelom. | Administrator ih blokira pa odblokira preko `/admin/users/{id}/block` i `/unblock` (`nakonOdblokiranjaSadrzajJePonovnoJavnoVidljiv`). | Tijekom blokade javne rute su 404; nakon odblokiranja detalj prilike, profil, popis, detalj djela i slika vraćaju 200, a prilika (sada `CLOSED`) je u pretrazi po statusu `CLOSED`. | Prošlo |
+
 ## 5.3 Provedena ispitivanja i rezultati
 
 ### PORT-04 — lokalno izvođenje 13. 11. 2026.

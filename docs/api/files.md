@@ -4,7 +4,7 @@ Sve putanje počinju s `/api/v1`. Ovaj endpoint je **jedini** način posluživan
 učitanih datoteka — volumen s datotekama nije izravno dostupan preglednikom.
 Pravo pristupa ovisi o namjeni datoteke (`purpose`), a ne o tome tko ju je
 učitao: slika djela prati pravila vidljivosti djela, prilog prijave vidljiv je
-samo vlasniku i administratoru.
+vlasniku, administratoru i organizatoru prilike na koju se odnosi prijava.
 
 Adresa datoteke dolazi iz polja `file.url` u odgovorima koji sadrže slike, npr.
 `ArtworkImage` u [djelima](artworks.md).
@@ -90,12 +90,13 @@ kad ga vlasnik ili administrator smije vidjeti.
 
 ### Pravo pristupa
 
-| Pozivatelj | Slika javnog djela | Slika privatnog ili skrivenog djela | Slika djela blokiranog ili obrisanog autora | Prilog prijave |
-| --- | --- | --- | --- | --- |
-| Posjetitelj (neprijavljen) | 200 | `404 NOT_FOUND` | `404 NOT_FOUND` | `403 FORBIDDEN` |
-| Drugi prijavljeni korisnik | 200 | `404 NOT_FOUND` | `404 NOT_FOUND` | `403 FORBIDDEN` |
-| Vlasnik datoteke | 200 | 200 | `403 USER_BLOCKED` ili `401 UNAUTHENTICATED` | 200 |
-| Administrator | 200 | 200 | 200 | 200 |
+| Pozivatelj | Slika javnog djela | Slika privatnog djela | Slika skrivenog djela | Slika djela blokiranog ili obrisanog autora | Prilog prijave |
+| --- | --- | --- | --- | --- | --- |
+| Posjetitelj (neprijavljen) | 200 | `404 NOT_FOUND` | `404 NOT_FOUND` | `404 NOT_FOUND` | `403 FORBIDDEN` |
+| Drugi umjetnik ili organizator druge prilike | 200 | `404 NOT_FOUND` | `404 NOT_FOUND` | `404 NOT_FOUND` | `403 FORBIDDEN` |
+| Vlasnik datoteke/djela | 200 | 200 | 200 | `403 USER_BLOCKED` ili `401 UNAUTHENTICATED` | 200 |
+| Organizator prilike na koju se odnosi prijava | 200 | 200 | `404 NOT_FOUND` | `404 NOT_FOUND` | 200 |
+| Administrator | 200 | 200 | 200 | 200 | 200 |
 
 Ako je pozivateljev račun blokiran ili obrisan, njegova se sesija poništava pri
 sljedećem zahtjevu, neovisno o vrsti datoteke.
@@ -103,8 +104,12 @@ sljedećem zahtjevu, neovisno o vrsti datoteke.
 Slika djela koristi isto pravilo vidljivosti kao samo djelo (vidi
 [djela](artworks.md#pravila-vidljivosti-za-oba-get-endpointa)): odbijanje je
 `404`, a ne `403`, kako se ne bi otkrilo da privatna ili skrivena datoteka
-postoji. Prilog prijave u Fazi 1 vidi samo vlasnik i administrator; pravo
-organizatora prilike na prilog prijave dodaje se u EPIC-04 (APP-04-BE3).
+postoji. Organizator vidi privatnu sliku samo ako je djelo priloženo uz prijavu
+na njegovu priliku. Djelo skriveno od administratora ostaje dostupno samo
+vlasniku i administratoru. Organizator vidi prilog prijave samo ako ga
+`application_items.file_id` povezuje s prijavom na njegovu priliku; veza vrijedi
+i za povučenu prijavu. Nevezani prilog ostaje dostupan samo vlasniku i
+administratoru.
 
 Slika koja je učitana, ali još nije vezana na djelo, dostupna je samo vlasniku i
 administratoru.
@@ -113,7 +118,7 @@ administratoru.
 
 | Status | Kod | Kada |
 | --- | --- | --- |
-| 403 | `FORBIDDEN` | prilog prijave (`APPLICATION_ATTACHMENT`) kojemu pozivatelj nije vlasnik ni administrator |
+| 403 | `FORBIDDEN` | prilog prijave (`APPLICATION_ATTACHMENT`) kojemu pozivatelj nije vlasnik, administrator ni organizator prilike kojoj je prilog povezan |
 | 403 | `ONBOARDING_REQUIRED` | prijavljeni korisnik još nije odabrao ulogu (opće pravilo za `/api/v1/**`) |
 | 404 | `NOT_FOUND` | `fileId` nije ispravan UUID, datoteka ne postoji, nema je na disku, ili je slika koju pozivatelj ne smije vidjeti |
 

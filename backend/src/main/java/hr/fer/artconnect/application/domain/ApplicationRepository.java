@@ -34,6 +34,23 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
             """)
     Optional<Application> findDetailById(@Param("id") UUID id);
 
+    /** Prilika prijave, bez učitavanja prijave, da se prilika zaključa prije prijave. */
+    @Query("SELECT application.opportunity.id FROM Application application WHERE application.id = :id")
+    Optional<UUID> findOpportunityId(@Param("id") UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT application FROM Application application WHERE application.id = :id")
+    Optional<Application> findByIdForUpdate(@Param("id") UUID id);
+
+    /** Zaključava neodlučene prijave dok se ne provjeri usklađenost s izmijenjenim zahtjevima. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT application FROM Application application
+            WHERE application.opportunity.id = :opportunityId AND application.status IN :statuses
+            """)
+    List<Application> findAllByOpportunity_IdAndStatusInForUpdate(
+            @Param("opportunityId") UUID opportunityId, @Param("statuses") Collection<ApplicationStatus> statuses);
+
     Page<Application> findAllByOpportunity_Id(UUID opportunityId, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -44,6 +61,14 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
             """)
     List<Application> findByArtistIdAndStatusInForUpdate(@Param("artistId") UUID artistId,
             @Param("statuses") Collection<ApplicationStatus> statuses);
+
+    @EntityGraph(attributePaths = {"opportunity", "artist"})
+    Page<Application> findAllByOpportunity_IdAndStatusNot(
+            UUID opportunityId, ApplicationStatus status, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"opportunity", "artist"})
+    Page<Application> findAllByOpportunity_IdAndStatusIn(
+            UUID opportunityId, Collection<ApplicationStatus> statuses, Pageable pageable);
 
     long countByOpportunity_IdAndStatus(UUID opportunityId, ApplicationStatus status);
 

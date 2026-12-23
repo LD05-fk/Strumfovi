@@ -8,7 +8,6 @@ const protectedRoutePatterns = [
   '/organizer/*',
   '/admin/*',
   '/my-opportunities',
-  '/statistics',
 ]
 
 export function isProtectedRoutePath(pathname: string): boolean {

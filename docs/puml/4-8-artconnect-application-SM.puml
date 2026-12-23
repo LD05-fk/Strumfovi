@@ -1,0 +1,27 @@
+@startuml
+title ArtConnect — Stanja prijave na priliku
+
+[*] --> SUBMITTED : Umjetnik predaje prijavu
+
+SUBMITTED --> UNDER_REVIEW : Organizator započinje pregled
+SUBMITTED --> NEEDS_INFO : Organizator traži dopunu / poruka
+SUBMITTED --> NEEDS_INFO : Izmjena zahtjeva / sustav
+SUBMITTED --> ACCEPTED : Organizator prihvaća
+SUBMITTED --> REJECTED : Organizator odbija / razlog
+
+UNDER_REVIEW --> NEEDS_INFO : Organizator traži dopunu / poruka
+UNDER_REVIEW --> NEEDS_INFO : Izmjena zahtjeva / sustav
+UNDER_REVIEW --> ACCEPTED : Organizator prihvaća
+UNDER_REVIEW --> REJECTED : Organizator odbija / razlog
+
+NEEDS_INFO --> SUBMITTED : Umjetnik ponovno predaje dopunu
+NEEDS_INFO --> REJECTED : Organizator odbija / razlog
+
+SUBMITTED --> WITHDRAWN : Umjetnik povlači
+UNDER_REVIEW --> WITHDRAWN : Umjetnik povlači
+NEEDS_INFO --> WITHDRAWN : Umjetnik povlači
+
+ACCEPTED --> [*]
+REJECTED --> [*]
+WITHDRAWN --> [*]
+@enduml
