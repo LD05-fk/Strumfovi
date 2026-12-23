@@ -5,6 +5,7 @@ import {
   Box,
   Button,
   Card,
+  CardMedia,
   Checkbox,
   Chip,
   Dialog,
@@ -16,6 +17,8 @@ import {
   Stack,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material'
 import { useState } from 'react'
 import {
@@ -23,6 +26,7 @@ import {
   useWatch,
   type Control,
   type FieldErrors,
+  type UseFormGetValues,
   type UseFormSetValue,
 } from 'react-hook-form'
 import { ApiError } from '../../../api/client'
@@ -41,12 +45,14 @@ import { FileDropzone } from './FileDropzone'
 type RequirementFieldProps = {
   control: Control<ApplicationFormValues>
   setValue: UseFormSetValue<ApplicationFormValues>
+  getValues: UseFormGetValues<ApplicationFormValues>
   errors: FieldErrors<ApplicationFormValues>
   requirement: Requirement
   index: number
   artistId: string
   publicSettings: PublicSettings
   isSubmitting?: boolean
+  onUploadingChange?: (isUploading: boolean) => void
 }
 
 function getFieldError(field: unknown): string | undefined {
@@ -70,8 +76,8 @@ type ArtworkPickerProps = {
   artistId: string
   requirement: Requirement
   selectedIds: string[]
-  setArtworkLabels: React.Dispatch<React.SetStateAction<Record<string, string>>>
-  onConfirm: (artworkIds: string[]) => void
+  selectedLabels: Record<string, string>
+  onConfirm: (artworkIds: string[], labels: Record<string, string>) => void
   onClose: () => void
 }
 
@@ -80,17 +86,21 @@ function ArtworkPicker({
   artistId,
   requirement,
   selectedIds,
-  setArtworkLabels,
+  selectedLabels,
   onConfirm,
   onClose,
 }: ArtworkPickerProps) {
   const [page, setPage] = useState(1)
   const [draftIds, setDraftIds] = useState(selectedIds)
+  const [draftLabels, setDraftLabels] = useState(selectedLabels)
+  const theme = useTheme()
+  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'))
 
   const artworks = useArtistArtworks(artistId, page, 24)
 
   const openWithSelection = () => {
     setDraftIds(selectedIds)
+    setDraftLabels(selectedLabels)
   }
 
   const toggleArtwork = (artwork: Artwork) => {
@@ -98,13 +108,6 @@ function ArtworkPicker({
 
     if (isSelected) {
       setDraftIds((current) => current.filter((id) => id !== artwork.id))
-
-      setArtworkLabels((labels) => {
-        const next = { ...labels }
-        delete next[artwork.id]
-        return next
-      })
-
       return
     }
 
@@ -114,7 +117,7 @@ function ArtworkPicker({
 
     setDraftIds((current) => [...current, artwork.id])
 
-    setArtworkLabels((labels) => ({
+    setDraftLabels((labels) => ({
       ...labels,
       [artwork.id]: artwork.title,
     }))
@@ -125,7 +128,7 @@ function ArtworkPicker({
       open={open}
       onClose={onClose}
       onTransitionEnter={openWithSelection}
-      fullScreen={false}
+      fullScreen={fullScreen}
       maxWidth="md"
       fullWidth
       aria-labelledby={`artwork-picker-title-${requirement.id}`}
@@ -160,50 +163,73 @@ function ArtworkPicker({
               )}
             </Typography>
 
-            {artworks.data.data
-              .filter((artwork) => !artwork.hiddenByAdmin)
-              .map((artwork) => {
-                const checked = draftIds.includes(artwork.id)
-                const disabled =
-                  !checked && draftIds.length >= requirement.maxCount
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: 'minmax(0, 1fr)',
+                  sm: 'repeat(2, minmax(0, 1fr))',
+                  md: 'repeat(3, minmax(0, 1fr))',
+                },
+                gap: 2,
+              }}
+            >
+              {artworks.data.data
+                .filter((artwork) => !artwork.hiddenByAdmin)
+                .map((artwork) => {
+                  const checked = draftIds.includes(artwork.id)
+                  const disabled =
+                    !checked && draftIds.length >= requirement.maxCount
 
-                return (
-                  <Card key={artwork.id} variant="outlined" sx={{ p: 1.5 }}>
-                    <Box
-                      component="label"
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 1,
-                        cursor: disabled ? 'not-allowed' : 'pointer',
-                      }}
-                    >
-                      <Checkbox
-                        checked={checked}
-                        disabled={disabled}
-                        onChange={() => toggleArtwork(artwork)}
-                        slotProps={{
-                          input: {
-                            'aria-label': artwork.title,
-                          },
+                  return (
+                    <Card key={artwork.id} variant="outlined">
+                      {artwork.images[0] && (
+                        <CardMedia
+                          component="img"
+                          image={artwork.images[0].file.url}
+                          alt={
+                            artwork.images[0].altText?.trim() || artwork.title
+                          }
+                          sx={{ aspectRatio: '4 / 3', objectFit: 'cover' }}
+                        />
+                      )}
+                      <Box
+                        component="label"
+                        sx={{
+                          p: 1.5,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 1,
+                          cursor: disabled ? 'not-allowed' : 'pointer',
                         }}
-                      />
+                      >
+                        <Checkbox
+                          checked={checked}
+                          disabled={disabled}
+                          onChange={() => toggleArtwork(artwork)}
+                          slotProps={{
+                            input: {
+                              'aria-label': artwork.title,
+                            },
+                          }}
+                        />
 
-                      <Stack spacing={0.25} sx={{ minWidth: 0 }}>
-                        <Typography sx={{ fontWeight: 600 }}>
-                          {artwork.title}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          {artwork.year}
-                          {artwork.visibility === 'PRIVATE'
-                            ? ` · ${hr.applications.apply.privateArtwork}`
-                            : ''}
-                        </Typography>
-                      </Stack>
-                    </Box>
-                  </Card>
-                )
-              })}
+                        <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+                          <Typography sx={{ fontWeight: 600 }}>
+                            {artwork.title}
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {artwork.year}
+                            {artwork.visibility === 'PRIVATE'
+                              ? ` · ${hr.applications.apply.privateArtwork}`
+                              : ''}
+                          </Typography>
+                        </Stack>
+                      </Box>
+                    </Card>
+                  )
+                })}
+            </Box>
 
             {artworks.data.meta.total > 24 && (
               <Box sx={{ display: 'flex', justifyContent: 'center' }}>
@@ -225,7 +251,7 @@ function ArtworkPicker({
         <Button
           type="button"
           variant="contained"
-          onClick={() => onConfirm(draftIds)}
+          onClick={() => onConfirm(draftIds, draftLabels)}
         >
           {hr.applications.apply.confirmSelection}
         </Button>
@@ -237,12 +263,14 @@ function ArtworkPicker({
 export function RequirementField({
   control,
   setValue,
+  getValues,
   errors,
   requirement,
   index,
   artistId,
   publicSettings,
   isSubmitting = false,
+  onUploadingChange,
 }: RequirementFieldProps) {
   const { field } = useController({
     control,
@@ -279,9 +307,9 @@ export function RequirementField({
   const artworkIdsError = getFieldError(itemErrors?.artworkIds)
   const itemCount =
     item.type === 'TEXT'
-      ? item.textValues.length
+      ? item.textValues.filter((text) => text.trim()).length
       : item.type === 'LINK'
-        ? item.urlValues.length
+        ? item.urlValues.filter((url) => url.trim()).length
         : item.type === 'PORTFOLIO_WORKS'
           ? item.artworkIds.length
           : item.fileIds.length
@@ -316,18 +344,19 @@ export function RequirementField({
 
   const uploadFiles = async (files: File[]) => {
     setUploadError(undefined)
+    onUploadingChange?.(true)
 
-    let nextFiles = [...item.fileIds]
+    // popis se čita iznova jer korisnik smije ukloniti datoteku dok se druga učitava
+    const currentFiles = () => getValues(`items.${index}.fileIds`)
 
     for (const file of files) {
-      if (nextFiles.length >= requirement.maxCount) break
+      if (currentFiles().length >= requirement.maxCount) break
 
       setUploadingName(file.name)
 
       try {
         const uploaded = await uploadFile.mutateAsync(file)
-        nextFiles = [...nextFiles, uploaded]
-        setFileIds(nextFiles)
+        setFileIds([...currentFiles(), uploaded])
       } catch (error) {
         if (error instanceof ApiError) {
           setUploadError(error.message)
@@ -339,6 +368,7 @@ export function RequirementField({
     }
 
     setUploadingName(undefined)
+    onUploadingChange?.(false)
   }
 
   return (
@@ -558,7 +588,7 @@ export function RequirementField({
               }
               maxCount={requirement.maxCount}
               selectedCount={item.fileIds.length}
-              isUploading={uploadFile.isPending}
+              isUploading={uploadingName !== undefined}
               uploadingName={uploadingName}
               disabled={isSubmitting}
               onFiles={(files) => void uploadFiles(files)}
@@ -583,6 +613,21 @@ export function RequirementField({
                 spacing={1}
                 sx={{ alignItems: 'center' }}
               >
+                {requirement.type === 'IMAGES' && (
+                  <Box
+                    component="img"
+                    src={file.url}
+                    alt={file.originalName}
+                    sx={{
+                      width: 112,
+                      aspectRatio: '4 / 3',
+                      objectFit: 'cover',
+                      borderRadius: 1,
+                      flexShrink: 0,
+                    }}
+                  />
+                )}
+
                 <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600 }} noWrap>
                     {file.originalName}
@@ -662,10 +707,11 @@ export function RequirementField({
               artistId={artistId}
               requirement={requirement}
               selectedIds={item.artworkIds}
-              setArtworkLabels={setArtworkLabels}
+              selectedLabels={artworkLabels}
               onClose={() => setPickerOpen(false)}
-              onConfirm={(artworkIds) => {
+              onConfirm={(artworkIds, labels) => {
                 setArtworkIds(artworkIds)
+                setArtworkLabels(labels)
                 setPickerOpen(false)
               }}
             />

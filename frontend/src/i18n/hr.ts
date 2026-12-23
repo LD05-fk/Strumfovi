@@ -628,6 +628,7 @@ export const hr = {
       submitted: 'Prijava predana',
       submitting: 'Slanje…',
       submitApplication: 'Predaj prijavu',
+      summary: 'Sažetak',
       summaryFiles: (count: number, max: number) =>
         `Datoteke: ${count} / ${max}`,
       alreadyApplied: 'Već imate prijavu na ovu priliku.',

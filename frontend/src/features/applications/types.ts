@@ -154,53 +154,60 @@ export type ApplicationSummaryPage = {
   }
 }
 
-export function toApplicationInput(
-  values: ApplicationFormValues,
-): ApplicationInput {
-  const items: ApplicationItemInput[] = []
+export type ApplicationItemEntry = {
+  input: ApplicationItemInput
+  // mjesto u obrascu iz kojeg je stavka nastala; backend u greškama broji poslane stavke, a ne zahtjeve
+  requirementIndex: number
+  valueIndex: number
+}
 
-  for (const item of values.items) {
+export function toApplicationItemEntries(
+  values: ApplicationFormValues,
+): ApplicationItemEntry[] {
+  const entries: ApplicationItemEntry[] = []
+
+  values.items.forEach((item, requirementIndex) => {
+    const add = (
+      valueIndex: number,
+      value: Omit<ApplicationItemInput, 'requirementId'>,
+    ) =>
+      entries.push({
+        input: { requirementId: item.requirementId, ...value },
+        requirementIndex,
+        valueIndex,
+      })
+
     switch (item.type) {
       case 'TEXT':
-        for (const textValue of item.textValues) {
-          items.push({
-            requirementId: item.requirementId,
-            textValue: textValue.trim(),
-          })
-        }
+        item.textValues.forEach((text, valueIndex) => {
+          const textValue = text.trim()
+          if (textValue) add(valueIndex, { textValue })
+        })
         break
 
       case 'LINK':
-        for (const urlValue of item.urlValues) {
-          items.push({
-            requirementId: item.requirementId,
-            urlValue: urlValue.trim(),
-          })
-        }
+        item.urlValues.forEach((url, valueIndex) => {
+          const urlValue = url.trim()
+          if (urlValue) add(valueIndex, { urlValue })
+        })
         break
 
       case 'IMAGES':
       case 'PDF':
-        for (const file of item.fileIds) {
-          items.push({
-            requirementId: item.requirementId,
-            fileId: file.id,
-          })
-        }
+        item.fileIds.forEach((file, valueIndex) =>
+          add(valueIndex, { fileId: file.id }),
+        )
         break
 
       case 'PORTFOLIO_WORKS':
-        for (const artworkId of item.artworkIds) {
-          items.push({
-            requirementId: item.requirementId,
-            artworkId,
-          })
-        }
+        item.artworkIds.forEach((artworkId, valueIndex) =>
+          add(valueIndex, { artworkId }),
+        )
         break
     }
-  }
+  })
 
-  return { items }
+  return entries
 }
 
 export function emptyApplicationFormValues(

@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Alert,
+  Box,
   Button,
   Card,
   Dialog,
@@ -21,7 +22,7 @@ import type { OpportunityDetail } from '../../opportunities/types'
 import type { Requirement } from '../types'
 import {
   emptyApplicationFormValues,
-  toApplicationInput,
+  toApplicationItemEntries,
   type ApplicationFormValues,
 } from '../types'
 import { createApplicationSchema } from '../applicationSchema'
@@ -49,6 +50,7 @@ export function ApplicationForm({
   const {
     control,
     setValue,
+    getValues,
     setError,
     handleSubmit,
     reset,
@@ -65,11 +67,16 @@ export function ApplicationForm({
   const navigate = useNavigate()
   const notify = useNotify()
   const allowNavigationRef = useRef(false)
-  const blocker = useBlocker(() => isDirty && !allowNavigationRef.current)
+  const [activeUploads, setActiveUploads] = useState(0)
+  const uploading = activeUploads > 0
+  const hasUnsavedChanges = isDirty || uploading
+  const blocker = useBlocker(
+    () => hasUnsavedChanges && !allowNavigationRef.current,
+  )
   const formValues = watch()
 
   useEffect(() => {
-    if (!isDirty) return
+    if (!hasUnsavedChanges) return
 
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault()
@@ -78,15 +85,16 @@ export function ApplicationForm({
 
     window.addEventListener('beforeunload', handleBeforeUnload)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
-  }, [isDirty])
+  }, [hasUnsavedChanges])
 
   const submitForm = async (values: ApplicationFormValues) => {
     setSubmissionAlert(undefined)
+    const entries = toApplicationItemEntries(values)
 
     try {
       const application = await submitApplication.mutateAsync({
         opportunityId: opportunity.id,
-        input: toApplicationInput(values),
+        input: { items: entries.map((entry) => entry.input) },
       })
 
       allowNavigationRef.current = true
@@ -117,76 +125,58 @@ export function ApplicationForm({
         error.status === 400 &&
         error.code === 'VALIDATION_ERROR'
       ) {
-        let mapped = false
+        let allMapped = error.details.length > 0
 
         for (const detail of error.details) {
-          const requirementLabelMatch =
+          const serverError = { type: 'server', message: detail.issue }
+          const itemMatch =
             /^items\[(\d+)\]\.(textValue|urlValue|fileId|artworkId|requirementId)$/.exec(
               detail.field,
             )
+          const entry = itemMatch ? entries[Number(itemMatch[1])] : undefined
 
-          if (requirementLabelMatch) {
-            const index = Number(requirementLabelMatch[1])
-            const property = requirementLabelMatch[2]
+          if (itemMatch && entry) {
+            const { requirementIndex, valueIndex } = entry
 
-            if (property === 'textValue') {
-              setError(`items.${index}.textValues.0`, {
-                type: 'server',
-                message: detail.issue,
-              })
-            } else if (property === 'urlValue') {
-              setError(`items.${index}.urlValues.0`, {
-                type: 'server',
-                message: detail.issue,
-              })
-            } else if (property === 'fileId') {
-              setError(`items.${index}.fileIds`, {
-                type: 'server',
-                message: detail.issue,
-              })
-            } else if (property === 'artworkId') {
-              setError(`items.${index}.artworkIds`, {
-                type: 'server',
-                message: detail.issue,
-              })
-            } else {
-              setError(`items.${index}.requirementId`, {
-                type: 'server',
-                message: detail.issue,
-              })
-            }
-
-            mapped = true
-            continue
-          }
-
-          if (detail.field.startsWith('requirements.')) {
-            const requirementId = detail.field.slice('requirements.'.length)
-
-            const index = requirements.findIndex(
-              (requirement) => requirement.id === requirementId,
-            )
-
-            if (index >= 0) {
-              setError(`items.${index}`, {
-                type: 'server',
-                message: detail.issue,
-              })
-              mapped = true
+            switch (itemMatch[2]) {
+              case 'textValue':
+                setError(
+                  `items.${requirementIndex}.textValues.${valueIndex}`,
+                  serverError,
+                )
+                break
+              case 'urlValue':
+                setError(
+                  `items.${requirementIndex}.urlValues.${valueIndex}`,
+                  serverError,
+                )
+                break
+              case 'fileId':
+                setError(`items.${requirementIndex}.fileIds`, serverError)
+                break
+              case 'artworkId':
+                setError(`items.${requirementIndex}.artworkIds`, serverError)
+                break
+              default:
+                setError(`items.${requirementIndex}`, serverError)
             }
             continue
           }
 
-          if (detail.field === 'items') {
-            setError('items', {
-              type: 'server',
-              message: detail.issue,
-            })
-            mapped = true
+          const requirementIndex = requirements.findIndex(
+            (requirement) => detail.field === `requirements.${requirement.id}`,
+          )
+
+          if (requirementIndex >= 0) {
+            setError(`items.${requirementIndex}`, serverError)
+          } else if (detail.field === 'items') {
+            setError('items', serverError)
+          } else {
+            allMapped = false
           }
         }
 
-        if (mapped) return
+        if (allMapped) return
       }
 
       setSubmissionAlert(
@@ -196,6 +186,9 @@ export function ApplicationForm({
   }
 
   const busy = isSubmitting || submitApplication.isPending
+
+  const handleUploadingChange = (isUploading: boolean) =>
+    setActiveUploads((count) => count + (isUploading ? 1 : -1))
 
   const fileCount = (formValues: ApplicationFormValues) =>
     formValues.items.reduce(
@@ -211,20 +204,25 @@ export function ApplicationForm({
 
   return (
     <>
-      <Card component="form" noValidate onSubmit={handleSubmit(submitForm)}>
-        <Stack spacing={2}>
+      <Box
+        component="form"
+        noValidate
+        onSubmit={handleSubmit(submitForm)}
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '2fr 1fr' },
+          gap: 2,
+          alignItems: 'start',
+        }}
+      >
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
           {submissionAlert && (
             <Alert severity="error" role="alert">
               {submissionAlert}
             </Alert>
           )}
-          {errors.items?.message && (
-            <Alert severity="error" role="alert">
-              {errors.items.message}
-            </Alert>
-          )}
 
-          {alreadyAppliedId ? (
+          {alreadyAppliedId && (
             <Alert
               severity="info"
               action={
@@ -240,13 +238,6 @@ export function ApplicationForm({
             >
               {hr.applications.apply.alreadyApplied}
             </Alert>
-          ) : (
-            <Typography>
-              {hr.applications.apply.summaryFiles(
-                fileCount(formValues),
-                publicSettings.applicationMaxFiles,
-              )}
-            </Typography>
           )}
 
           {requirements.map((requirement, index) => (
@@ -254,20 +245,52 @@ export function ApplicationForm({
               key={requirement.id}
               control={control}
               setValue={setValue}
+              getValues={getValues}
               errors={errors}
               requirement={requirement}
               index={index}
               artistId={artistId}
               publicSettings={publicSettings}
               isSubmitting={busy}
+              onUploadingChange={handleUploadingChange}
             />
           ))}
+        </Stack>
 
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+        <Card
+          sx={{
+            p: { xs: 2, sm: 2.5 },
+            position: { md: 'sticky' },
+            top: { md: 16 },
+          }}
+        >
+          <Stack spacing={2}>
+            <Typography component="h2" variant="h6">
+              {hr.applications.apply.summary}
+            </Typography>
+
+            <Typography>
+              {hr.applications.apply.summaryFiles(
+                fileCount(formValues),
+                publicSettings.applicationMaxFiles,
+              )}
+            </Typography>
+
+            {(fileLimitExceeded || errors.items?.message) && (
+              <Alert severity="error" role="alert">
+                {fileLimitExceeded
+                  ? hr.applications.requirements.validation.fileCountMax(
+                      publicSettings.applicationMaxFiles,
+                    )
+                  : errors.items?.message}
+              </Alert>
+            )}
+
             <Button
               type="submit"
               variant="contained"
-              disabled={busy || fileLimitExceeded}
+              fullWidth
+              disabled={busy || uploading || fileLimitExceeded}
             >
               {busy
                 ? hr.applications.apply.submitting
@@ -277,6 +300,7 @@ export function ApplicationForm({
             <Button
               type="button"
               variant="outlined"
+              fullWidth
               disabled={busy}
               component={RouterLink}
               to={`/opportunities/${opportunity.id}`}
@@ -284,8 +308,8 @@ export function ApplicationForm({
               {hr.applications.apply.cancel}
             </Button>
           </Stack>
-        </Stack>
-      </Card>
+        </Card>
+      </Box>
 
       <Dialog
         open={blocker.state === 'blocked'}

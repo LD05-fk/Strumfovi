@@ -79,6 +79,7 @@ function renderRequirement(requirement: Requirement) {
         <RequirementField
           control={form.control}
           setValue={form.setValue}
+          getValues={form.getValues}
           errors={form.formState.errors}
           requirement={requirement}
           index={0}

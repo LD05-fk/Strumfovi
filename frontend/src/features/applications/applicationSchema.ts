@@ -16,8 +16,8 @@ const applicationItemSchema = z.object({
   type: z.enum(['IMAGES', 'PDF', 'TEXT', 'LINK', 'PORTFOLIO_WORKS']),
   maxCount: z.number().int().min(1).max(10),
   required: z.boolean(),
-  textValues: z.array(z.string().trim().min(1).max(5000)),
-  urlValues: z.array(z.string()),
+  textValues: z.array(z.string().trim()),
+  urlValues: z.array(z.string().trim()),
   fileIds: z.array(applicationFileSchema),
   artworkIds: z.array(z.guid()),
 })
@@ -69,9 +69,7 @@ export function createApplicationSchema(
 
         switch (item.type) {
           case 'TEXT':
-            const textValues = item.textValues
-              .map((text) => text.trim())
-              .filter((text) => text.length > 0)
+            const textValues = item.textValues.filter((text) => text !== '')
 
             if (requirement.required && textValues.length === 0) {
               context.addIssue({
@@ -89,7 +87,7 @@ export function createApplicationSchema(
               })
             }
 
-            textValues.forEach((text, textIndex) => {
+            item.textValues.forEach((text, textIndex) => {
               if (text.length > 5000) {
                 context.addIssue({
                   code: 'custom',
@@ -101,7 +99,9 @@ export function createApplicationSchema(
             break
 
           case 'LINK':
-            if (requirement.required && item.urlValues.length === 0) {
+            const urlValues = item.urlValues.filter((url) => url !== '')
+
+            if (requirement.required && urlValues.length === 0) {
               context.addIssue({
                 code: 'custom',
                 path: ['items', index, 'urlValues'],
@@ -109,7 +109,7 @@ export function createApplicationSchema(
               })
             }
 
-            if (item.urlValues.length > requirement.maxCount) {
+            if (urlValues.length > requirement.maxCount) {
               context.addIssue({
                 code: 'custom',
                 path: ['items', index, 'urlValues'],
@@ -118,6 +118,8 @@ export function createApplicationSchema(
             }
 
             item.urlValues.forEach((url, urlIndex) => {
+              if (url === '') return
+
               let validUrl = false
 
               try {

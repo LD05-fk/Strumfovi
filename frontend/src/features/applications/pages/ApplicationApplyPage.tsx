@@ -10,7 +10,7 @@ import { usePublicSettings } from '../../settings/publicSettingsQueries'
 import { useRequirements } from '../applicationQueries'
 import { ApplicationForm } from '../components/ApplicationForm'
 import { hr } from '../../../i18n/hr'
-import { dayjs } from '../../../app/dayjs'
+import { dayjs, OPPORTUNITY_TIME_ZONE } from '../../../app/dayjs'
 
 export function ApplicationApplyPage() {
   const { opportunityId } = useParams()
@@ -126,7 +126,9 @@ export function ApplicationApplyPage() {
 
       <Typography color="text.secondary" sx={{ mb: 3 }}>
         {hr.applications.apply.deadline(
-          dayjs(detail.deadline).format('DD.MM.YYYY. HH:mm'),
+          dayjs(detail.deadline)
+            .tz(OPPORTUNITY_TIME_ZONE)
+            .format('DD.MM.YYYY. HH:mm'),
         )}
       </Typography>
 
