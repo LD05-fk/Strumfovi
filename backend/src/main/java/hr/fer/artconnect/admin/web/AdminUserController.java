@@ -1,6 +1,7 @@
 package hr.fer.artconnect.admin.web;
 
 import hr.fer.artconnect.admin.service.AdminUserService;
+import hr.fer.artconnect.admin.service.UserRoleChangeService;
 import hr.fer.artconnect.admin.service.UserBlockService;
 import hr.fer.artconnect.auth.ArtConnectPrincipal;
 import hr.fer.artconnect.common.PageResponse;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -20,10 +22,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminUserController {
     private final AdminUserService users;
     private final UserBlockService userBlocks;
+    private final UserRoleChangeService roleChanges;
 
-    public AdminUserController(AdminUserService users, UserBlockService userBlocks) {
+    public AdminUserController(AdminUserService users, UserBlockService userBlocks,
+            UserRoleChangeService roleChanges) {
         this.users = users;
         this.userBlocks = userBlocks;
+        this.roleChanges = roleChanges;
     }
 
     @GetMapping
@@ -43,5 +48,11 @@ public class AdminUserController {
     @PreAuthorize("hasRole('ADMIN')")
     public AdminUser unblockUser(@PathVariable UUID userId) {
         return userBlocks.unblock(userId);
+    }
+
+    @PostMapping("/{userId}/role")
+    @PreAuthorize("hasRole('ADMIN')")
+    public AdminUser changeRole(@PathVariable UUID userId, @Valid @RequestBody RoleChange roleChange) {
+        return roleChanges.changeRole(userId, roleChange.role());
     }
 }

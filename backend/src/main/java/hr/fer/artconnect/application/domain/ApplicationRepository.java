@@ -1,5 +1,6 @@
 package hr.fer.artconnect.application.domain;
 
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -8,6 +9,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -33,6 +35,15 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
     Optional<Application> findDetailById(@Param("id") UUID id);
 
     Page<Application> findAllByOpportunity_Id(UUID opportunityId, Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT application FROM Application application
+            WHERE application.artist.id = :artistId AND application.status IN :statuses
+            ORDER BY application.id
+            """)
+    List<Application> findByArtistIdAndStatusInForUpdate(@Param("artistId") UUID artistId,
+            @Param("statuses") Collection<ApplicationStatus> statuses);
 
     long countByOpportunity_IdAndStatus(UUID opportunityId, ApplicationStatus status);
 

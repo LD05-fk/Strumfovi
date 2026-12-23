@@ -971,6 +971,50 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/PageResponseAdminUser'
+  /api/v1/admin/users/{userId}/role:
+    post:
+      tags:
+      - admin-user-controller
+      operationId: changeRole
+      description: Administrator mijenja ulogu aktivnom ili blokiranom korisniku. Podaci i status računa ostaju; posljedice ovise o prethodnoj ulozi. Potrebni su SESSION kolačić i CSRF token.
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleChange'
+      responses:
+        '200':
+          description: Ažurirani korisnik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '400':
+          description: VALIDATION_ERROR za neispravan UUID ili tijelo zahtjeva
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/AdminUserNotFound'
+        '409':
+          description: SAME_ROLE, LAST_ADMIN ili INVALID_STATUS_TRANSITION
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/admin/users/{userId}/block:
     post:
       tags:
@@ -2062,6 +2106,17 @@ components:
           enum:
           - PENDING
           - APPROVED
+    RoleChange:
+      type: object
+      required:
+      - role
+      properties:
+        role:
+          type: string
+          enum:
+          - ARTIST
+          - ORGANIZER
+          - ADMIN
     AdminUser:
       type: object
       properties:

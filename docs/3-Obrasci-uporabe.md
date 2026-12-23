@@ -301,7 +301,8 @@ Detalji ruta i odgovora bit će u API dokumentaciji prijava.
 | **Alternativni tokovi** | **1a. Neispravni parametri filtra:** `400 VALIDATION_ERROR`. |
 | **Rezultat** | Korisnici, sadržaj, šifrarnici i postavke su ažurirani. |
 
-Detalji su u [API dokumentaciji administracije](api/admin.md).
+Detalji su u [API dokumentaciji administracije](api/admin.md#post-apiv1adminusersuseridrole).
+Sekvenca zahtjeva prikazana je u [dijagramu promjene uloge](puml/sekvenca-promjena-uloge.puml).
 
 #### Promjena uloge
 
@@ -309,10 +310,10 @@ Detalji su u [API dokumentaciji administracije](api/admin.md).
 | :--- | :--- |
 | **Primarni akter** | Administrator |
 | **Povezani zahtjevi** | FR-09; ADM-01 |
-| **Preduvjeti** | Administrator je prijavljen; korisnik postoji. |
-| **Glavni uspješni tok** | 1. Administrator na popisu korisnika odabire korisnika.<br>2. Mijenja mu ulogu (`POST /api/v1/admin/users/{id}/role`).<br>3. Korisnik pri sljedećem zahtjevu mora se ponovno prijaviti i nakon toga radi s novom ulogom. |
-| **Alternativni tokovi** | **2a. Korisnik već ima tu ulogu:** `409 SAME_ROLE`.<br>**2b. Uklanjanje uloge jedinom administratoru:** `409 LAST_ADMIN`.<br>**2c. Umjetnik postaje organizator:** njegove neodlučene prijave automatski se povlače; prihvaćene i odbijene ostaju. |
-| **Rezultat** | Korisnik ima novu ulogu. |
+| **Preduvjeti** | Administrator je prijavljen; ciljni korisnik postoji i ima status `ACTIVE` ili `BLOCKED`. |
+| **Glavni uspješni tok** | 1. Administrator na popisu korisnika odabire korisnika i ulogu (`ARTIST`, `ORGANIZER` ili `ADMIN`).<br>2. Šalje promjenu (`POST /api/v1/admin/users/{userId}/role`).<br>3. Sustav mijenja ulogu, čuva ostale podatke i status korisnika te u istoj transakciji primjenjuje posljedice na prilike ili prijave.<br>4. Pri sljedećem API zahtjevu sustav odbacuje staru sesiju i vraća `401 UNAUTHENTICATED`; korisnik se ponovno prijavljuje s novom ulogom. |
+| **Alternativni tokovi** | **2a. Korisnik već ima tu ulogu:** `409 SAME_ROLE`, ništa se ne mijenja.<br>**2b. Jedini aktivni administrator mijenja svoju ulogu iz `ADMIN`:** `409 LAST_ADMIN`, ništa se ne mijenja.<br>**2c. Status je `INVITED`, `ONBOARDING` ili `DELETED`:** `409 INVALID_STATUS_TRANSITION`.<br>**2d. Organizator mijenja ulogu:** njegove prilike `OPEN` prelaze u `CLOSED`, odobrenje organizatora postaje `null`; druge prilike ostaju nepromijenjene.<br>**2e. Umjetnik postaje organizator:** prijave `SUBMITTED`, `UNDER_REVIEW` i `NEEDS_INFO` prelaze u `WITHDRAWN` uz sistemsku povijest; `ACCEPTED`, `REJECTED` i već `WITHDRAWN` ostaju nepromijenjene. Odobrenje organizatora postaje `PENDING`. |
+| **Rezultat** | Korisnik ima novu ulogu, a postojeći profilni podaci, djela, izložbe i podaci drugih sudionika ostaju sačuvani. |
 
 #### Blokiranje korisnika
 
