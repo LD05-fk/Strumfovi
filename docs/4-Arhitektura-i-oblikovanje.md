@@ -34,6 +34,7 @@ ArtConnect je web-aplikacija klijent–poslužitelj: React aplikacija u pregledn
 | Geokodiranje preko backenda ([ADR-03](#adr-03-geokodiranje-preko-backenda-nominatim)) | Nominatim poziv izravno iz preglednika | Backend centralno poštuje ograničenje od jednog zahtjeva u sekundi. Kad usluga ne odgovori, organizator ručno postavlja lokaciju. |
 | Datoteke na Docker volumenu, a podaci o njima u bazi ([ADR-04](#adr-04-pohrana-datoteka-na-docker-volumenu)) | Datoteke u bazi ili u vanjskoj pohrani | Baza ostaje mala, a datoteke prežive zamjenu kontejnera. Volumen treba zasebnu sigurnosnu kopiju. |
 | Jedan poslužitelj AWS EC2 koji se pali po potrebi | Stalno upaljen poslužitelj ili upravljana platforma | Štedi ograničeni AWS kredit. Aplikacija nije uvijek dostupna (NF-09) i nema zasebnog testnog okruženja. |
+| Zahtjevi prijave uvijek su izmjenjivi; promjena može zatražiti dopunu | Zaključati zahtjeve nakon prve prijave | Organizator može održavati priliku, a sustav provjerava postojeće neodlučene prijave i automatski traži dopunu kada izmjena zahtjeve učini neispunjenima. |
 
 ## 4.2 Gradivni blokovi i UML dijagram komponenata
 
