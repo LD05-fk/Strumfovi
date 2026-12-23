@@ -102,12 +102,62 @@ nepostojeći račun ili sesiju sa starom ulogom. U tim slučajevima poništava
 sesiju tog zahtjeva. Korisniku u statusu `ONBOARDING` vraća
 `403 ONBOARDING_REQUIRED`.
 
+## POST /api/v1/admin/users/{userId}/role
+
+Administrator može promijeniti ulogu korisniku u statusu `ACTIVE` ili
+`BLOCKED`; status računa ostaje nepromijenjen. Zahtjev traži sesiju s ulogom
+`ADMIN` i CSRF token u kolačiću `XSRF-TOKEN` i zaglavlju `X-XSRF-TOKEN`.
+Tijelo je:
+
+```json
+{ "role": "ARTIST" }
+```
+
+`role` mora biti `ARTIST`, `ORGANIZER` ili `ADMIN`. Odgovor `200 OK` je jedan
+objekt `AdminUser` istog oblika kao u popisu korisnika.
+
+Posljedice promjene primjenjuju se u istoj transakciji:
+
+- Odlazak iz `ORGANIZER` zatvara sve njegove prilike u statusu `OPEN` i
+  postavlja `organizer_approval` na `null`. Druge prilike i postojeći profil
+  ostaju.
+- Odlazak iz `ARTIST` mijenja prijave `SUBMITTED`, `UNDER_REVIEW` i
+  `NEEDS_INFO` u `WITHDRAWN`. Za svaku se dodaje red povijesti s izvornim
+  statusom, `to_status = WITHDRAWN`, `changed_by = null` i porukom
+  „Prijava je povučena zbog promjene uloge korisnika.” Ostale prijave, profil,
+  djela i izložbe ostaju.
+- Pri ulasku u `ORGANIZER` odobrenje postaje `PENDING`; nedostajući
+  `organizer_profiles` red stvara se prazan. Pri ulasku u `ARTIST` nedostajući
+  `artist_profiles` red stvara se prazan. Postojeći profili se ne brišu.
+- Vlastitu ulogu administrator smije promijeniti ako nakon toga ostaje barem
+  jedan aktivan administrator.
+
+Promjena ne poništava sesije odmah. Pri sljedećem API zahtjevu
+`OnboardingEnforcementFilter` odbacuje sesiju čija se uloga razlikuje od
+uloge u bazi, poništava je i vraća `401 UNAUTHENTICATED`; korisnik se zatim
+prijavljuje ponovno.
+
+| Status | Kod | Razlog |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | nevaljani `userId`, tijelo ili vrijednost uloge |
+| 401 | `UNAUTHENTICATED` | nema valjane sesije ili sesija sadrži staru ulogu |
+| 403 | `FORBIDDEN` | prijavljeni korisnik nije administrator ili nedostaje CSRF token |
+| 403 | `USER_BLOCKED` | račun administratora koji šalje zahtjev je blokiran |
+| 404 | `NOT_FOUND` | traženi korisnik ne postoji |
+| 409 | `SAME_ROLE` | korisnik već ima traženu ulogu |
+| 409 | `LAST_ADMIN` | jedini aktivni administrator pokušava promijeniti svoju ulogu iz `ADMIN` |
+| 409 | `INVALID_STATUS_TRANSITION` | korisnik nije u statusu `ACTIVE` ili `BLOCKED` |
+
 ### Provjera
 
 `AdminUserServiceTest` provjerava prosljeđivanje filtara i pretvorbu straničenja.
 `AdminUserIntegrationTest` na PostgreSQL-u 17 provjerava pretragu, kombinacije
 filtara, mapiranje, stabilan redoslijed, straničenje, dopuštene `null` vrijednosti,
 uključivanje obrisanih računa i HTTP odgovore 200/400/401/403.
+
+Promjenu uloge pokrivaju `UserRoleChangeServiceTest` i
+`UserRoleChangeIntegrationTest`, uključujući posljedice za prilike i prijave,
+`SAME_ROLE`, `LAST_ADMIN`, staru sesiju i rollback neuspjele transakcije.
 
 Pokretanje iz direktorija `backend` uz JDK 25 i dostupan Docker:
 

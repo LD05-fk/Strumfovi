@@ -53,6 +53,15 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 
     Page<Application> findAllByOpportunity_Id(UUID opportunityId, Pageable pageable);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT application FROM Application application
+            WHERE application.artist.id = :artistId AND application.status IN :statuses
+            ORDER BY application.id
+            """)
+    List<Application> findByArtistIdAndStatusInForUpdate(@Param("artistId") UUID artistId,
+            @Param("statuses") Collection<ApplicationStatus> statuses);
+
     @EntityGraph(attributePaths = {"opportunity", "artist"})
     Page<Application> findAllByOpportunity_IdAndStatusNot(
             UUID opportunityId, ApplicationStatus status, Pageable pageable);

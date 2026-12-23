@@ -2,6 +2,7 @@ package hr.fer.artconnect.auth.domain;
 
 import jakarta.persistence.LockModeType;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,6 +21,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM User u WHERE u.id = :id")
     Optional<User> findByIdForUpdate(UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT u FROM User u
+            WHERE u.role = hr.fer.artconnect.auth.domain.UserRole.ADMIN
+              AND u.status = hr.fer.artconnect.auth.domain.UserStatus.ACTIVE
+            ORDER BY u.id
+            """)
+    List<User> findActiveAdministratorsForUpdate();
 
     // Uvjet u bazi osigurava da i dva istodobna zahtjeva mogu odabrati ulogu samo jednom.
     @Modifying(clearAutomatically = true, flushAutomatically = true)

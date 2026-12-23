@@ -1,0 +1,74 @@
+@startuml
+title ArtConnect — ADM-01 Promjena uloge korisnika
+
+autonumber
+
+actor "Administrator" as Admin
+participant "Frontend" as FE
+participant "Security filter" as Filter
+participant "AdminUserController" as Controller
+participant "UserRoleChangeService" as Service
+participant "UserRepository" as Users
+participant "OpportunityRepository" as Opportunities
+participant "ApplicationRepository" as Applications
+participant "ApplicationStatusService" as History
+participant "Profile repositories" as Profiles
+database "PostgreSQL" as DB
+
+Admin -> FE: Odabire novu ulogu
+FE -> Filter: POST /api/v1/admin/users/{userId}/role\n{ role }
+Filter -> Filter: Provjera sesije, uloge ADMIN i CSRF tokena
+Filter -> Controller: Prosljeđuje zahtjev
+Controller -> Service: changeRole(userId, role)
+Service -> Users: Zaključava aktivne administratore\npa ciljnog korisnika
+Users -> DB: SELECT ... FOR UPDATE
+DB --> Users: Zaključani redovi
+Users --> Service: Administratori i ciljni korisnik
+
+alt Korisnik ne postoji
+    Service --> Controller: 404 NOT_FOUND
+else Status nije ACTIVE ili BLOCKED
+    Service --> Controller: 409 INVALID_STATUS_TRANSITION
+else Ista uloga ili jedini aktivni administrator
+    Service --> Controller: 409 SAME_ROLE ili LAST_ADMIN
+else Promjena je dopuštena
+    alt Prethodna uloga je ORGANIZER
+        Service -> Opportunities: Učitava OPEN prilike
+        Opportunities -> DB: SELECT prilike u statusu OPEN
+        DB --> Opportunities: Otvorene prilike
+        Service -> Opportunities: Mijenja ih u CLOSED;\norganizer_approval = NULL
+    else Prethodna uloga je ARTIST
+        Service -> Applications: Učitava neodlučene prijave\nuz zaključavanje
+        Applications -> DB: SELECT ... FOR UPDATE
+        DB --> Applications: SUBMITTED, UNDER_REVIEW,\nNEEDS_INFO
+        loop Svaka neodlučena prijava
+            Service -> Applications: Status = WITHDRAWN
+            Service -> History: Sprema sistemski prijelaz;\nchanged_by = NULL
+        end
+    end
+    opt Nova uloga je ORGANIZER ili ARTIST
+        Service -> Profiles: Stvara odredišni profil\nako ne postoji
+    end
+    Service -> Users: Sprema novu ulogu,\nodobrenje i updated_at
+    Users -> DB: COMMIT transakcije
+    DB --> Users: Potvrđeno
+    Service --> Controller: AdminUser
+    Controller --> FE: 200 OK
+end
+
+FE --> Admin: Prikazuje rezultat
+Admin -> FE: Sljedeći API zahtjev sa starom sesijom
+FE -> Filter: Zahtjev sa SESSION kolačićem
+Filter -> Users: Provjerava aktualnu ulogu
+Users -> DB: SELECT role, status
+DB --> Users: Uloga se razlikuje od sesije
+Filter --> FE: 401 UNAUTHENTICATED;\nponištava staru sesiju
+FE --> Admin: Traži ponovnu prijavu
+
+note over Service,DB
+Promjena uloge, zatvaranje prilika,
+povlačenje prijava i zapisi povijesti
+čine jednu transakciju.
+end note
+
+@enduml

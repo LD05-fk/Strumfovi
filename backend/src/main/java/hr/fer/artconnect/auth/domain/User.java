@@ -147,6 +147,11 @@ public class User {
         this.blockedAt = null;
     }
 
+    public void changeRole(UserRole role, OrganizerApproval organizerApproval) {
+        this.role = role;
+        this.organizerApproval = organizerApproval;
+    }
+
     public void loginAsDev() {
         if (this.status == UserStatus.INVITED) {
             this.status = UserStatus.ACTIVE;
