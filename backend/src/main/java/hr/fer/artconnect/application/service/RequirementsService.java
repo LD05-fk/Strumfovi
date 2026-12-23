@@ -125,6 +125,8 @@ public class RequirementsService {
                 .filter(requirement -> !retainedIds.contains(requirement.getId())).toList();
         requirements.deleteAll(removed);
         requirements.saveAll(replacements);
+        // Brisanje mora stići u bazu prije čitanja stavki, inače učitane stavke pokazuju na obrisani zahtjev.
+        requirements.flush();
         opportunity.markUpdated(OffsetDateTime.now(clock));
 
         int affectedApplications = markNonCompliantApplications(opportunityId, replacements);

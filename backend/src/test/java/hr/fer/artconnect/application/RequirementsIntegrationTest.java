@@ -221,6 +221,37 @@ class RequirementsIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void brisanjeZahtjevaSOdgovoromBrišeOdgovorINeMijenjaStatusPrijave() throws Exception {
+        UUID owner = loginAs("ORGANIZER");
+        UUID opportunity = opportunity(owner, "OPEN", false);
+        UUID retained = insertRequirement(opportunity, "Biografija", "TEXT", 1, 0);
+        UUID removed = insertRequirement(opportunity, "Motivacijsko pismo", "TEXT", 1, 1);
+        UUID application = insertApplication(opportunity, user("ARTIST"), "SUBMITTED");
+        for (UUID requirement : new UUID[] {retained, removed}) {
+            jdbc.update("""
+                    INSERT INTO application_items (id, application_id, requirement_id, text_value, position)
+                    VALUES (?, ?, ?, 'odgovor', 0)
+                    """, UUID.randomUUID(), application, requirement);
+        }
+
+        mockMvc.perform(put(path(opportunity)).with(withCsrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"items":[
+                                  {"id":"%s","label":"Biografija","type":"TEXT","maxCount":1,"required":true}
+                                ]}
+                                """.formatted(retained)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.affectedApplications").value(0));
+
+        assertThat(jdbc.queryForObject("SELECT status FROM applications WHERE id = ?", String.class, application))
+                .isEqualTo("SUBMITTED");
+        assertThat(jdbc.queryForObject("SELECT requirement_id FROM application_items WHERE application_id = ?",
+                UUID.class, application)).isEqualTo(retained);
+    }
+
+    @Test
     void istovremenaPredajaIIzmjenaZahtjevaNeOstavljaNeusklađenuSubmittedPrijavu() throws Exception {
         UUID owner = user("ORGANIZER");
         UUID artist = user("ARTIST");

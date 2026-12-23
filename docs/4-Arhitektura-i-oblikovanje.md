@@ -336,7 +336,9 @@ a raspored i isključivanje [jedinični test](../backend/src/test/java/hr/fer/ar
 
 **Prijava (`applications.status`).** Prijava počinje u `SUBMITTED`. Organizator-vlasnik može je
 prebaciti u `UNDER_REVIEW`, zatražiti dopunu (`NEEDS_INFO`) uz poruku, prihvatiti (`ACCEPTED`) ili
-odbiti (`REJECTED`) prema [matrici prijelaza](api/applications.md#dopušteni-prijelazi). Iz `NEEDS_INFO`
+odbiti (`REJECTED`) prema [matrici prijelaza](api/applications.md#dopušteni-prijelazi). Kad izmjena
+zahtjeva prilike učini prijavu u `SUBMITTED` ili `UNDER_REVIEW` neusklađenom, sustav je sam prebacuje
+u `NEEDS_INFO` s generiranom porukom. Iz `NEEDS_INFO`
 umjetnik je može ponovno predati (`SUBMITTED`) ili je organizator može odbiti. Umjetnik može povući
 prijavu iz `SUBMITTED`, `UNDER_REVIEW` ili `NEEDS_INFO`; `ACCEPTED`, `REJECTED` i `WITHDRAWN` završna
 su stanja. Neispravan prijelaz vraća `INVALID_STATUS_TRANSITION`; poruka je obavezna za `NEEDS_INFO`
@@ -349,9 +351,11 @@ stateDiagram-v2
     [*] --> SUBMITTED: predaja umjetnika
     SUBMITTED --> UNDER_REVIEW: organizator započinje pregled
     SUBMITTED --> NEEDS_INFO: organizator traži dopunu
+    SUBMITTED --> NEEDS_INFO: izmjena zahtjeva (sustav)
     SUBMITTED --> ACCEPTED: organizator prihvaća
     SUBMITTED --> REJECTED: organizator odbija
     UNDER_REVIEW --> NEEDS_INFO: organizator traži dopunu
+    UNDER_REVIEW --> NEEDS_INFO: izmjena zahtjeva (sustav)
     UNDER_REVIEW --> ACCEPTED: organizator prihvaća
     UNDER_REVIEW --> REJECTED: organizator odbija
     NEEDS_INFO --> SUBMITTED: umjetnik ponovno predaje
