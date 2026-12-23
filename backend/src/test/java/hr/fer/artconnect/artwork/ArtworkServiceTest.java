@@ -122,7 +122,7 @@ class ArtworkServiceTest {
                 "Novi naslov", 2024, "Ulje", "40 x 50 cm", "Novi opis", ArtworkVisibility.PRIVATE);
         var expected = mock(ArtworkDto.class);
         when(currentUserProvider.getCurrentUser()).thenReturn(artist);
-        when(artworks.findById(ARTIST_ID)).thenReturn(Optional.of(artwork));
+        when(artworks.findByIdForUpdate(ARTIST_ID)).thenReturn(Optional.of(artwork));
         when(artworks.save(artwork)).thenReturn(artwork);
         when(artworkImages.findAllWithFileByArtworkIds(any())).thenReturn(List.<ArtworkImage>of());
         when(artworkMapper.toDto(artwork, List.of())).thenReturn(expected);
@@ -145,7 +145,7 @@ class ArtworkServiceTest {
     void nepostojecaIliTudaDjelaVracajuNotFound() {
         User artist = artist();
         when(currentUserProvider.getCurrentUser()).thenReturn(artist);
-        when(artworks.findById(ARTIST_ID)).thenReturn(Optional.empty());
+        when(artworks.findByIdForUpdate(ARTIST_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service().update(ARTIST_ID, validRequest()))
                 .isInstanceOf(ApiException.class)
@@ -157,7 +157,7 @@ class ArtworkServiceTest {
                         hr.fer.artconnect.auth.domain.UserRole.ARTIST,
                         hr.fer.artconnect.auth.domain.UserStatus.ACTIVE),
                 "Tuđe djelo", (short) 2020, "Akril", null, null, ArtworkVisibility.PUBLIC);
-        when(artworks.findById(ARTIST_ID)).thenReturn(Optional.of(anotherArtistArtwork));
+        when(artworks.findByIdForUpdate(ARTIST_ID)).thenReturn(Optional.of(anotherArtistArtwork));
 
         assertThatThrownBy(() -> service().update(ARTIST_ID, validRequest()))
                 .isInstanceOf(ApiException.class)

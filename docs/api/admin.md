@@ -151,6 +151,26 @@ ako ima ulogu ili u `ONBOARDING` ako je još treba odabrati. Sustav briše
 | 409 | `CANNOT_BLOCK_SELF` | administrator je pokušao blokirati vlastiti račun |
 | 409 | `INVALID_STATUS_TRANSITION` | trenutačni status računa ne dopušta traženu radnju |
 
+## Skrivanje i vraćanje sadržaja
+
+- `POST /api/v1/admin/opportunities/{opportunityId}/hide` i `…/restore`
+- `POST /api/v1/admin/artworks/{artworkId}/hide` i `…/restore`
+
+Rute traže ulogu `ADMIN` i CSRF token, nemaju tijelo i vraćaju `204`. Mijenjaju
+samo `hidden_by_admin`, `hidden_at` i `updated_at`: status i prijave prilike te
+vidljivost djela (`PUBLIC`/`PRIVATE`) ostaju isti. Ponovljeni poziv ne mijenja ništa.
+
+Skriveni sadržaj vide samo vlasnik (s `hiddenByAdmin = true`) i administrator
+(`VisibilityPolicy`). Prilika nestaje iz javne pretrage, a djelo i njegove slike
+iz portfolija; njihov detalj ostalima vraća `404`.
+
+Iznimke su postojeće prijave (`GET /api/v1/applications/{applicationId}`): umjetnik
+i dalje vidi naslov i status skrivene prilike na koju se prijavio, a organizator
+podatke djela priloženog prije skrivanja, ali ne može otvoriti njegove slike (`404`).
+
+Greške: `400 VALIDATION_ERROR` (neispravan UUID), `401 UNAUTHENTICATED`,
+`403 FORBIDDEN` (nije `ADMIN`), `404 NOT_FOUND` (prilika ili djelo ne postoji).
+
 ## Administracija šifrarnika
 
 ADM-04-BE1 (#218) dodaje upravljanje područjima umjetnosti i vrstama prilika.

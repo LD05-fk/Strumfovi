@@ -1117,6 +1117,102 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/admin/opportunities/{opportunityId}/hide:
+    post:
+      tags:
+      - admin-content-controller
+      operationId: hideOpportunity
+      description: Skriva priliku iz javnih prikaza; status i prijave se ne mijenjaju. Idempotentno.
+      parameters:
+      - name: opportunityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Prilika je skrivena
+        '400':
+          $ref: '#/components/responses/AdminInvalidContentId'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/AdminContentNotFound'
+  /api/v1/admin/opportunities/{opportunityId}/restore:
+    post:
+      tags:
+      - admin-content-controller
+      operationId: restoreOpportunity
+      description: Vraća skrivenu priliku u javne prikaze. Idempotentno.
+      parameters:
+      - name: opportunityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Prilika je vraćena
+        '400':
+          $ref: '#/components/responses/AdminInvalidContentId'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/AdminContentNotFound'
+  /api/v1/admin/artworks/{artworkId}/hide:
+    post:
+      tags:
+      - admin-content-controller
+      operationId: hideArtwork
+      description: Skriva djelo i njegove slike iz javnih prikaza; vidljivost PUBLIC/PRIVATE se ne mijenja. Idempotentno.
+      parameters:
+      - name: artworkId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Djelo je skriveno
+        '400':
+          $ref: '#/components/responses/AdminInvalidContentId'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/AdminContentNotFound'
+  /api/v1/admin/artworks/{artworkId}/restore:
+    post:
+      tags:
+      - admin-content-controller
+      operationId: restoreArtwork
+      description: Vraća skriveno djelo s vidljivošću koju je imalo prije skrivanja. Idempotentno.
+      parameters:
+      - name: artworkId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Djelo je vraćeno
+        '400':
+          $ref: '#/components/responses/AdminInvalidContentId'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/AdminContentNotFound'
   /api/v1/artworks/{artworkId}/images/{imageId}:
     delete:
       tags:
@@ -1164,6 +1260,18 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
     AdminUserNotFound:
+      description: NOT_FOUND
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    AdminInvalidContentId:
+      description: VALIDATION_ERROR za neispravan UUID prilike ili djela
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    AdminContentNotFound:
       description: NOT_FOUND
       content:
         application/json:

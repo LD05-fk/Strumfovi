@@ -332,8 +332,8 @@ Detalji su u [API dokumentaciji administracije](api/admin.md).
 | **Primarni akter** | Administrator |
 | **Povezani zahtjevi** | FR-09; ADM-03 |
 | **Preduvjeti** | Administrator je prijavljen; prilika ili djelo postoji. |
-| **Glavni uspješni tok** | 1. Administrator na prilici ili djelu odabire „Sakrij” (`POST /api/v1/admin/opportunities/{id}/hide`, odnosno `/artworks/{id}/hide`).<br>2. Sadržaj nestaje iz javnih prikaza; vlasnik ga i dalje vidi s oznakom da je skriven.<br>3. Na popisu skrivenog sadržaja (`GET /api/v1/admin/hidden-content`) administrator ga može vratiti (`.../restore`). |
-| **Alternativni tokovi** | **1a. Sadržaj je već skriven:** radnja „Sakrij” nije ponuđena, nudi se „Vrati”.<br>**2a. Skriveno djelo:** ne može se priložiti novoj prijavi. |
+| **Glavni uspješni tok** | 1. Administrator na prilici ili djelu odabire „Sakrij” (`POST /api/v1/admin/opportunities/{id}/hide`, odnosno `/artworks/{id}/hide`).<br>2. Sadržaj nestaje iz javnih prikaza; vlasnik ga i dalje vidi s oznakom da je skriven. Status i prijave prilike te vidljivost djela se ne mijenjaju.<br>3. Na popisu skrivenog sadržaja (`GET /api/v1/admin/hidden-content`) administrator ga može vratiti (`.../restore`). |
+| **Alternativni tokovi** | **1a. Sadržaj je već skriven:** radnja „Sakrij” nije ponuđena, nudi se „Vrati”.<br>**1b. Prilika ili djelo ne postoji** → `404 NOT_FOUND`.<br>**2a. Skriveno djelo:** ne može se priložiti novoj prijavi. |
 | **Rezultat** | Sadržaj je skriven ili vraćen u javni prikaz. |
 
 #### Uređivanje šifrarnika i postavki

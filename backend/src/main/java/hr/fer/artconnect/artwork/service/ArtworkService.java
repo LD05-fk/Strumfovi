@@ -127,7 +127,8 @@ public class ArtworkService {
         if (artist.getStatus() == UserStatus.BLOCKED) {
             throw new ApiException(ErrorCode.USER_BLOCKED, "Korisnički račun je blokiran.");
         }
-        Artwork artwork = artworks.findById(artworkId).orElseThrow(ArtworkService::notFound);
+        // Zaključavanje čuva administratorsko skrivanje: spremanje upisuje sve stupce, pa i hidden_by_admin.
+        Artwork artwork = artworks.findByIdForUpdate(artworkId).orElseThrow(ArtworkService::notFound);
         if (!artwork.getArtist().getId().equals(artist.getId())) {
             throw notFound();
         }
