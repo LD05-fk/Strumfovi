@@ -139,6 +139,24 @@ public class Opportunity {
         this.updatedAt = now;
     }
 
+    public void hide(OffsetDateTime now) {
+        if (this.hiddenByAdmin) {
+            return;
+        }
+        this.hiddenByAdmin = true;
+        this.hiddenAt = now;
+        this.updatedAt = now;
+    }
+
+    public void restore(OffsetDateTime now) {
+        if (!this.hiddenByAdmin) {
+            return;
+        }
+        this.hiddenByAdmin = false;
+        this.hiddenAt = null;
+        this.updatedAt = now;
+    }
+
     public void markUpdated(OffsetDateTime now) {
         this.updatedAt = now;
     }

@@ -84,6 +84,24 @@ public class Artwork {
         this.updatedAt = OffsetDateTime.now();
     }
 
+    public void hide(OffsetDateTime now) {
+        if (this.hiddenByAdmin) {
+            return;
+        }
+        this.hiddenByAdmin = true;
+        this.hiddenAt = now;
+        this.updatedAt = now;
+    }
+
+    public void restore(OffsetDateTime now) {
+        if (!this.hiddenByAdmin) {
+            return;
+        }
+        this.hiddenByAdmin = false;
+        this.hiddenAt = null;
+        this.updatedAt = now;
+    }
+
     @PrePersist
     void onCreate() {
         OffsetDateTime now = OffsetDateTime.now();
