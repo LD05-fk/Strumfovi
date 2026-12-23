@@ -287,7 +287,7 @@ Detalji ruta i odgovora bit će u API dokumentaciji prijava.
 | **Povezani zahtjevi** | FR-08; STAT-01, REP-01 |
 | **Preduvjeti** | Korisnik je prijavljen s ulogom `ORGANIZER` ili `ADMIN`. |
 | **Glavni uspješni tok** | 1. Organizator otvara „Statistika” (`GET /api/v1/me/statistics`) i vidi broj prijava po prilici i po području umjetnosti te broj prihvaćenih umjetnika.<br>2. Planer jednom mjesečno izrađuje izvještaj o korištenju: umjetnici, objavljene prilike i predane prijave, za svaku brojku novi u mjesecu i ukupno.<br>3. Administrator pregledava izvještaje (`GET /api/v1/admin/reports`). |
-| **Alternativni tokovi** | **1a. Organizator nema prilika ni prijava:** prikazuju se nule.<br>**3a. Izvještaj još ne postoji:** prikazuje se prazno stanje. |
+| **Alternativni tokovi** | **1a. Organizator nema prilika:** prikazuje se poruka i gumb „Nova prilika”.<br>**1b. Organizator ima prilike, ali nema prijava:** kartica prihvaćenih umjetnika prikazuje 0; tablica područja prikazuje redak „Nema prijava.”, tablica prilika sve prilike 0.<br>**1c. Dohvat statistike ne uspije:** prikazuje se poruka pogreške i gumb „Pokušaj ponovno”.<br>**3a. Izvještaj još ne postoji:** prikazuje se prazno stanje. |
 | **Rezultat** | Organizator vidi statistiku svojih prilika, a administrator mjesečne izvještaje. |
 
 ### UC-10 Upravljati platformom
