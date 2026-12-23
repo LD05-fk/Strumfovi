@@ -3,6 +3,7 @@ package hr.fer.artconnect.application.domain;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +11,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface ApplicationItemRepository extends JpaRepository<ApplicationItem, UUID> {
     List<ApplicationItem> findAllByApplication_IdOrderByPositionAsc(UUID applicationId);
+
+    @EntityGraph(attributePaths = "application")
+    List<ApplicationItem> findAllByApplication_IdIn(Collection<UUID> applicationIds);
 
     /** Stavke za detalj prijave, poretkom zahtjeva pa {@code position}, s prilozima u istom upitu. */
     @Query("""
@@ -26,6 +30,11 @@ public interface ApplicationItemRepository extends JpaRepository<ApplicationItem
     @Modifying
     @Query("DELETE FROM ApplicationItem item WHERE item.application.id = :applicationId")
     void deleteAllByApplicationId(@Param("applicationId") UUID applicationId);
+
+    /** Odgovori na zahtjeve čija se vrsta promijenila više ne pripadaju novoj vrsti. */
+    @Modifying
+    @Query("DELETE FROM ApplicationItem item WHERE item.requirement.id IN :requirementIds")
+    void deleteAllByRequirementIdIn(@Param("requirementIds") Collection<UUID> requirementIds);
 
     boolean existsByFile_Id(UUID fileId);
 

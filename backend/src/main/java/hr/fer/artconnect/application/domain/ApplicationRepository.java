@@ -42,6 +42,15 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
     @Query("SELECT application FROM Application application WHERE application.id = :id")
     Optional<Application> findByIdForUpdate(@Param("id") UUID id);
 
+    /** Zaključava neodlučene prijave dok se ne provjeri usklađenost s izmijenjenim zahtjevima. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT application FROM Application application
+            WHERE application.opportunity.id = :opportunityId AND application.status IN :statuses
+            """)
+    List<Application> findAllByOpportunity_IdAndStatusInForUpdate(
+            @Param("opportunityId") UUID opportunityId, @Param("statuses") Collection<ApplicationStatus> statuses);
+
     Page<Application> findAllByOpportunity_Id(UUID opportunityId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"opportunity", "artist"})

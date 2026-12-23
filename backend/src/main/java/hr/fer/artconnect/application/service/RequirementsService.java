@@ -1,7 +1,12 @@
 package hr.fer.artconnect.application.service;
 
+import hr.fer.artconnect.application.domain.Application;
+import hr.fer.artconnect.application.domain.ApplicationItem;
+import hr.fer.artconnect.application.domain.ApplicationItemRepository;
+import hr.fer.artconnect.application.domain.ApplicationRepository;
 import hr.fer.artconnect.application.domain.ApplicationRequirement;
 import hr.fer.artconnect.application.domain.ApplicationRequirementRepository;
+import hr.fer.artconnect.application.domain.ApplicationStatus;
 import hr.fer.artconnect.application.domain.RequirementType;
 import hr.fer.artconnect.application.web.RequirementDto;
 import hr.fer.artconnect.application.web.RequirementInput;
@@ -22,6 +27,7 @@ import hr.fer.artconnect.opportunity.service.OpportunityVisibilityPolicy;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -36,17 +42,27 @@ import org.springframework.transaction.annotation.Transactional;
 public class RequirementsService {
     private final OpportunityRepository opportunities;
     private final ApplicationRequirementRepository requirements;
+    private final ApplicationRepository applications;
+    private final ApplicationItemRepository applicationItems;
+    private final ApplicationStatusService statusService;
+    private final RequirementComplianceEvaluator complianceEvaluator;
     private final CurrentUserProvider currentUser;
     private final OpportunityVisibilityPolicy visibilityPolicy;
     private final SettingsService settings;
     private final Clock clock;
 
     public RequirementsService(OpportunityRepository opportunities,
-            ApplicationRequirementRepository requirements, CurrentUserProvider currentUser,
-            OpportunityVisibilityPolicy visibilityPolicy,
-            SettingsService settings, @Qualifier("geocodingClock") Clock clock) {
+            ApplicationRequirementRepository requirements, ApplicationRepository applications,
+            ApplicationItemRepository applicationItems, ApplicationStatusService statusService,
+            RequirementComplianceEvaluator complianceEvaluator, CurrentUserProvider currentUser,
+            OpportunityVisibilityPolicy visibilityPolicy, SettingsService settings,
+            @Qualifier("geocodingClock") Clock clock) {
         this.opportunities = opportunities;
         this.requirements = requirements;
+        this.applications = applications;
+        this.applicationItems = applicationItems;
+        this.statusService = statusService;
+        this.complianceEvaluator = complianceEvaluator;
         this.currentUser = currentUser;
         this.visibilityPolicy = visibilityPolicy;
         this.settings = settings;
@@ -81,6 +97,7 @@ public class RequirementsService {
         validateItems(input.items(), existingById);
 
         Set<UUID> retainedIds = new HashSet<>();
+        List<UUID> changedTypeIds = new ArrayList<>();
         List<ApplicationRequirement> replacements = new ArrayList<>(input.items().size());
         int position = 0;
         for (RequirementInput item : input.items()) {
@@ -91,6 +108,9 @@ public class RequirementsService {
             } else {
                 requirement = existingById.get(item.id());
                 retainedIds.add(item.id());
+                if (requirement.getType() != item.type()) {
+                    changedTypeIds.add(requirement.getId());
+                }
                 requirement.updateDetails(item.label(), item.type(), item.maxCount().shortValue(),
                         item.required(), (short) position);
             }
@@ -98,15 +118,51 @@ public class RequirementsService {
             position++;
         }
 
+        if (!changedTypeIds.isEmpty()) {
+            applicationItems.deleteAllByRequirementIdIn(changedTypeIds);
+        }
         List<ApplicationRequirement> removed = existing.stream()
                 .filter(requirement -> !retainedIds.contains(requirement.getId())).toList();
         requirements.deleteAll(removed);
         requirements.saveAll(replacements);
+        // Brisanje mora stići u bazu prije čitanja stavki, inače učitane stavke pokazuju na obrisani zahtjev.
+        requirements.flush();
         opportunity.markUpdated(OffsetDateTime.now(clock));
 
+        int affectedApplications = markNonCompliantApplications(opportunityId, replacements);
         List<RequirementDto> data = requirements.findAllByOpportunity_IdOrderByPositionAsc(opportunityId)
                 .stream().map(RequirementDto::from).toList();
-        return new RequirementsUpdateResult(data, 0);
+        return new RequirementsUpdateResult(data, affectedApplications);
+    }
+
+    private int markNonCompliantApplications(UUID opportunityId, List<ApplicationRequirement> currentRequirements) {
+        List<Application> candidates = applications.findAllByOpportunity_IdAndStatusInForUpdate(
+                opportunityId, EnumSet.of(ApplicationStatus.SUBMITTED, ApplicationStatus.UNDER_REVIEW));
+        if (candidates.isEmpty()) {
+            return 0;
+        }
+
+        List<UUID> applicationIds = candidates.stream().map(Application::getId).toList();
+        Map<UUID, List<ApplicationItem>> itemsByApplication = new HashMap<>();
+        for (ApplicationItem item : applicationItems.findAllByApplication_IdIn(applicationIds)) {
+            itemsByApplication.computeIfAbsent(item.getApplication().getId(), ignored -> new ArrayList<>()).add(item);
+        }
+
+        int affected = 0;
+        for (Application application : candidates) {
+            ApplicationStatus fromStatus = application.getStatus();
+            List<RequirementComplianceEvaluator.UnsatisfiedRequirement> unsatisfied =
+                    complianceEvaluator.evaluate(
+                            itemsByApplication.getOrDefault(application.getId(), List.of()), currentRequirements);
+            if (unsatisfied.isEmpty()) {
+                continue;
+            }
+            String message = complianceEvaluator.generateMessage(unsatisfied);
+            application.changeStatus(ApplicationStatus.NEEDS_INFO, message, OffsetDateTime.now(clock));
+            statusService.recordTransition(application, fromStatus, message, null);
+            affected++;
+        }
+        return affected;
     }
 
     private void validateItems(List<RequirementInput> items, Map<UUID, ApplicationRequirement> existingById) {
