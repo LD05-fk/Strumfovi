@@ -27,6 +27,8 @@ import { MyPortfolioPage } from './features/portfolio/MyPortfolioPage'
 import { ArtworkFormPage } from './features/portfolio/ArtworkFormPage'
 import { OpportunityDetailPage } from './features/opportunities/pages/OpportunityDetailPage'
 import { MyOpportunitiesPage } from './features/opportunities/pages/MyOpportunitiesPage'
+import { ApplicationApplyPage } from './features/applications/pages/ApplicationApplyPage'
+import { ApplicationDetailPage } from './features/applications/pages/ApplicationDetailPage'
 import { OrganizerStatisticsPage } from './features/statistics/OrganizerStatisticsPage'
 
 type PageProps = {
@@ -107,7 +109,7 @@ const router = createBrowserRouter(
                 path="opportunities/:opportunityId/apply"
                 element={
                     <RequireRole roles={['ARTIST']}>
-                        <Page title="Prijava na priliku" />
+                        <ApplicationApplyPage />
                     </RequireRole>
                 }
             />
@@ -159,7 +161,15 @@ const router = createBrowserRouter(
                 }
             />
             <Route
-                path="applications/*"
+                path="applications/:applicationId"
+                element={
+                    <RequireRole roles={['ARTIST']}>
+                        <ApplicationDetailPage />
+                    </RequireRole>
+                }
+            />
+            <Route
+                path="applications"
                 element={
                     <RequireRole roles={['ARTIST']}>
                         <Page title="Moje prijave" />

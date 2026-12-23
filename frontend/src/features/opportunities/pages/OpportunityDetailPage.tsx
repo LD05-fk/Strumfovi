@@ -22,6 +22,7 @@ import { Link as MuiLink } from '@mui/material'
 import MapView from '../components/map/MapView'
 import { OwnerActionsBar } from '../components/ownerActionsBar'
 import { RequirementsList } from '../../applications/components/RequirementsList'
+import { ApplyButton } from '../../applications/components/ApplyButton'
 
 function formatZagrebDateTime(value: string) {
   return dayjs(value).tz(OPPORTUNITY_TIME_ZONE).format('DD.MM.YYYY. HH:mm')
@@ -229,11 +230,16 @@ export function OpportunityDetailPage() {
                 </>
               )}
 
-              {!isOwner && (
-                <Button variant="contained" fullWidth disabled sx={{ mt: 2 }}>
-                  {hr.opportunities.detail.apply}
-                </Button>
-              )}
+              <Box sx={{ mt: 2 }}>
+                <ApplyButton
+                  opportunityId={detail.id}
+                  status={detail.status}
+                  archived={detail.archived}
+                  deadline={detail.deadline}
+                  myApplicationId={detail.myApplicationId}
+                  role={currentUser.data?.role ?? null}
+                />
+              </Box>
             </CardContent>
           </Card>
           <Card>

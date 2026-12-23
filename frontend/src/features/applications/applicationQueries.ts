@@ -4,10 +4,21 @@ import type {
   RequirementsResponse,
   RequirementsUpdate,
   RequirementsUpdateResponse,
+  ApplicationDto,
+  ApplicationInput,
+  ApplicationSummaryPage,
+  StoredApplicationFile,
+  ApplicationStatus,
 } from './types'
+import { opportunityQueryKey } from '../opportunities/opportunityQueries'
 
 export const requirementsQueryKey = (opportunityId: string) =>
   ['requirements', opportunityId] as const
+
+export const applicationQueryKey = (applicationId: string) =>
+  ['application', applicationId] as const
+
+export const myApplicationsQueryKey = ['myApplications'] as const
 
 export function useRequirements(opportunityId: string) {
   return useQuery({
@@ -40,6 +51,86 @@ export function useReplaceRequirements() {
     onSuccess: async (_response, { opportunityId }) => {
       await queryClient.invalidateQueries({
         queryKey: requirementsQueryKey(opportunityId),
+      })
+    },
+  })
+}
+
+export function useApplication(applicationId: string) {
+  return useQuery({
+    queryKey: applicationQueryKey(applicationId),
+    queryFn: () =>
+      apiFetch<ApplicationDto>(
+        `/applications/${encodeURIComponent(applicationId)}`,
+      ),
+    enabled: applicationId.length > 0,
+  })
+}
+
+export type MyApplicationsParams = {
+  status?: ApplicationStatus
+  page?: number
+  pageSize?: number
+}
+
+export function useMyApplications({
+  status,
+  page = 1,
+  pageSize = 20,
+}: MyApplicationsParams = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  })
+
+  if (status) params.set('status', status)
+
+  return useQuery({
+    queryKey: [...myApplicationsQueryKey, { status, page, pageSize }],
+    queryFn: () =>
+      apiFetch<ApplicationSummaryPage>(`/me/applications?${params.toString()}`),
+  })
+}
+
+export type SubmitApplicationVariables = {
+  opportunityId: string
+  input: ApplicationInput
+}
+
+export function useSubmitApplication() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ opportunityId, input }: SubmitApplicationVariables) =>
+      apiFetch<ApplicationDto>(
+        `/opportunities/${encodeURIComponent(opportunityId)}/applications`,
+        {
+          method: 'POST',
+          json: input,
+        },
+      ),
+    onSuccess: async (application) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: opportunityQueryKey(application.opportunity.id),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: myApplicationsQueryKey,
+        }),
+      ])
+    },
+  })
+}
+
+export function useUploadApplicationFile() {
+  return useMutation({
+    mutationFn: (file: File) => {
+      const formData = new FormData()
+      formData.append('file', file)
+
+      return apiFetch<StoredApplicationFile>('/files', {
+        method: 'POST',
+        body: formData,
       })
     },
   })
