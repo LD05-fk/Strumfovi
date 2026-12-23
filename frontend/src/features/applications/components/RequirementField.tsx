@@ -20,6 +20,7 @@ import {
 import { useState } from 'react'
 import {
   useController,
+  useWatch,
   type Control,
   type FieldErrors,
   type UseFormSetValue,
@@ -48,11 +49,28 @@ type RequirementFieldProps = {
   isSubmitting?: boolean
 }
 
+function getFieldError(field: unknown): string | undefined {
+  if (!field || typeof field !== 'object') return undefined
+
+  const record = field as Record<string, unknown>
+
+  return typeof record.message === 'string' ? record.message : undefined
+}
+
+function getArrayFieldError(field: unknown, index: number): string | undefined {
+  if (!field || typeof field !== 'object') return undefined
+
+  const record = field as Record<string, unknown>
+
+  return getFieldError(record[String(index)])
+}
+
 type ArtworkPickerProps = {
   open: boolean
   artistId: string
   requirement: Requirement
   selectedIds: string[]
+  setArtworkLabels: React.Dispatch<React.SetStateAction<Record<string, string>>>
   onConfirm: (artworkIds: string[]) => void
   onClose: () => void
 }
@@ -62,6 +80,7 @@ function ArtworkPicker({
   artistId,
   requirement,
   selectedIds,
+  setArtworkLabels,
   onConfirm,
   onClose,
 }: ArtworkPickerProps) {
@@ -75,17 +94,30 @@ function ArtworkPicker({
   }
 
   const toggleArtwork = (artwork: Artwork) => {
-    setDraftIds((current) => {
-      if (current.includes(artwork.id)) {
-        return current.filter((id) => id !== artwork.id)
-      }
+    const isSelected = draftIds.includes(artwork.id)
 
-      if (current.length >= requirement.maxCount) {
-        return current
-      }
+    if (isSelected) {
+      setDraftIds((current) => current.filter((id) => id !== artwork.id))
 
-      return [...current, artwork.id]
-    })
+      setArtworkLabels((labels) => {
+        const next = { ...labels }
+        delete next[artwork.id]
+        return next
+      })
+
+      return
+    }
+
+    if (draftIds.length >= requirement.maxCount) {
+      return
+    }
+
+    setDraftIds((current) => [...current, artwork.id])
+
+    setArtworkLabels((labels) => ({
+      ...labels,
+      [artwork.id]: artwork.title,
+    }))
   }
 
   return (
@@ -217,15 +249,34 @@ export function RequirementField({
     name: `items.${index}`,
   })
 
-  const item = field.value as ApplicationRequirementFormValue
+  const watchedItem = useWatch({
+    control,
+    name: `items.${index}`,
+  })
+
+  const item = (watchedItem ?? field.value) as
+    ApplicationRequirementFormValue | undefined
   const uploadFile = useUploadApplicationFile()
   const [uploadError, setUploadError] = useState<string>()
   const [uploadingName, setUploadingName] = useState<string>()
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [artworkLabels, setArtworkLabels] = useState<Record<string, string>>({})
 
   if (!item) return null
 
   const itemErrors = errors.items?.[index]
+  const itemError = getFieldError(itemErrors)
+
+  const textValuesError =
+    getArrayFieldError(itemErrors?.textValues, 0) ??
+    getFieldError(itemErrors?.textValues)
+
+  const urlValuesError =
+    getArrayFieldError(itemErrors?.urlValues, 0) ??
+    getFieldError(itemErrors?.urlValues)
+
+  const fileIdsError = getFieldError(itemErrors?.fileIds)
+  const artworkIdsError = getFieldError(itemErrors?.artworkIds)
   const itemCount =
     item.type === 'TEXT'
       ? item.textValues.length
@@ -320,6 +371,11 @@ export function RequirementField({
             {`${itemCount} / ${requirement.maxCount}`}
           </Typography>
         </Stack>
+        {itemError && (
+          <Alert severity="error" role="alert">
+            {itemError}
+          </Alert>
+        )}
 
         {requirement.type === 'TEXT' && (
           <Stack spacing={1}>
@@ -339,16 +395,12 @@ export function RequirementField({
                     value={text}
                     disabled={isSubmitting}
                     error={Boolean(
-                      itemErrors &&
-                      'textValue' in itemErrors &&
-                      itemErrors.textValues?.[textIndex]?.message,
+                      getArrayFieldError(itemErrors?.textValues, textIndex) ??
+                      (textIndex === 0 ? textValuesError : undefined),
                     )}
                     helperText={
-                      itemErrors &&
-                      'textValue' in itemErrors &&
-                      itemErrors.textValues?.[textIndex]?.message
-                        ? itemErrors.textValues[textIndex]?.message
-                        : undefined
+                      getArrayFieldError(itemErrors?.textValues, textIndex) ??
+                      (textIndex === 0 ? textValuesError : undefined)
                     }
                     slotProps={{
                       htmlInput: {
@@ -394,7 +446,13 @@ export function RequirementField({
                 variant="outlined"
                 startIcon={<AddIcon />}
                 disabled={isSubmitting}
-                onClick={() => setTextValues([...item.textValues, ''])}
+                onClick={() =>
+                  setTextValues(
+                    item.textValues.length === 0
+                      ? ['', '']
+                      : [...item.textValues, ''],
+                  )
+                }
                 sx={{ alignSelf: 'flex-start' }}
               >
                 {hr.applications.apply.addText}
@@ -420,6 +478,14 @@ export function RequirementField({
                     placeholder="https://example.com"
                     value={url}
                     disabled={isSubmitting}
+                    error={Boolean(
+                      getArrayFieldError(itemErrors?.urlValues, urlIndex) ??
+                      (urlIndex === 0 ? urlValuesError : undefined),
+                    )}
+                    helperText={
+                      getArrayFieldError(itemErrors?.urlValues, urlIndex) ??
+                      (urlIndex === 0 ? urlValuesError : undefined)
+                    }
                     slotProps={{
                       htmlInput: {
                         maxLength: 1024,
@@ -466,7 +532,13 @@ export function RequirementField({
                 variant="outlined"
                 startIcon={<AddIcon />}
                 disabled={isSubmitting}
-                onClick={() => setUrlValues([...item.urlValues, ''])}
+                onClick={() =>
+                  setUrlValues(
+                    item.urlValues.length === 0
+                      ? ['', '']
+                      : [...item.urlValues, ''],
+                  )
+                }
                 sx={{ alignSelf: 'flex-start' }}
               >
                 {hr.applications.apply.addLink}
@@ -492,6 +564,11 @@ export function RequirementField({
               onFiles={(files) => void uploadFiles(files)}
               onReject={setUploadError}
             />
+            {fileIdsError && (
+              <Alert severity="error" role="alert">
+                {fileIdsError}
+              </Alert>
+            )}
 
             {uploadError && (
               <Alert severity="error" role="alert">
@@ -550,25 +627,42 @@ export function RequirementField({
             {item.artworkIds.map((artworkId) => (
               <Chip
                 key={artworkId}
-                label={artworkId}
+                label={
+                  artworkLabels[artworkId] ??
+                  hr.applications.apply.loadingArtwork
+                }
+                sx={{ alignSelf: 'flex-start' }}
                 onDelete={
                   isSubmitting
                     ? undefined
-                    : () =>
+                    : () => {
                         setArtworkIds(
                           item.artworkIds.filter(
                             (currentId) => currentId !== artworkId,
                           ),
                         )
+
+                        setArtworkLabels((labels) => {
+                          const next = { ...labels }
+                          delete next[artworkId]
+                          return next
+                        })
+                      }
                 }
               />
             ))}
+            {artworkIdsError && (
+              <Alert severity="error" role="alert">
+                {artworkIdsError}
+              </Alert>
+            )}
 
             <ArtworkPicker
               open={pickerOpen}
               artistId={artistId}
               requirement={requirement}
               selectedIds={item.artworkIds}
+              setArtworkLabels={setArtworkLabels}
               onClose={() => setPickerOpen(false)}
               onConfirm={(artworkIds) => {
                 setArtworkIds(artworkIds)

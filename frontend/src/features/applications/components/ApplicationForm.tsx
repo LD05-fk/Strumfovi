@@ -52,6 +52,7 @@ export function ApplicationForm({
     setError,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<ApplicationFormValues>({
     resolver: zodResolver(
@@ -65,6 +66,7 @@ export function ApplicationForm({
   const notify = useNotify()
   const allowNavigationRef = useRef(false)
   const blocker = useBlocker(() => isDirty && !allowNavigationRef.current)
+  const formValues = watch()
 
   useEffect(() => {
     if (!isDirty) return
@@ -204,6 +206,8 @@ export function ApplicationForm({
           : 0),
       0,
     )
+  const fileLimitExceeded =
+    fileCount(formValues) > publicSettings.applicationMaxFiles
 
   return (
     <>
@@ -212,6 +216,11 @@ export function ApplicationForm({
           {submissionAlert && (
             <Alert severity="error" role="alert">
               {submissionAlert}
+            </Alert>
+          )}
+          {errors.items?.message && (
+            <Alert severity="error" role="alert">
+              {errors.items.message}
             </Alert>
           )}
 
@@ -234,7 +243,7 @@ export function ApplicationForm({
           ) : (
             <Typography>
               {hr.applications.apply.summaryFiles(
-                fileCount(control._formValues as ApplicationFormValues),
+                fileCount(formValues),
                 publicSettings.applicationMaxFiles,
               )}
             </Typography>
@@ -255,7 +264,11 @@ export function ApplicationForm({
           ))}
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-            <Button type="submit" variant="contained" disabled={busy}>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={busy || fileLimitExceeded}
+            >
               {busy
                 ? hr.applications.apply.submitting
                 : hr.applications.apply.submitApplication}

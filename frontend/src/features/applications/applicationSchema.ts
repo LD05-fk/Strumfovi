@@ -19,7 +19,7 @@ const applicationItemSchema = z.object({
   textValues: z.array(z.string().trim().min(1).max(5000)),
   urlValues: z.array(z.string()),
   fileIds: z.array(applicationFileSchema),
-  artworkIds: z.array(z.string().uuid()),
+  artworkIds: z.array(z.guid()),
 })
 
 export function createApplicationSchema(
@@ -69,7 +69,11 @@ export function createApplicationSchema(
 
         switch (item.type) {
           case 'TEXT':
-            if (requirement.required && item.textValues.length === 0) {
+            const textValues = item.textValues
+              .map((text) => text.trim())
+              .filter((text) => text.length > 0)
+
+            if (requirement.required && textValues.length === 0) {
               context.addIssue({
                 code: 'custom',
                 path: ['items', index, 'textValues'],
@@ -77,7 +81,7 @@ export function createApplicationSchema(
               })
             }
 
-            if (item.textValues.length > requirement.maxCount) {
+            if (textValues.length > requirement.maxCount) {
               context.addIssue({
                 code: 'custom',
                 path: ['items', index, 'textValues'],
@@ -85,14 +89,8 @@ export function createApplicationSchema(
               })
             }
 
-            item.textValues.forEach((text, textIndex) => {
-              if (text.length === 0) {
-                context.addIssue({
-                  code: 'custom',
-                  path: ['items', index, 'textValues', textIndex],
-                  message: hr.applications.requirements.validation.textRequired,
-                })
-              } else if (text.length > 5000) {
+            textValues.forEach((text, textIndex) => {
+              if (text.length > 5000) {
                 context.addIssue({
                   code: 'custom',
                   path: ['items', index, 'textValues', textIndex],
