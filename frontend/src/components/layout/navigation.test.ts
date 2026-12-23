@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest'
+import { getNavigationItems } from './navigation'
+
+describe('getNavigationItems', () => {
+  it('prikazuje stavku „Statistika” samo organizatoru na postojećoj ruti', () => {
+    expect(
+      getNavigationItems('ORGANIZER').find(({ label }) => label === 'Statistika')
+        ?.to,
+    ).toBe('/statistics')
+    expect(
+      getNavigationItems('ARTIST').some(({ label }) => label === 'Statistika'),
+    ).toBe(false)
+    expect(
+      getNavigationItems('ADMIN').some(({ label }) => label === 'Statistika'),
+    ).toBe(false)
+  })
+})
