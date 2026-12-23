@@ -11,7 +11,7 @@ participant "UserRoleChangeService" as Service
 participant "UserRepository" as Users
 participant "OpportunityRepository" as Opportunities
 participant "ApplicationRepository" as Applications
-participant "ApplicationStatusHistoryRepository" as History
+participant "ApplicationStatusService" as History
 participant "Profile repositories" as Profiles
 database "PostgreSQL" as DB
 

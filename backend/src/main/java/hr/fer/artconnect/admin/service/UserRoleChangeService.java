@@ -4,8 +4,7 @@ import hr.fer.artconnect.admin.web.AdminUser;
 import hr.fer.artconnect.application.domain.Application;
 import hr.fer.artconnect.application.domain.ApplicationRepository;
 import hr.fer.artconnect.application.domain.ApplicationStatus;
-import hr.fer.artconnect.application.domain.ApplicationStatusHistory;
-import hr.fer.artconnect.application.domain.ApplicationStatusHistoryRepository;
+import hr.fer.artconnect.application.service.ApplicationStatusService;
 import hr.fer.artconnect.artist.domain.ArtistProfile;
 import hr.fer.artconnect.artist.domain.ArtistProfileRepository;
 import hr.fer.artconnect.auth.domain.OrganizerApproval;
@@ -42,19 +41,19 @@ public class UserRoleChangeService {
     private final ArtistProfileRepository artistProfiles;
     private final OpportunityRepository opportunities;
     private final ApplicationRepository applications;
-    private final ApplicationStatusHistoryRepository history;
+    private final ApplicationStatusService statusService;
     private final Clock clock;
 
     public UserRoleChangeService(UserRepository users, OrganizerProfileRepository organizerProfiles,
             ArtistProfileRepository artistProfiles, OpportunityRepository opportunities,
-            ApplicationRepository applications, ApplicationStatusHistoryRepository history,
+            ApplicationRepository applications, ApplicationStatusService statusService,
             @Qualifier("zagrebClock") Clock clock) {
         this.users = users;
         this.organizerProfiles = organizerProfiles;
         this.artistProfiles = artistProfiles;
         this.opportunities = opportunities;
         this.applications = applications;
-        this.history = history;
+        this.statusService = statusService;
         this.clock = clock;
     }
 
@@ -108,8 +107,7 @@ public class UserRoleChangeService {
         for (Application application : undecided) {
             ApplicationStatus fromStatus = application.getStatus();
             application.changeStatus(ApplicationStatus.WITHDRAWN, SYSTEM_WITHDRAWAL_MESSAGE);
-            history.save(ApplicationStatusHistory.record(application, fromStatus,
-                    ApplicationStatus.WITHDRAWN, SYSTEM_WITHDRAWAL_MESSAGE, null));
+            statusService.recordTransition(application, fromStatus, SYSTEM_WITHDRAWAL_MESSAGE, null);
         }
     }
 }

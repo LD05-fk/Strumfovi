@@ -4,18 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import hr.fer.artconnect.admin.service.UserRoleChangeService;
 import hr.fer.artconnect.application.domain.Application;
 import hr.fer.artconnect.application.domain.ApplicationRepository;
 import hr.fer.artconnect.application.domain.ApplicationStatus;
-import hr.fer.artconnect.application.domain.ApplicationStatusHistory;
-import hr.fer.artconnect.application.domain.ApplicationStatusHistoryRepository;
+import hr.fer.artconnect.application.service.ApplicationStatusService;
 import hr.fer.artconnect.artist.domain.ArtistProfileRepository;
 import hr.fer.artconnect.auth.domain.OrganizerApproval;
 import hr.fer.artconnect.auth.domain.OrganizerProfileRepository;
@@ -38,7 +39,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 class UserRoleChangeServiceTest {
     private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-12-15T10:00:00+01:00");
@@ -48,9 +49,9 @@ class UserRoleChangeServiceTest {
     private final ArtistProfileRepository artistProfiles = mock(ArtistProfileRepository.class);
     private final OpportunityRepository opportunities = mock(OpportunityRepository.class);
     private final ApplicationRepository applications = mock(ApplicationRepository.class);
-    private final ApplicationStatusHistoryRepository history = mock(ApplicationStatusHistoryRepository.class);
+    private final ApplicationStatusService statusService = mock(ApplicationStatusService.class);
     private final UserRoleChangeService service = new UserRoleChangeService(users, organizerProfiles, artistProfiles,
-            opportunities, applications, history, Clock.fixed(NOW.toInstant(), NOW.getOffset()));
+            opportunities, applications, statusService, Clock.fixed(NOW.toInstant(), NOW.getOffset()));
 
     @BeforeEach
     void setUp() {
@@ -88,21 +89,10 @@ class UserRoleChangeServiceTest {
 
         assertThat(result.role()).isEqualTo(UserRole.ORGANIZER);
         assertThat(user.getOrganizerApproval()).isEqualTo(OrganizerApproval.PENDING);
-        for (Application application : List.of(submitted, underReview, needsInfo)) {
-            verify(application).changeStatus(ApplicationStatus.WITHDRAWN,
-                    "Prijava je povučena zbog promjene uloge korisnika.");
-        }
-        ArgumentCaptor<ApplicationStatusHistory> historyCaptor =
-                ArgumentCaptor.forClass(ApplicationStatusHistory.class);
-        verify(history, org.mockito.Mockito.times(3)).save(historyCaptor.capture());
-        assertThat(historyCaptor.getAllValues()).allSatisfy(entry -> {
-            assertThat(entry.getToStatus()).isEqualTo(ApplicationStatus.WITHDRAWN);
-            assertThat(entry.getChangedBy()).isNull();
-            assertThat(entry.getMessage()).isEqualTo("Prijava je povučena zbog promjene uloge korisnika.");
-        });
-        assertThat(historyCaptor.getAllValues()).extracting(ApplicationStatusHistory::getFromStatus)
-                .containsExactly(ApplicationStatus.SUBMITTED, ApplicationStatus.UNDER_REVIEW,
-                        ApplicationStatus.NEEDS_INFO);
+        verifyWithdrawn(submitted, ApplicationStatus.SUBMITTED);
+        verifyWithdrawn(underReview, ApplicationStatus.UNDER_REVIEW);
+        verifyWithdrawn(needsInfo, ApplicationStatus.NEEDS_INFO);
+        verifyNoMoreInteractions(statusService);
     }
 
     @Test
@@ -113,7 +103,7 @@ class UserRoleChangeServiceTest {
                 .isInstanceOfSatisfying(ApiException.class,
                         error -> assertThat(error.getCode()).isEqualTo(ErrorCode.SAME_ROLE));
         assertThat(user.getRole()).isEqualTo(UserRole.ARTIST);
-        verifyNoInteractions(opportunities, applications, history, organizerProfiles, artistProfiles);
+        verifyNoInteractions(opportunities, applications, statusService, organizerProfiles, artistProfiles);
     }
 
     @Test
@@ -125,7 +115,7 @@ class UserRoleChangeServiceTest {
                 .isInstanceOfSatisfying(ApiException.class,
                         error -> assertThat(error.getCode()).isEqualTo(ErrorCode.LAST_ADMIN));
         assertThat(user.getRole()).isEqualTo(UserRole.ADMIN);
-        verifyNoInteractions(opportunities, applications, history, organizerProfiles, artistProfiles);
+        verifyNoInteractions(opportunities, applications, statusService, organizerProfiles, artistProfiles);
     }
 
     @ParameterizedTest
@@ -137,7 +127,15 @@ class UserRoleChangeServiceTest {
                 .isInstanceOfSatisfying(ApiException.class,
                         error -> assertThat(error.getCode()).isEqualTo(ErrorCode.INVALID_STATUS_TRANSITION));
         assertThat(user.getRole()).isEqualTo(UserRole.ARTIST);
-        verifyNoInteractions(opportunities, applications, history);
+        verifyNoInteractions(opportunities, applications, statusService);
+    }
+
+    private void verifyWithdrawn(Application application, ApplicationStatus fromStatus) {
+        String message = "Prijava je povučena zbog promjene uloge korisnika.";
+        // recordTransition čita novi status iz prijave, pa se status mora promijeniti prije zapisa.
+        InOrder order = inOrder(application, statusService);
+        order.verify(application).changeStatus(ApplicationStatus.WITHDRAWN, message);
+        order.verify(statusService).recordTransition(application, fromStatus, message, null);
     }
 
     private Application application(ApplicationStatus status) {
