@@ -43,7 +43,7 @@ const statisticsResponse: OrganizerStatistics = {
 
 function renderPage() {
   return renderWithProviders(<OrganizerStatisticsPage />, {
-    route: '/statistics',
+    route: '/organizer/statistics',
   })
 }
 

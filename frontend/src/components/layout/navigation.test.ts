@@ -6,7 +6,7 @@ describe('getNavigationItems', () => {
     expect(
       getNavigationItems('ORGANIZER').find(({ label }) => label === 'Statistika')
         ?.to,
-    ).toBe('/statistics')
+    ).toBe('/organizer/statistics')
     expect(
       getNavigationItems('ARTIST').some(({ label }) => label === 'Statistika'),
     ).toBe(false)

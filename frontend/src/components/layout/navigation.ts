@@ -34,7 +34,7 @@ const navigationItems: Array<{
     roles: ['ORGANIZER'],
   },
   {
-    item: { label: hr.navigation.statistics, to: '/statistics' },
+    item: { label: hr.navigation.statistics, to: '/organizer/statistics' },
     roles: ['ORGANIZER'],
   },
   {

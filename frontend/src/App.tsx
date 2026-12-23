@@ -92,7 +92,7 @@ const router = createBrowserRouter(
                 }
             />
             <Route
-                path="statistics"
+                path="organizer/statistics"
                 element={
                     <RequireRole roles={['ORGANIZER']}>
                         <OrganizerStatisticsPage />
