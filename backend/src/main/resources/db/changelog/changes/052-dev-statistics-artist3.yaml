@@ -1,0 +1,25 @@
+databaseChangeLog:
+  - changeSet:
+      id: STAT-01-DB-seed-third-dev-artist
+      author: artconnect
+      comment: Treći dev umjetnik za STAT-01 E2E fixture
+      context: dev
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: "0"
+            sql: "SELECT COUNT(*) FROM users WHERE email = 'umjetnik3@artconnect.test'"
+      changes:
+        - insert:
+            tableName: users
+            columns:
+              - column: { name: id, valueComputed: gen_random_uuid() }
+              - column: { name: google_sub, value: dev-artist-3 }
+              - column: { name: email, value: umjetnik3@artconnect.test }
+              - column: { name: display_name, value: Treća umjetnica }
+              - column: { name: role, value: ARTIST }
+              - column: { name: status, value: ACTIVE }
+      rollback:
+        - delete:
+            tableName: users
+            where: "email = 'umjetnik3@artconnect.test'"

@@ -5,6 +5,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Map;
 
 import hr.fer.artconnect.auth.SessionAuthenticationUpdater;
 import hr.fer.artconnect.auth.service.DevLoginService;
@@ -19,12 +23,15 @@ import jakarta.validation.Valid;
 public class DevAuthController {
     private final DevLoginService devLoginService;
     private final SessionAuthenticationUpdater sessionAuthenticationUpdater;
+    private final JdbcTemplate jdbc;
 
     public DevAuthController(
             DevLoginService devLoginService,
-            SessionAuthenticationUpdater sessionAuthenticationUpdater) {
+            SessionAuthenticationUpdater sessionAuthenticationUpdater,
+            JdbcTemplate jdbc) {
         this.devLoginService = devLoginService;
         this.sessionAuthenticationUpdater = sessionAuthenticationUpdater;
+        this.jdbc = jdbc;
     }
 
     @PostMapping("/login-as")
@@ -45,5 +52,40 @@ public class DevAuthController {
     @PostMapping("/reset-user")
     public CurrentUserDto resetUser() {
         return CurrentUserDto.from(devLoginService.resetOnboardingUser());
+    }
+
+    @Transactional
+    @PostMapping("/reset-statistics-fixture")
+    public Map<String, Integer> resetStatisticsFixture() {
+        int deletedApplications = jdbc.update("""
+                DELETE FROM applications
+                WHERE opportunity_id IN (
+                    SELECT o.id
+                    FROM opportunities o
+                    JOIN users u ON u.id = o.organizer_id
+                    WHERE u.email IN (
+                        'organizator@artconnect.test',
+                        'organizator2@artconnect.test'
+                    )
+                    AND o.title LIKE 'E2E statistika %'
+                )
+                """);
+
+        int deletedOpportunities = jdbc.update("""
+                DELETE FROM opportunities o
+                WHERE o.organizer_id IN (
+                    SELECT id
+                    FROM users
+                    WHERE email IN (
+                        'organizator@artconnect.test',
+                        'organizator2@artconnect.test'
+                    )
+                )
+                AND o.title LIKE 'E2E statistika %'
+                """);
+
+        return Map.of(
+                "deletedApplications", deletedApplications,
+                "deletedOpportunities", deletedOpportunities);
     }
 }
