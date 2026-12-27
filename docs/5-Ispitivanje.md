@@ -91,7 +91,7 @@ prijava ne može automatizirati.
 Endpoint prihvaća e-mail testnog korisnika u JSON tijelu, postavlja sesiju i dostupan je
 samo kada je aktivan profil `dev` bez `prod`. Testni računi koje Liquibase stvara za lokalni
 razvoj su `umjetnik@artconnect.test`, `umjetnik2@artconnect.test`,
-`organizator@artconnect.test`, `admin@artconnect.test` i `novi@artconnect.test`.
+`umjetnik3@artconnect.test`, `organizator@artconnect.test`, `admin@artconnect.test` i `novi@artconnect.test`.
 E2E se u CI-ju pokreće s `e2e` na PR-ovima koji mijenjaju backend, frontend,
 testove, `docker-compose.yml` ili E2E workflow te ručno i noću.
 Artefakt `e2e-report` sadrži HTML izvještaj, pytest XML, logove i dokaze pada.
@@ -590,13 +590,14 @@ provjerava OPP-02-PERF-01.
 
 ## 5.3 Provedena ispitivanja i rezultati
 
-### STAT-01 — lokalno izvođenje 24. 12. 2026.
+### STAT-01 — lokalno izvođenje 27. 12. 2026.
 
 Lokalno `docker compose` okruženje, backend s profilom `dev`, Selenium
 (headless Chrome) i frontend na `http://localhost:5173`.
 
 `pytest tests/selenium/test_statistics.py --html=report.html --self-contained-html --junitxml=test-results/pytest-statistics.xml`
-— prošla su **3 STAT-01 E2E testa**, bez grešaka i preskakanja.
+— prošlo je **6 STAT-01 E2E testova**, po jedan za svaki slučaj iz §5.2,
+bez grešaka i preskakanja.
 
 Testni fixture kroz API priprema P1 i P2 organizatora A, P3 bez prijava,
 priliku organizatora B te prijave u statusima `SUBMITTED`, `ACCEPTED`,

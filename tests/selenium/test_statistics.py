@@ -225,94 +225,87 @@ def statistics_fixture(login_as, base_url):
     _reset_statistics_fixture(base_url)
 
 
-def test_stat_01_e2e_tables_api_and_keyboard(
-    driver,
-    base_url,
-    login_as,
-    statistics_fixture,
+def _get_statistics(session, base_url):
+    return _json(
+        session.get(f"{base_url}/api/v1/me/statistics", timeout=10),
+        "Dohvat statistike",
+    )
+
+
+def _open_statistics(driver, base_url):
+    page = StatisticsPage(driver, base_url).open()
+    page.wait_for_heading()
+    return page
+
+
+def test_stat_01_e2e_01_shows_expected_counts(
+    driver, base_url, login_as, statistics_fixture
 ):
-    session = login_as(ORGANIZER_A)
-    response = session.get(
-        f"{base_url}/api/v1/me/statistics",
-        timeout=10,
-    )
-    assert response.status_code == 200, (
-        "STAT-01 API: očekivano 200, stvarno "
-        f"{response.status_code}; {response.text}"
-    )
+    titles = statistics_fixture["titles"]
+    expected_fields = {"Slikarstvo": 2, "Fotografija": 2, "Skulptura": 1}
+    expected_opportunities = {titles["p1"]: 2, titles["p2"]: 1, titles["p3"]: 0}
 
-    payload = response.json()
-
-    fields = {
+    payload = _get_statistics(login_as(ORGANIZER_A), base_url)
+    api_fields = {
         row["artField"]["name"]: row["count"]
         for row in payload["applicationsByArtField"]
     }
-    assert fields == {
-        "Slikarstvo": 2,
-        "Fotografija": 2,
-        "Skulptura": 1,
-    }, (
-        "STAT-01 područja: očekivano "
-        "{'Slikarstvo': 2, 'Fotografija': 2, 'Skulptura': 1}, "
-        f"stvarno {fields}"
-    )
-
-    assert payload["acceptedArtists"] == 2, (
-        "STAT-01 KPI: očekivano Prihvaćeni umjetnici=2, "
-        f"stvarno {payload['acceptedArtists']}"
-    )
-
-    opportunities = {
-        row["title"]: row["count"]
-        for row in payload["applicationsByOpportunity"]
+    api_opportunities = {
+        row["title"]: row["count"] for row in payload["applicationsByOpportunity"]
     }
-    assert opportunities[statistics_fixture["titles"]["p1"]] == 2
-    assert opportunities[statistics_fixture["titles"]["p2"]] == 1
-    assert opportunities[statistics_fixture["titles"]["p3"]] == 0
-    assert statistics_fixture["titles"]["b"] not in opportunities
+    assert api_fields == expected_fields
+    assert api_opportunities == expected_opportunities
+    assert payload["acceptedArtists"] == 2
 
-    page = StatisticsPage(driver, base_url).open()
-    page.wait_for_heading()
+    page = _open_statistics(driver, base_url)
+    assert page.table_counts(page.ART_FIELD_TABLE) == expected_fields
+    assert page.table_counts(page.OPPORTUNITY_TABLE) == expected_opportunities
+    assert page.accepted_artists() == 2
 
-    art_field_table = page.table_text(page.ART_FIELD_TABLE)
-    assert "Slikarstvo" in art_field_table
-    assert "Fotografija" in art_field_table
-    assert "Skulptura" in art_field_table
 
-    opportunity_table = page.table_text(page.OPPORTUNITY_TABLE)
-    assert statistics_fixture["titles"]["p1"] in opportunity_table
-    assert statistics_fixture["titles"]["p2"] in opportunity_table
-    assert statistics_fixture["titles"]["p3"] in opportunity_table
-    assert statistics_fixture["titles"]["b"] not in opportunity_table
+def test_stat_01_e2e_02_excludes_other_organizer(
+    driver, base_url, login_as, statistics_fixture
+):
+    other_title = statistics_fixture["titles"]["b"]
 
-    accepted_card = page.accepted_artists()
-    assert "2" in accepted_card, (
-        "STAT-01 UI KPI: očekivano Prihvaćeni umjetnici=2, "
-        f"stvarno {accepted_card}"
-    )
-
-    links = page.opportunity_links()
-    focused_urls = page.tab_until_links_are_focused(links)
-    actual_titles = [
-        link.text
-        for link in links
+    payload = _get_statistics(login_as(ORGANIZER_A), base_url)
+    assert other_title not in [
+        row["title"] for row in payload["applicationsByOpportunity"]
     ]
-    assert len(focused_urls) == len(links), (
-        f"Očekivani redoslijed tipkovničkog fokusa: {actual_titles}, "
-        f"dostignute poveznice: {focused_urls}"
-    )
 
-    p1_link = next(
-        link for link in links
-        if link.text == statistics_fixture["titles"]["p1"]
-    )
-    p1_link.click()
+    page = _open_statistics(driver, base_url)
+    assert other_title not in page.table_counts(page.OPPORTUNITY_TABLE)
+    # Prilika organizatora B je iz fotografije i ima dvije prijave; uračunate bi dale 4.
+    assert page.table_counts(page.ART_FIELD_TABLE)["Fotografija"] == 2
+
+
+def test_stat_01_e2e_04_title_opens_applications(
+    driver, base_url, login_as, statistics_fixture
+):
+    login_as(ORGANIZER_A)
+    page = _open_statistics(driver, base_url)
+
+    page.open_opportunity(statistics_fixture["titles"]["p1"])
+
     page.wait_for_path(
         f"/organizer/opportunities/{statistics_fixture['p1']['id']}/applications"
     )
 
 
-def test_stat_01_empty_state_for_new_organizer(
+def test_stat_01_e2e_06_tab_reaches_opportunity_links_in_order(
+    driver, base_url, login_as, statistics_fixture
+):
+    titles = statistics_fixture["titles"]
+    login_as(ORGANIZER_A)
+    page = _open_statistics(driver, base_url)
+
+    # Tablica je poredana silazno po broju prijava.
+    assert page.tab_through_opportunity_links() == [
+        titles["p1"], titles["p2"], titles["p3"]
+    ]
+
+
+def test_stat_01_e2e_03_empty_state_for_new_organizer(
     driver,
     base_url,
     onboarding_user,
@@ -343,7 +336,7 @@ def test_stat_01_empty_state_for_new_organizer(
     page.wait_for_path("/organizer/opportunities/new")
 
 
-def test_stat_01_artist_forbidden_browser_and_api(
+def test_stat_01_e2e_05_artist_forbidden_browser_and_api(
     driver,
     base_url,
     login_as,
