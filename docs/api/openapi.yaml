@@ -792,6 +792,47 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/CurrentUserDto'
+    delete:
+      tags:
+      - auth-controller
+      operationId: deleteAccount
+      description: Briše i anonimizira račun prijavljenog korisnika, i u statusu ONBOARDING. Potrebni su SESSION kolačić i CSRF token.
+      parameters:
+      - name: X-Confirm-Delete
+        in: header
+        required: true
+        description: Potvrda brisanja, točno OBRISI
+        schema:
+          type: string
+          enum:
+          - OBRISI
+      responses:
+        '204':
+          description: Račun je obrisan, sesija poništena, a kolačić SESSION istekao
+        '400':
+          description: VALIDATION_ERROR ako zaglavlje X-Confirm-Delete nedostaje ili nije OBRISI
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: FORBIDDEN bez valjanog CSRF tokena ili USER_BLOCKED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: LAST_ADMIN za jedinog aktivnog administratora
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/me/opportunities:
     get:
       tags:

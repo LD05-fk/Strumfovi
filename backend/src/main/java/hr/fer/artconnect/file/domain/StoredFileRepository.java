@@ -8,6 +8,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface StoredFileRepository extends JpaRepository<StoredFile, UUID> {
+    List<StoredFile> findAllByOwner_Id(UUID ownerId);
+
     @Query("""
             select file from StoredFile file
             where file.purpose = hr.fer.artconnect.file.domain.FilePurpose.APPLICATION_ATTACHMENT

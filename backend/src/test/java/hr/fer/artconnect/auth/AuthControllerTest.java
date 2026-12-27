@@ -16,6 +16,7 @@ import hr.fer.artconnect.auth.domain.User;
 import hr.fer.artconnect.auth.domain.UserRepository;
 import hr.fer.artconnect.auth.domain.UserRole;
 import hr.fer.artconnect.auth.domain.UserStatus;
+import hr.fer.artconnect.auth.service.AccountDeletionService;
 import hr.fer.artconnect.auth.service.RoleSelectionService;
 import hr.fer.artconnect.auth.web.AuthController;
 import hr.fer.artconnect.common.ApiException;
@@ -46,6 +47,8 @@ class AuthControllerTest {
     RoleSelectionService roleSelectionService;
     @MockitoBean
     SessionAuthenticationUpdater sessionAuthenticationUpdater;
+    @MockitoBean
+    AccountDeletionService accountDeletionService;
 
     @Test
     void odabirUlogeVracaAktualnogKorisnika() throws Exception {
