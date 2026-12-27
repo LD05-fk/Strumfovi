@@ -555,6 +555,22 @@ pa su testovi neovisni o postojećim seed podacima i redoslijedu.
 | APP-01-E2E-09a | Prilika organizatora A u pripremi (PREPARATION). | Organizator B otvori `/organizer/opportunities/:id/edit`. | Vidi „Prilika nije pronađena.” i ne vidi graditelj. | Prošlo |
 | APP-01-E2E-09b | Objavljena prilika organizatora A (OPEN). | Organizator B otvori `/organizer/opportunities/:id/edit`. | Vidi „Nemate pristup ovoj prilici.” i ne vidi graditelj. | Nije prošlo: prikazuje se cijeli obrazac s graditeljem (test označen `xfail`) |
 
+### STAT-01 — Statistika organizatora
+
+Integracijski izvor je
+[OrganizerStatisticsIntegrationTest](../backend/src/test/java/hr/fer/artconnect/statistics/OrganizerStatisticsIntegrationTest.java),
+a E2E izvor [test_statistics.py](../tests/selenium/test_statistics.py), uz
+[StatisticsPage](../tests/selenium/page_objects/statistics_page.py).
+
+| ID | Zadano (Given) | Kada (When) | Tada (Then) | Ishod |
+| --- | --- | --- | --- | --- |
+| STAT-01-E2E-01 | Organizator A ima P1 sa prijavama U i V u statusu `ACCEPTED` te W u statusu `WITHDRAWN`, P2 sa prijavom U u statusu `ACCEPTED` i P3 bez prijava. | Organizator A otvori `/organizer/statistics` i API statistike. | Prikazuje se slikarstvo 2, fotografija 2 i skulptura 1; P1 ima 2, P2 ima 1, a P3 ima 0 prijava. KPI „Prihvaćeni umjetnici” iznosi 2. | Prošlo |
+| STAT-01-E2E-02 | Organizator B ima vlastitu priliku i prijave u statusima `SUBMITTED` i `REJECTED`. | Organizator A otvori stranicu i API statistike. | Nijedna prilika ni prijava organizatora B nije prikazana ni uračunata. | Prošlo |
+| STAT-01-E2E-03 | Novi organizator nema prilika. | Otvori `/organizer/statistics`. | Prikazuje se prazno stanje i gumb „Nova prilika” koji vodi na `/organizer/opportunities/new`. | Prošlo |
+| STAT-01-E2E-04 | Organizator A ima prikazane prilike u tablici po prilikama. | Klikne naslov P1. | Preglednik otvara `/organizer/opportunities/:id/applications` za P1. | Prošlo |
+| STAT-01-E2E-05 | Prijavljeni umjetnik i neprijavljeni posjetitelj. | Umjetnik otvori `/organizer/statistics`, zatim oba pozivatelja pozovu `GET /api/v1/me/statistics`. | Umjetnik na stranici vidi 403; API vraća 403 `FORBIDDEN` za umjetnika i 401 `UNAUTHENTICATED` bez sesije. | Prošlo |
+| STAT-01-E2E-06 | Stranica statistike prikazuje poveznice prilika u tablici. | Korisnik na stranici ponavlja tipku `Tab`. | Fokus redom prolazi poveznicama prilika u tablici. | Prošlo |
+
 ### ADM-01-BE5 — skriveni sadržaj i sadržaj blokiranih korisnika
 
 Integracijski izvor je [ContentVisibilityIntegrationTest](../backend/src/test/java/hr/fer/artconnect/admin/ContentVisibilityIntegrationTest.java),
@@ -573,6 +589,26 @@ provjerava OPP-02-PERF-01.
 | ADM-01-BE5-IT-05 | Organizator s `OPEN` prilikom i umjetnik s javnim djelom. | Administrator ih blokira pa odblokira preko `/admin/users/{id}/block` i `/unblock` (`nakonOdblokiranjaSadrzajJePonovnoJavnoVidljiv`). | Tijekom blokade javne rute su 404; nakon odblokiranja detalj prilike, profil, popis, detalj djela i slika vraćaju 200, a prilika (sada `CLOSED`) je u pretrazi po statusu `CLOSED`. | Prošlo |
 
 ## 5.3 Provedena ispitivanja i rezultati
+
+### STAT-01 — lokalno izvođenje 24. 12. 2026.
+
+Lokalno `docker compose` okruženje, backend s profilom `dev`, Selenium
+(headless Chrome) i frontend na `http://localhost:5173`.
+
+`pytest tests/selenium/test_statistics.py --html=report.html --self-contained-html --junitxml=test-results/pytest-statistics.xml`
+— prošla su **3 STAT-01 E2E testa**, bez grešaka i preskakanja.
+
+Testni fixture kroz API priprema P1 i P2 organizatora A, P3 bez prijava,
+priliku organizatora B te prijave u statusima `SUBMITTED`, `ACCEPTED`,
+`REJECTED` i `WITHDRAWN`. Prije i nakon testa reset STAT-01 podataka uklanja
+prilike s naslovom prefiksa `E2E statistika ` za dva dev organizatora,
+prije brisanja prilika uklanja povezane prijave, a ostale povezane tablice
+nestaju kaskadnim stranim ključevima. Reset je dostupan samo u profilu `dev`.
+
+Izvođenje potvrđuje brojeve slikarstva 2, fotografije 2 i skulpture 1,
+P1=2, P2=1, P3=0 te KPI „Prihvaćeni umjetnici”=2. Povezani testovi provjeravaju
+odsutnost podataka organizatora B, prazno stanje novog organizatora, prijelaz
+na prijave prilike, 403/401 API i stranice te tipkovnički fokus.
 
 ### PORT-04 — lokalno izvođenje 13. 11. 2026.
 
