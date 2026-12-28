@@ -52,6 +52,7 @@ Prva objava stvara rezultat i sudjelovanja te postavlja status prilike na
 | 401 | `UNAUTHENTICATED` | Nema valjane sesije |
 | 403 | `FORBIDDEN` | Korisnik nije organizator ili nije vlasnik prilike; uključuje i nedostajući/nevaljani CSRF token |
 | 403 | `ONBOARDING_REQUIRED` | Korisnik još nije odabrao ulogu |
+| 403 | `USER_BLOCKED` | Korisnički račun je blokiran |
 | 404 | `NOT_FOUND` | Prilika ne postoji |
 | 409 | `INVALID_STATUS_TRANSITION` | Status nije `SELECTION`/`FINISHED` ili zapis rezultata nije usklađen sa statusom |
 | 409 | `PARTICIPANT_NOT_ACCEPTED` | Umjetnik nema prihvaćenu prijavu ili mu je račun obrisan; detalji navode `participants[i].artistId` |
@@ -91,7 +92,7 @@ Odgovor `200 OK`:
 ```
 
 Sudionici su poredani po plasmanu uzlazno, nerangirani na kraju, pa po
-`artist.displayName`. Za obrisani račun vraćaju se `deleted = true`,
+`artist.displayName` prema hrvatskoj abecedi. Za obrisani račun vraćaju se `deleted = true`,
 `displayName = "Obrisani korisnik"` i `avatarUrl = null`. Rezultat i sudionici
 se dohvaćaju bez N+1 upita.
 

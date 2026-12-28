@@ -46,7 +46,7 @@ class OpportunityMapperTest {
         ReflectionTestUtils.setField(opportunity, "id", id);
         fields.clear();
 
-        var dto = mapper.toDto(opportunity, profile);
+        var dto = mapper.toDto(opportunity, profile, null, false);
         var summary = mapper.toSummary(opportunity, profile);
 
         assertThat(dto.id()).isEqualTo(id);
@@ -105,7 +105,7 @@ class OpportunityMapperTest {
                 "Radionica", "Opis", now.plusDays(1), null, null,
                 Location.online("https://example.org"), null, null, now);
 
-        var dto = mapper.toDto(opportunity, null);
+        var dto = mapper.toDto(opportunity, null, null, false);
         var summary = mapper.toSummary(opportunity, null);
 
         assertThat(dto.location().type()).isEqualTo(LocationType.ONLINE);

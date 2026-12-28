@@ -21,14 +21,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class OpportunityMapper {
     // Servis dohvaća profil; mapper samo oblikuje podatke, bez poziva baze.
-    public OpportunityDto toDto(Opportunity opportunity, OrganizerProfile profile) {
-        return toDto(opportunity, profile, null);
-    }
-
-    public OpportunityDto toDto(Opportunity opportunity, OrganizerProfile profile, UUID myApplicationId) {
-        return toDto(opportunity, profile, myApplicationId, false);
-    }
-
     public OpportunityDto toDto(Opportunity opportunity, OrganizerProfile profile, UUID myApplicationId,
             boolean hasResults) {
         return new OpportunityDto(

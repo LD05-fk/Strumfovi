@@ -168,7 +168,7 @@ public class OpportunityService {
                 opportunity.getDeadline(), now, true);
         opportunity.changeStatus(target, now);
         var saved = opportunities.save(opportunity);
-        return mapper.toDto(saved, profiles.findById(organizer.getId()).orElse(null));
+        return toOwnerDto(saved, organizer);
     }
 
     @Transactional
@@ -187,7 +187,12 @@ public class OpportunityService {
         Opportunity opportunity = requireOwnForUpdate(opportunityId, organizer,
                 "Možete arhivirati samo vlastite prilike.");
         opportunity.archive(OffsetDateTime.now(clock));
-        return mapper.toDto(opportunity, profiles.findById(organizer.getId()).orElse(null));
+        return toOwnerDto(opportunity, organizer);
+    }
+
+    private OpportunityDto toOwnerDto(Opportunity opportunity, User organizer) {
+        return mapper.toDto(opportunity, profiles.findById(organizer.getId()).orElse(null), null,
+                results.existsById(opportunity.getId()));
     }
 
     private User requireOrganizer(User organizer) {
@@ -243,7 +248,7 @@ public class OpportunityService {
                     input.deadline(), input.criteria(), input.prize(), location, input.eventStart(), input.eventEnd(), now);
             saved = opportunities.save(opportunity);
         }
-        return mapper.toDto(saved, profiles.findById(organizer.getId()).orElse(null));
+        return toOwnerDto(saved, organizer);
     }
 
     private Location location(LocationInput input) {

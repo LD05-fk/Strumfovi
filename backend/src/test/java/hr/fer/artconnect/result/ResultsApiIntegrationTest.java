@@ -5,6 +5,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -295,6 +296,25 @@ class ResultsApiIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isNotFound());
         mockMvc.perform(get(OPPORTUNITIES + "/" + UUID.randomUUID() + "/results").with(anonymous()))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void uredivanjeIArhiviranjeNakonObjaveVracajuHasResultsTrue() throws Exception {
+        publish("{\"announcement\":\"Objava\",\"participants\":[]}").andExpect(status().isOk());
+        UUID fieldId = jdbc.queryForObject("SELECT id FROM art_fields WHERE active = true LIMIT 1", UUID.class);
+
+        mockMvc.perform(put(OPPORTUNITIES + "/" + opportunityId).with(withCsrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"title":"Nova prilika","description":"Opis","typeId":"%s","artFieldIds":["%s"],
+                                 "deadline":"2027-01-10T10:00:00Z",
+                                 "location":{"type":"ONLINE","onlineUrl":"https://example.org"}}
+                                """.formatted(typeId, fieldId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasResults").value(true));
+        mockMvc.perform(post(OPPORTUNITIES + "/" + opportunityId + "/archive").with(withCsrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.archived").value(true))
+                .andExpect(jsonPath("$.hasResults").value(true));
     }
 
     @Test

@@ -396,6 +396,96 @@ paths:
             '*/*':
               schema:
                 $ref: '#/components/schemas/OpportunityDto'
+  /api/v1/opportunities/{opportunityId}/results:
+    get:
+      tags:
+      - results-controller
+      operationId: getResults
+      description: Javno vraća objavljene rezultate; vidljivost je ista kao za detalj prilike.
+      security: []
+      parameters:
+      - name: opportunityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Objavljeni rezultati
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Results'
+        '400':
+          description: VALIDATION_ERROR za neispravan UUID prilike
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: NOT_FOUND — prilika ne postoji, nije vidljiva pozivatelju ili nema objavljenih rezultata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      tags:
+      - results-controller
+      operationId: publishResults
+      description: >-
+        Prva objava dopuštena je u statusu SELECTION i prebacuje priliku u FINISHED.
+        U statusu FINISHED isti poziv ispravlja rezultate i usklađuje sudjelovanja.
+      parameters:
+      - name: opportunityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResultsInput'
+        required: true
+      responses:
+        '200':
+          description: Rezultati su objavljeni ili ispravljeni
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Results'
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: FORBIDDEN, USER_BLOCKED ili ONBOARDING_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: NOT_FOUND — prilika ne postoji
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: INVALID_STATUS_TRANSITION ili PARTICIPANT_NOT_ACCEPTED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/v1/opportunities/{opportunityId}/applications:
     post:
       tags:
@@ -2351,6 +2441,70 @@ components:
             $ref: '#/components/schemas/AdminUser'
         meta:
           $ref: '#/components/schemas/PageMeta'
+    ResultParticipantInput:
+      type: object
+      required: [artistId]
+      properties:
+        artistId:
+          type: string
+          format: uuid
+          description: Umjetnik s prijavom ACCEPTED na ovu priliku; jedinstven u popisu
+        rank:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 3
+          description: Neobavezan plasman, jedinstven unutar prilike
+    ResultsInput:
+      type: object
+      required: [announcement, participants]
+      properties:
+        announcement:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        participants:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/ResultParticipantInput'
+    UserSummary:
+      type: object
+      required: [id, displayName]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+        deleted:
+          type: boolean
+    Results:
+      type: object
+      required: [opportunityId, announcement, publishedAt, participants]
+      properties:
+        opportunityId:
+          type: string
+          format: uuid
+        announcement:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        participants:
+          type: array
+          items:
+            type: object
+            required: [artist]
+            properties:
+              artist:
+                $ref: '#/components/schemas/UserSummary'
+              rank:
+                type: [integer, 'null']
     ApplicationItemInput:
       type: object
       required:

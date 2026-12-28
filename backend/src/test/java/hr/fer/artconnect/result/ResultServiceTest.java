@@ -219,6 +219,21 @@ class ResultServiceTest {
         assertThat(response.participants().getLast().artist().avatarUrl()).isNull();
     }
 
+    @Test
+    void sudionikeBezPlasmanaSlazePoHrvatskojAbecedi() {
+        when(opportunities.findById(OPPORTUNITY_ID)).thenReturn(Optional.of(opportunity));
+        when(visibility.canView(opportunity, null)).thenReturn(true);
+        when(results.findById(OPPORTUNITY_ID))
+                .thenReturn(Optional.of(OpportunityResult.publish(opportunity, "Objava", NOW)));
+        when(participations.findAllByOpportunity_Id(OPPORTUNITY_ID)).thenReturn(List.of(
+                participation(artist("Željka"), null), participation(artist("Zoran"), null),
+                participation(artist("Čedomir"), null), participation(artist("Cvita"), null),
+                participation(artist("ana"), null)));
+
+        assertThat(service.get(OPPORTUNITY_ID).participants()).extracting(item -> item.artist().displayName())
+                .containsExactly("ana", "Cvita", "Čedomir", "Zoran", "Željka");
+    }
+
     private void accept(User artist) {
         when(applications.findAcceptedArtistIds(OPPORTUNITY_ID, List.of(artist.getId())))
                 .thenReturn(List.of(artist.getId()));

@@ -19,6 +19,7 @@ import hr.fer.artconnect.result.domain.ParticipationRepository;
 import hr.fer.artconnect.result.event.ResultsPublishedEvent;
 import hr.fer.artconnect.result.web.Results;
 import hr.fer.artconnect.result.web.ResultsInput;
+import java.text.Collator;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -151,7 +153,7 @@ public class ResultService {
         }
         OpportunityResult result = results.findById(opportunityId).orElseThrow(ResultService::notFound);
         return toResults(result, participations.findAllByOpportunity_Id(opportunityId).stream()
-                .map(this::toParticipant).sorted(PARTICIPANT_ORDER).toList());
+                .map(this::toParticipant).sorted(participantOrder()).toList());
     }
 
     private void correct(UUID opportunityId, OpportunityResult result, String announcement,
@@ -195,7 +197,7 @@ public class ResultService {
         return requested.stream()
                 .map(participant -> new Results.Participant(userSummary(artists.get(participant.artistId())),
                         participant.rank()))
-                .sorted(PARTICIPANT_ORDER)
+                .sorted(participantOrder())
                 .toList();
     }
 
@@ -217,10 +219,13 @@ public class ResultService {
                 result.getUpdatedAt(), participants);
     }
 
-    private static final Comparator<Results.Participant> PARTICIPANT_ORDER =
-            Comparator.comparing(Results.Participant::rank, Comparator.nullsLast(Comparator.naturalOrder()))
-                    .thenComparing(participant -> participant.artist().displayName())
-                    .thenComparing(participant -> participant.artist().id());
+    private static Comparator<Results.Participant> participantOrder() {
+        // Hrvatska abeceda (č iza c, ž iza z). Nova instanca jer Collator sinkronizira usporedbe među dretvama.
+        Collator croatian = Collator.getInstance(Locale.forLanguageTag("hr"));
+        return Comparator.comparing(Results.Participant::rank, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(participant -> participant.artist().displayName(), croatian)
+                .thenComparing(participant -> participant.artist().id());
+    }
 
     private static Short rank(ResultsInput.ParticipantInput participant) {
         return participant.rank() == null ? null : participant.rank().shortValue();
