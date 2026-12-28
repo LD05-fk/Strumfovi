@@ -94,6 +94,41 @@ Nakon potvrde transakcije `SessionAuthenticationUpdater` sprema novi principal
 i ovlast `ROLE_ARTIST` ili `ROLE_ORGANIZER` u istu sesiju. Sljedeći zahtjev
 s postojećim sesijskim kolačićem koristi nova prava bez ponovne prijave.
 
+<a id="delete-me"></a>
+
+## DELETE /me
+
+Trajno briše račun prijavljenog korisnika, i u statusu `ONBOARDING`. Zahtjev šalje
+sesijski kolačić, CSRF token u zaglavlju `X-XSRF-TOKEN` i obaveznu potvrdu:
+
+```http
+X-Confirm-Delete: OBRISI
+```
+
+Uspjeh vraća `204 No Content`, poništava trenutnu sesiju i postavlja istek kolačića
+`SESSION`. Ostale sesije istog korisnika dobivaju `401` pri sljedećem zahtjevu.
+
+U jednoj transakciji:
+
+- red u `users` ostaje, ali anonimiziran: `display_name` postaje „Obrisani korisnik”,
+  `email`, `google_sub` i `avatar_url` postaju `NULL`, a `status` `DELETED`; `role` i
+  `organizer_approval` se ne mijenjaju
+- brišu se profil umjetnika i organizatora, izložbe, djela, sudjelovanja i sve
+  korisnikove datoteke, uključujući sadržaj preostao iz prijašnje uloge
+- prijave ostaju s istim statusom, a njihove stavke gube priloženu datoteku ili djelo
+- `OPEN` prilike organizatora prelaze u `CLOSED`; prilike i njihove prijave ostaju
+
+Datoteke se s diska brišu nakon potvrde transakcije; greška se samo zapisuje u log.
+Ponovna prijava istim Google računom stvara novi račun u statusu `ONBOARDING`.
+
+| Status | Kod | Razlog |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | `X-Confirm-Delete` nedostaje ili nije točno `OBRISI` |
+| 401 | `UNAUTHENTICATED` | Nema valjane prijave |
+| 403 | `FORBIDDEN` | Nedostaje valjan CSRF token |
+| 403 | `USER_BLOCKED` | Račun je blokiran |
+| 409 | `LAST_ADMIN` | Korisnik je jedini aktivni administrator |
+
 ## Provjera statusa računa i uloge
 
 `OnboardingEnforcementFilter` prije provjere prava pristupa čita aktualni status
@@ -121,8 +156,6 @@ sljedeće rute. Ostale rute pod `/api/v1/` vraćaju `403 ONBOARDING_REQUIRED`.
 - `POST /api/v1/auth/logout`
 - `GET /api/v1/auth/csrf`
 - `GET /api/v1/opportunities/{opportunityId}` (uz uobičajena pravila javne vidljivosti prilike)
-
-Brisanje računa pripada zasebnom zadatku.
 
 Anonimni posjetitelji i dalje mogu pregledavati javne rute. Prijavljeni korisnik
 u onboardingu prvo mora odabrati ulogu za pristup ostalim API rutama. Iznimka za
@@ -182,5 +215,7 @@ provjeru CSRF-a, osvježavanja profilnih podataka i ponašanja pri odjavi.
 `RoleSelectionServiceTest` i `RoleSelectionIntegrationTest` provjeravaju izbor
 obiju uloga, odobrenje i profil organizatora, neispravne zahtjeve, ponovljeni i
 istodobni odabir te prava na sljedećem zahtjevu s istim JDBC sesijskim kolačićem.
+`AccountDeletionServiceTest` i `AccountDeletionIntegrationTest` provjeravaju brisanje
+računa po ulogama, datoteke, sesije, ponovnu prijavu i greške.
 `OnboardingEnforcementFilterTest` provjerava iznimke po metodi i putanji te
 prednost aktualnog statusa iz baze pred statusom u sesiji.

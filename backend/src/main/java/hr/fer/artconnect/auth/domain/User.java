@@ -147,6 +147,16 @@ public class User {
         this.blockedAt = null;
     }
 
+    public void anonymize(OffsetDateTime now) {
+        // Uloga i odobrenje ostaju zbog povijesti i ograničenja u bazi.
+        this.displayName = "Obrisani korisnik";
+        this.email = null;
+        this.googleSub = null;
+        this.avatarUrl = null;
+        this.status = UserStatus.DELETED;
+        this.deletedAt = now;
+    }
+
     public void changeRole(UserRole role, OrganizerApproval organizerApproval) {
         this.role = role;
         this.organizerApproval = organizerApproval;

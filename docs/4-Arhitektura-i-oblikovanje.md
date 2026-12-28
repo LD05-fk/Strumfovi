@@ -386,12 +386,11 @@ stateDiagram-v2
     BLOCKED --> ACTIVE: administrator deblokira (EPIC-08)
     ONBOARDING --> DELETED: brisanje računa (AUTH-04)
     ACTIVE --> DELETED: brisanje računa (AUTH-04)
-    BLOCKED --> DELETED: brisanje računa (AUTH-04)
     DELETED --> [*]
 ```
 
 **PlantUML izvor:** [stanja korisnika](puml/4-5-artconnect-user-state.puml).
-Blokiranje i brisanje prikazuju planirane prijelaze; nisu implementirani u AUTH-02.
+Blokirani korisnik ne može obrisati račun jer nema pristup API-ju.
 Ponovna prijava nakon brisanja stvara novi račun, a ne oživljava obrisani red.
 
 <details>

@@ -48,8 +48,8 @@ Detalji su u [API dokumentaciji prijave](api/auth.md).
 | **Primarni akter** | Prijavljeni korisnik |
 | **Povezani zahtjevi** | FR-01; AUTH-04 |
 | **Preduvjeti** | Korisnik je prijavljen. |
-| **Glavni uspješni tok** | 1. Korisnik odabire „Obriši račun” i potvrđuje radnju upisom riječi „OBRISI”.<br>2. Sustav (`DELETE /api/v1/me`) anonimizira osobne podatke: ime postaje „Obrisani korisnik”, a e-adresa i Google identitet brišu se.<br>3. Sustav poništava sesiju i vraća korisnika na početnu stranicu. |
-| **Alternativni tokovi** | **1a. Korisnik odustane:** račun ostaje nepromijenjen.<br>**2a. Organizator ima otvorene prilike:** prilike se zatvaraju, ali ostaju vidljive uz autora „Obrisani korisnik”.<br>**2b. Umjetnik ima prijave:** prijave i rezultati ostaju, ali bez osobnih podataka i priloga. |
+| **Glavni uspješni tok** | 1. Korisnik odabire „Obriši račun” i potvrđuje radnju upisom riječi „OBRISI”.<br>2. Sustav (`DELETE /api/v1/me`) anonimizira osobne podatke: ime postaje „Obrisani korisnik”, a e-adresa, Google identitet i slika profila brišu se. Brišu se i profil, djela, izložbe, sudjelovanja i datoteke korisnika.<br>3. Sustav poništava sesiju i vraća korisnika na početnu stranicu. |
+| **Alternativni tokovi** | **1a. Korisnik odustane:** račun ostaje nepromijenjen.<br>**2a. Organizator ima otvorene prilike:** prilike se zatvaraju, ali ostaju vidljive uz autora „Obrisani korisnik”.<br>**2b. Umjetnik ima prijave:** prijave ostaju s istim statusom uz ime „Obrisani korisnik”, ali bez priloženih datoteka i djela. Sudjelovanja se brišu zajedno s plasmanom, a tekst objave rezultata ostaje.<br>**2c. Korisnik je jedini aktivni administrator:** `409 LAST_ADMIN`, račun ostaje nepromijenjen. |
 | **Rezultat** | Račun je anonimiziran; podaci drugih korisnika (prijave, rezultati) ostaju sačuvani. |
 
 
