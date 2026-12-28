@@ -71,6 +71,25 @@ export const hr = {
       'Ulogu birate samo jednom. Kasnije je može promijeniti samo administrator.',
     confirmRole: 'Potvrdi',
     savingRole: 'Spremanje…',
+    deleteAccount: {
+      action: 'Obriši račun',
+      title: 'Brisanje računa',
+      consequences: {
+        ARTIST:
+          'Obrisat će se profil, portfolio, djela, prethodne izložbe, sudjelovanja i sve datoteke. Prijave ostaju organizatorima kao „Obrisani korisnik”.',
+        ORGANIZER:
+          'Otvorene prilike bit će zatvorene. Prilike i prijave ostaju, a vi ćete biti prikazani kao „Obrisani korisnik”.',
+        ADMIN:
+          'Vaš račun i osobni podaci bit će trajno obrisani. Ova radnja se ne može poništiti.',
+        ONBOARDING:
+          'Vaš račun i osobni podaci bit će trajno obrisani. Ova radnja se ne može poništiti.',
+      },
+      confirmationLabel: 'Upišite OBRISI za potvrdu',
+      deleting: 'Brisanje…',
+      lastAdmin:
+        'Vi ste jedini aktivni administrator. Prije brisanja dodijelite ulogu administratora drugom korisniku.',
+      success: 'Vaš račun je obrisan.',
+    },
   },
 
   errors: {
