@@ -294,7 +294,10 @@ priliku. Korisnik u statusu `ONBOARDING` može dohvatiti javno vidljiv detalj;
 vrijede ista pravila vidljivosti kao i za druge pozivatelje. Uspjeh vraća objekt
 `Opportunity` u istom obliku kao kod stvaranja, uključujući sva polja lokacije.
 `artFields` su poredani po `position` šifrarnika,
-a `hasResults` je `false`. Obrisani organizator ostaje prikazan kao `"Obrisani korisnik"`.
+a `hasResults` je `true` ako za priliku postoji redak u `opportunity_results`,
+inače `false`. Obrisani organizator ostaje prikazan kao `"Obrisani korisnik"`.
+Objavljeni rezultati dohvaćaju se zasebno preko
+[`GET /opportunities/{opportunityId}/results`](results.md#get-opportunitiesopportunityidresults).
 
 `myApplicationId` je za prijavljenog korisnika s ulogom `ARTIST` ID njegove prijave
 na tu priliku u statusu različitom od `WITHDRAWN` (najviše jedna, indeks
