@@ -41,3 +41,6 @@ databaseChangeLog:
   - include:
       file: changes/051-results-participations.yaml
       relativeToChangelogFile: true
+  - include:
+      file: changes/052-dev-statistics-artist3.yaml
+      relativeToChangelogFile: true
