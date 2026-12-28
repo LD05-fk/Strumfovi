@@ -9,7 +9,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -40,26 +39,37 @@ public class OpportunityResult {
     protected OpportunityResult() {}
 
     public static OpportunityResult publish(Opportunity opportunity, String announcement) {
+        return publish(opportunity, announcement, null);
+    }
+
+    public static OpportunityResult publish(Opportunity opportunity, String announcement, OffsetDateTime now) {
         OpportunityResult result = new OpportunityResult();
         result.opportunity = opportunity;
         result.announcement = announcement;
+        if (now != null) {
+            result.publishedAt = now;
+            result.updatedAt = now;
+        }
         return result;
     }
 
     public void correct(String announcement) {
+        correct(announcement, OffsetDateTime.now());
+    }
+
+    public void correct(String announcement, OffsetDateTime now) {
         this.announcement = announcement;
+        this.updatedAt = now;
     }
 
     @PrePersist
     void onCreate() {
-        OffsetDateTime now = OffsetDateTime.now();
-        this.publishedAt = now;
-        this.updatedAt = now;
-    }
-
-    @PreUpdate
-    void onUpdate() {
-        this.updatedAt = OffsetDateTime.now();
+        if (this.publishedAt == null) {
+            this.publishedAt = OffsetDateTime.now();
+        }
+        if (this.updatedAt == null) {
+            this.updatedAt = this.publishedAt;
+        }
     }
 
     public UUID getOpportunityId() {

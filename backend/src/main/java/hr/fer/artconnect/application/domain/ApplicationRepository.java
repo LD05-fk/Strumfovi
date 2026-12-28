@@ -72,6 +72,16 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 
     long countByOpportunity_IdAndStatus(UUID opportunityId, ApplicationStatus status);
 
+    /** Pri objavi rezultata potvrđuje prihvaćene prijave za cijeli popis umjetnika jednim upitom. */
+    @Query("""
+            SELECT application.artist.id FROM Application application
+            WHERE application.opportunity.id = :opportunityId
+              AND application.status = hr.fer.artconnect.application.domain.ApplicationStatus.ACCEPTED
+              AND application.artist.id IN :artistIds
+            """)
+    List<UUID> findAcceptedArtistIds(@Param("opportunityId") UUID opportunityId,
+            @Param("artistIds") Collection<UUID> artistIds);
+
     boolean existsByOpportunity_Id(UUID opportunityId);
 
     /** Ima li umjetnik ijednu prijavu na priliku, u bilo kojem statusu (i WITHDRAWN). */

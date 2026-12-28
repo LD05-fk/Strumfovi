@@ -34,6 +34,7 @@ import hr.fer.artconnect.opportunity.service.OpportunityMapper;
 import hr.fer.artconnect.opportunity.service.OpportunityService;
 import hr.fer.artconnect.opportunity.service.OpportunityVisibilityPolicy;
 import hr.fer.artconnect.opportunity.web.OpportunityController;
+import hr.fer.artconnect.result.domain.OpportunityResultRepository;
 import hr.fer.artconnect.support.TestPrincipals;
 import hr.fer.artconnect.support.TestUsers;
 import java.time.Clock;
@@ -67,6 +68,7 @@ class OpportunityStatusEndpointTest {
     @MockitoBean ArtConnectOidcUserService oidcUserService;
     @MockitoBean UserRepository users;
     @MockitoBean OpportunityRepository opportunities;
+    @MockitoBean OpportunityResultRepository results;
     @MockitoBean OpportunityTypeRepository types;
     @MockitoBean ArtFieldRepository artFields;
     @MockitoBean OrganizerProfileRepository profiles;

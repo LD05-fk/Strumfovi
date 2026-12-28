@@ -26,6 +26,11 @@ public class OpportunityMapper {
     }
 
     public OpportunityDto toDto(Opportunity opportunity, OrganizerProfile profile, UUID myApplicationId) {
+        return toDto(opportunity, profile, myApplicationId, false);
+    }
+
+    public OpportunityDto toDto(Opportunity opportunity, OrganizerProfile profile, UUID myApplicationId,
+            boolean hasResults) {
         return new OpportunityDto(
                 opportunity.getId(), opportunity.getTitle(), opportunity.getDescription(),
                 catalogRef(opportunity.getType()), artFields(opportunity), opportunity.getDeadline(),
@@ -33,7 +38,7 @@ public class OpportunityMapper {
                 opportunity.getEventStart(), opportunity.getEventEnd(), opportunity.getStatus(),
                 opportunity.isArchived(), opportunity.isHiddenByAdmin(), organizer(opportunity, profile),
                 opportunity.getPublishedAt(), opportunity.getCreatedAt(), opportunity.getUpdatedAt(),
-                false, myApplicationId);
+                hasResults, myApplicationId);
     }
 
     public OpportunitySummary toSummary(Opportunity opportunity, OrganizerProfile profile) {
