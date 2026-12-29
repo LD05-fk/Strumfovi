@@ -37,6 +37,87 @@ export const hr = {
     home: 'Na početnu',
   },
 
+  admin: {
+    pageTitle: 'Korisnici',
+    subnav: 'Administracija',
+    searchLabel: 'Pretraga',
+    searchPlaceholder: 'Ime ili e-mail',
+    roleLabel: 'Uloga',
+    statusLabel: 'Status',
+    approvalLabel: 'Odobrenje',
+    all: 'Sve',
+    allStatus: 'Svi',
+    allApproval: 'Sva',
+    clearFilters: 'Očisti filtre',
+    tableTitle: 'Korisnici',
+    name: 'Ime',
+    email: 'E-mail',
+    role: 'Uloga',
+    status: 'Status',
+    approval: 'Odobrenje',
+    registered: 'Registriran',
+    actions: 'Radnje',
+    changeRole: 'Uloga',
+    block: 'Blokiraj',
+    unblock: 'Odblokiraj',
+    empty: 'Nema korisnika.',
+    emptyFiltered: 'Nema korisnika za odabrane filtre',
+    outOfRange: 'Nema korisnika na ovoj stranici.',
+    firstPage: 'Na prvu stranicu',
+    pagination: 'Straničenje korisnika',
+    changeRoleTitle: 'Promijeni ulogu',
+    currentRole: 'Korisnik',
+    newRole: 'Nova uloga',
+    roleConsequences: 'Posljedice promjene uloge:',
+    roleConsequencesOrganizer:
+      'Posljedice promjene iz uloge organizatora:',
+    roleConsequencesArtist:
+      'Posljedice promjene iz uloge umjetnika:',
+    roleConsequencesTargetOrganizer:
+      'Od ulaska u ulogu organizatora odobrenje postaje „Čeka odobrenje”.',
+    roleConsequencesTargetArtist:
+      'Od ulaska u ulogu umjetnika stvara se zapis umjetničkog profila ako nedostaje.',
+    roleOrganizerBullets: [
+      'sve otvorene prilike se zatvaraju;',
+      'odobrenje organizatora se uklanja;',
+      'korisnik se odjavljuje sa svih uređaja.',
+    ] as readonly string[],
+    roleArtistBullets: [
+      'aktivne prijave prelaze u „Povučena”;',
+      'ostale prijave ostaju nepromijenjene;',
+      'korisnik se odjavljuje sa svih uređaja.',
+    ] as readonly string[],
+    roleBullets: [
+      'korisnik se odjavljuje sa svih uređaja.',
+    ] as readonly string[],
+    roleSuccess: 'Uloga je promijenjena.',
+    blockTitle: 'Blokirati korisnika?',
+    unblockTitle: 'Odblokirati korisnika?',
+    blockDescription: 'Posljedice blokiranja:',
+    blockBullets: [
+      'korisnik se odjavljuje;',
+      'javni sadržaj se skriva;',
+      'otvorene prilike se zatvaraju.',
+    ] as readonly string[],
+    unblockDescription:
+      'Korisnik će se ponovno moći prijaviti. Prilike koje su zatvorene ostaju zatvorene.',
+    blockSuccess: 'Korisnik je blokiran.',
+    unblockSuccess: 'Korisnik je odblokiran.',
+    blockedAccount: 'Vaš račun je blokiran',
+    queryMax: 'Pretraga smije imati najviše 100 znakova.',
+    statuses: {
+      INVITED: 'Pozvan',
+      ONBOARDING: 'Odabir uloge',
+      ACTIVE: 'Aktivan',
+      BLOCKED: 'Blokiran',
+      DELETED: 'Obrisan',
+    },
+    approvals: {
+      PENDING: 'Čeka odobrenje',
+      APPROVED: 'Odobreno',
+    },
+  },
+
   auth: {
     loginRequiredTitle: 'Prijava potrebna',
     loginRequiredDescription:

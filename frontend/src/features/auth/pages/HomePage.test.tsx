@@ -72,6 +72,16 @@ describe('HomePage', () => {
     )
   })
 
+  it('prikazuje poruku kad je korisnički račun blokiran', async () => {
+    mockUnauthenticatedUser()
+
+    renderWithProviders(<HomePage />, { route: '/?error=USER_BLOCKED' })
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Vaš račun je blokiran',
+    )
+  })
+
   it('umjetniku su prikazane poveznice „Portfolio” i „Prilike”', async () => {
     vi.mocked(apiFetch).mockResolvedValue(makeUser('ARTIST'))
 

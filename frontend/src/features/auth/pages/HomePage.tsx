@@ -150,6 +150,11 @@ export function HomePage() {
         textAlign: user ? 'left' : 'center',
       }}
     >
+      {searchParams.get('error') === 'USER_BLOCKED' && (
+        <Alert severity="error" sx={{ mb: 3, textAlign: 'left' }}>
+          Vaš račun je blokiran
+        </Alert>
+      )}
       {content}
     </Box>
   )

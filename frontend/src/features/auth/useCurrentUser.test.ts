@@ -56,3 +56,21 @@ it('vraća null kada korisnik nije prijavljen', async () => {
     expect(result.current.data).toBeNull()
   })
 })
+
+it('vraća null kada je račun blokiran', async () => {
+  vi.mocked(apiFetch).mockRejectedValue(
+    new ApiError(403, {
+      code: 'USER_BLOCKED',
+      message: 'Vaš račun je blokiran.',
+    }),
+  )
+
+  const { result } = renderHook(() => useCurrentUser(), {
+    wrapper: createWrapper(),
+  })
+
+  await waitFor(() => {
+    expect(result.current.isSuccess).toBe(true)
+    expect(result.current.data).toBeNull()
+  })
+})

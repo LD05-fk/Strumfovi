@@ -18,6 +18,12 @@ export function AuthErrorHandler() {
         return
       }
 
+      if (status === 403 && code === 'USER_BLOCKED') {
+        queryClient.setQueryData(['me'], null)
+        navigate('/?error=USER_BLOCKED', { replace: true })
+        return
+      }
+
       if (
         status === 401 &&
         path !== '/me' &&
