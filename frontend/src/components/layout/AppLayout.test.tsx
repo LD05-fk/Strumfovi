@@ -24,6 +24,10 @@ vi.mock('../../features/auth/useLogout', () => ({
   useLogout: vi.fn(),
 }))
 
+vi.mock('../../features/auth/DeleteAccountDialog', () => ({
+  DeleteAccountDialog: () => null,
+}))
+
 vi.mock('../state/useNotify', () => ({
   useNotify: vi.fn(),
 }))

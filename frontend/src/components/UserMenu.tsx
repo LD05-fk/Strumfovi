@@ -1,6 +1,7 @@
 import AccountCircleIcon from '@mui/icons-material/AccountCircle'
 import {
   Avatar,
+  Divider,
   IconButton,
   Menu,
   MenuItem,
@@ -10,6 +11,7 @@ import {
 } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
 import { Link as RouterLink } from 'react-router'
+import { DeleteAccountDialog } from '../features/auth/DeleteAccountDialog'
 import { useCurrentUser } from '../features/auth/useCurrentUser'
 import { useLogout } from '../features/auth/useLogout'
 import { hr } from '../i18n/hr'
@@ -33,6 +35,7 @@ export function UserMenu() {
   const notify = useNotify()
 
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const notifiedError = useRef(false)
   const menuOpen = Boolean(anchorEl)
 
@@ -135,7 +138,25 @@ export function UserMenu() {
         >
           Odjava
         </MenuItem>
+
+        <Divider />
+
+        <MenuItem
+          onClick={() => {
+            closeMenu()
+            setDeleteDialogOpen(true)
+          }}
+          sx={{ color: 'error.main' }}
+        >
+          {hr.auth.deleteAccount.action}
+        </MenuItem>
       </Menu>
+
+      <DeleteAccountDialog
+        open={deleteDialogOpen}
+        role={user.role}
+        onClose={() => setDeleteDialogOpen(false)}
+      />
     </>
   )
 }
