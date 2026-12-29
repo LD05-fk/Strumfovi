@@ -18,23 +18,34 @@ import { ApiError } from '../../../api/client'
 import { useNotify } from '../../../components/state/useNotify'
 import { hr } from '../../../i18n/hr'
 import type { PublicSettings } from '../../settings/types'
-import type { OpportunityDetail } from '../../opportunities/types'
-import type { Requirement } from '../types'
 import {
   emptyApplicationFormValues,
   toApplicationItemEntries,
   type ApplicationFormValues,
+  type Requirement,
+  type ApplicationDto,
 } from '../types'
 import { createApplicationSchema } from '../applicationSchema'
-import { useSubmitApplication } from '../applicationQueries'
+import {
+  useResubmitApplication,
+  useSubmitApplication,
+} from '../applicationQueries'
 import { RequirementField } from './RequirementField'
+import type { OpportunityDetail } from '../../opportunities/types'
 
 type ApplicationFormProps = {
-  opportunity: OpportunityDetail
+  opportunity: {
+    id: string
+  }
   requirements: Requirement[]
   publicSettings: PublicSettings
   artistId: string
-  onOpportunityRefresh: () => Promise<OpportunityDetail | undefined>
+  onOpportunityRefresh?: () => Promise<OpportunityDetail | undefined>
+  mode?: 'submit' | 'resubmit'
+  applicationId?: string
+  initialValues?: ApplicationFormValues
+  onResubmitSuccess?: (application: ApplicationDto) => void
+  onResubmitConflict?: () => void
 }
 
 export function ApplicationForm({
@@ -43,6 +54,11 @@ export function ApplicationForm({
   publicSettings,
   artistId,
   onOpportunityRefresh,
+  mode = 'submit',
+  applicationId,
+  initialValues,
+  onResubmitSuccess,
+  onResubmitConflict,
 }: ApplicationFormProps) {
   const [submissionAlert, setSubmissionAlert] = useState<string>()
   const [alreadyAppliedId, setAlreadyAppliedId] = useState<string>()
@@ -60,9 +76,9 @@ export function ApplicationForm({
     resolver: zodResolver(
       createApplicationSchema(requirements, publicSettings),
     ),
-    defaultValues: emptyApplicationFormValues(requirements),
+    defaultValues: initialValues ?? emptyApplicationFormValues(requirements),
   })
-
+  const resubmitApplication = useResubmitApplication(applicationId ?? '')
   const submitApplication = useSubmitApplication()
   const navigate = useNavigate()
   const notify = useNotify()
@@ -92,10 +108,24 @@ export function ApplicationForm({
     const entries = toApplicationItemEntries(values)
 
     try {
-      const application = await submitApplication.mutateAsync({
-        opportunityId: opportunity.id,
-        input: { items: entries.map((entry) => entry.input) },
-      })
+      const input = {
+        items: entries.map((entry) => entry.input),
+      }
+
+      const application =
+        mode === 'resubmit'
+          ? await resubmitApplication.mutateAsync(input)
+          : await submitApplication.mutateAsync({
+              opportunityId: opportunity.id,
+              input,
+            })
+
+      if (mode === 'resubmit') {
+        reset(values)
+        notify(hr.applications.detail.resubmitted, 'success')
+        onResubmitSuccess?.(application)
+        return
+      }
 
       allowNavigationRef.current = true
       reset(values)
@@ -103,8 +133,14 @@ export function ApplicationForm({
       navigate(`/applications/${application.id}`)
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
+        if (mode === 'resubmit' && error.code === 'INVALID_STATUS_TRANSITION') {
+          setSubmissionAlert(hr.applications.detail.changedInBetween)
+          onResubmitConflict?.()
+          return
+        }
+
         if (error.code === 'ALREADY_APPLIED') {
-          const refreshed = await onOpportunityRefresh()
+          const refreshed = await onOpportunityRefresh?.()
           if (refreshed?.myApplicationId) {
             setAlreadyAppliedId(refreshed.myApplicationId)
           }
@@ -113,7 +149,7 @@ export function ApplicationForm({
           error.code === 'DEADLINE_PASSED'
         ) {
           setSubmissionAlert(error.message)
-          await onOpportunityRefresh()
+          await onOpportunityRefresh?.()
         } else {
           setSubmissionAlert(error.message)
         }
@@ -185,7 +221,8 @@ export function ApplicationForm({
     }
   }
 
-  const busy = isSubmitting || submitApplication.isPending
+  const busy =
+    isSubmitting || submitApplication.isPending || resubmitApplication.isPending
 
   const handleUploadingChange = (isUploading: boolean) =>
     setActiveUploads((count) => count + (isUploading ? 1 : -1))
@@ -293,8 +330,12 @@ export function ApplicationForm({
               disabled={busy || uploading || fileLimitExceeded}
             >
               {busy
-                ? hr.applications.apply.submitting
-                : hr.applications.apply.submitApplication}
+                ? mode === 'resubmit'
+                  ? hr.applications.detail.resubmitting
+                  : hr.applications.apply.submitting
+                : mode === 'resubmit'
+                  ? hr.applications.detail.resubmit
+                  : hr.applications.apply.submitApplication}
             </Button>
 
             <Button

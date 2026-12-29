@@ -226,3 +226,40 @@ export function emptyApplicationFormValues(
     })),
   }
 }
+
+export function applicationFormValuesFromDto(
+  application: ApplicationDto,
+): ApplicationFormValues {
+  const itemsByRequirement = new Map<string, ApplicationItemDto[]>()
+
+  application.items.forEach((item) => {
+    const existing = itemsByRequirement.get(item.requirementId) ?? []
+    existing.push(item)
+    itemsByRequirement.set(item.requirementId, existing)
+  })
+
+  return {
+    items: application.requirements.map((requirement) => {
+      const items = itemsByRequirement.get(requirement.id) ?? []
+
+      return {
+        requirementId: requirement.id,
+        type: requirement.type,
+        maxCount: requirement.maxCount,
+        required: requirement.required,
+        textValues: items
+          .filter((item) => item.textValue !== null)
+          .map((item) => item.textValue as string),
+        urlValues: items
+          .filter((item) => item.urlValue !== null)
+          .map((item) => item.urlValue as string),
+        fileIds: items
+          .filter((item) => item.file !== null)
+          .map((item) => item.file as StoredApplicationFile),
+        artworkIds: items
+          .filter((item) => item.artwork !== null)
+          .map((item) => (item.artwork as Artwork).id),
+      }
+    }),
+  }
+}

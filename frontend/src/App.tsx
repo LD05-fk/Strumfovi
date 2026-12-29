@@ -30,6 +30,8 @@ import { MyOpportunitiesPage } from './features/opportunities/pages/MyOpportunit
 import { ApplicationApplyPage } from './features/applications/pages/ApplicationApplyPage'
 import { ApplicationDetailPage } from './features/applications/pages/ApplicationDetailPage'
 import { OrganizerStatisticsPage } from './features/statistics/OrganizerStatisticsPage'
+import { MyApplicationsPage } from './features/applications/components/MyApplicationsPage'
+import { RequireAuth } from './features/auth/routing/RequireAuth'
 
 type PageProps = {
     title: string
@@ -163,16 +165,16 @@ const router = createBrowserRouter(
             <Route
                 path="applications/:applicationId"
                 element={
-                    <RequireRole roles={['ARTIST']}>
+                    <RequireAuth>
                         <ApplicationDetailPage />
-                    </RequireRole>
+                    </RequireAuth>
                 }
             />
             <Route
                 path="applications"
                 element={
                     <RequireRole roles={['ARTIST']}>
-                        <Page title="Moje prijave" />
+                        <MyApplicationsPage />
                     </RequireRole>
                 }
             />
