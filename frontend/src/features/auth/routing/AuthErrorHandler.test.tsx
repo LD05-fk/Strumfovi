@@ -35,6 +35,22 @@ afterEach(() => {
 })
 
 describe('AuthErrorHandler', () => {
+  it('preusmjerava i briše sesiju za 403 USER_BLOCKED', async () => {
+    const setQueryData = vi.spyOn(queryClient, 'setQueryData')
+    renderHandler('/admin/users')
+
+    dispatchApiError({
+      status: 403,
+      code: 'USER_BLOCKED',
+      path: '/admin/users',
+    })
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent('/')
+    })
+    expect(setQueryData).toHaveBeenCalledWith(['me'], null)
+  })
+
   it('navigira na onboarding za 403 ONBOARDING_REQUIRED', async () => {
     renderHandler('/opportunities')
 
