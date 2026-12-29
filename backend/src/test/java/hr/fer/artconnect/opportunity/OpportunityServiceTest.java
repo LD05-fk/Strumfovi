@@ -37,6 +37,7 @@ import hr.fer.artconnect.opportunity.service.OpportunityApplicantLookup;
 import hr.fer.artconnect.opportunity.web.LocationInput;
 import hr.fer.artconnect.opportunity.web.OpportunityInput;
 import hr.fer.artconnect.opportunity.web.OpportunitySearchParams;
+import hr.fer.artconnect.result.domain.OpportunityResultRepository;
 import hr.fer.artconnect.support.TestUsers;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -63,6 +64,7 @@ class OpportunityServiceTest {
     private static final UUID FIELD_ID = UUID.randomUUID();
     private static final UUID OPPORTUNITY_ID = UUID.randomUUID();
     private final OpportunityRepository opportunities = mock(OpportunityRepository.class);
+    private final OpportunityResultRepository results = mock(OpportunityResultRepository.class);
     private final OpportunityTypeRepository types = mock(OpportunityTypeRepository.class);
     private final ArtFieldRepository fields = mock(ArtFieldRepository.class);
     private final OrganizerProfileRepository profiles = mock(OrganizerProfileRepository.class);
@@ -73,7 +75,7 @@ class OpportunityServiceTest {
     private final ApplicationCountsProvider applicationCounts = mock(ApplicationCountsProvider.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-10-26T10:00:00Z"), ZoneOffset.UTC);
     private final OpportunityService service = new OpportunityService(
-            opportunities, types, fields, profiles, currentUser, new OpportunityMapper(),
+            opportunities, results, types, fields, profiles, currentUser, new OpportunityMapper(),
             new OpportunityVisibilityPolicy(applicants), deletionGuard, applicationCounts, applicants,
             searchRepository, clock);
 

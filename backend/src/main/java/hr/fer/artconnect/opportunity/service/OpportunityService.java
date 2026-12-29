@@ -12,6 +12,7 @@ import hr.fer.artconnect.common.*;
 import hr.fer.artconnect.opportunity.domain.*;
 import hr.fer.artconnect.opportunity.web.*;
 import hr.fer.artconnect.opportunity.domain.OpportunitySearchRepository.OpportunitySearchFilter;
+import hr.fer.artconnect.result.domain.OpportunityResultRepository;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -33,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OpportunityService {
     private final OpportunityRepository opportunities;
+    private final OpportunityResultRepository results;
     private final OpportunityTypeRepository types;
     private final ArtFieldRepository artFields;
     private final OrganizerProfileRepository profiles;
@@ -45,12 +47,14 @@ public class OpportunityService {
     private final OpportunitySearchRepository searchRepository;
     private final Clock clock;
 
-    public OpportunityService(OpportunityRepository opportunities, OpportunityTypeRepository types,
+    public OpportunityService(OpportunityRepository opportunities, OpportunityResultRepository results,
+            OpportunityTypeRepository types,
             ArtFieldRepository artFields, OrganizerProfileRepository profiles, CurrentUserProvider currentUser,
             OpportunityMapper mapper, OpportunityVisibilityPolicy visibilityPolicy,
             OpportunityDeletionGuard deletionGuard, ApplicationCountsProvider applicationCounts,
             OpportunityApplicantLookup applicants, OpportunitySearchRepository searchRepository, @Qualifier("geocodingClock") Clock clock) {
         this.opportunities = opportunities;
+        this.results = results;
         this.types = types;
         this.artFields = artFields;
         this.profiles = profiles;
@@ -90,7 +94,7 @@ public class OpportunityService {
         UUID myApplicationId = viewer != null && viewer.getRole() == UserRole.ARTIST
                 ? applicants.findActiveApplicationId(opportunityId, viewer.getId()).orElse(null)
                 : null;
-        return mapper.toDto(opportunity, profile, myApplicationId);
+        return mapper.toDto(opportunity, profile, myApplicationId, results.existsById(opportunityId));
     }
 
     @Transactional(readOnly = true)
@@ -164,7 +168,7 @@ public class OpportunityService {
                 opportunity.getDeadline(), now, true);
         opportunity.changeStatus(target, now);
         var saved = opportunities.save(opportunity);
-        return mapper.toDto(saved, profiles.findById(organizer.getId()).orElse(null));
+        return toOwnerDto(saved, organizer);
     }
 
     @Transactional
@@ -183,7 +187,12 @@ public class OpportunityService {
         Opportunity opportunity = requireOwnForUpdate(opportunityId, organizer,
                 "Možete arhivirati samo vlastite prilike.");
         opportunity.archive(OffsetDateTime.now(clock));
-        return mapper.toDto(opportunity, profiles.findById(organizer.getId()).orElse(null));
+        return toOwnerDto(opportunity, organizer);
+    }
+
+    private OpportunityDto toOwnerDto(Opportunity opportunity, User organizer) {
+        return mapper.toDto(opportunity, profiles.findById(organizer.getId()).orElse(null), null,
+                results.existsById(opportunity.getId()));
     }
 
     private User requireOrganizer(User organizer) {
@@ -239,7 +248,7 @@ public class OpportunityService {
                     input.deadline(), input.criteria(), input.prize(), location, input.eventStart(), input.eventEnd(), now);
             saved = opportunities.save(opportunity);
         }
-        return mapper.toDto(saved, profiles.findById(organizer.getId()).orElse(null));
+        return toOwnerDto(saved, organizer);
     }
 
     private Location location(LocationInput input) {

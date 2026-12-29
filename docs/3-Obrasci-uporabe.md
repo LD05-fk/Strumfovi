@@ -263,8 +263,19 @@ Detalji ruta i odgovora bit će u API dokumentaciji prijava.
 | **Povezani zahtjevi** | FR-07; RES-01, RES-02, RES-03 |
 | **Preduvjeti** | Prilika je u statusu `SELECTION`. |
 | **Glavni uspješni tok** | 1. Organizator odabire „Objavi rezultate”.<br>2. Upisuje tekst objave i odabire sudionike među umjetnicima s prihvaćenom prijavom; plasman (1.–3. mjesto) je opcionalan.<br>3. Potvrđuje objavu (`PUT /api/v1/opportunities/{id}/results`).<br>4. Sustav sprema rezultate, prebacuje priliku u `FINISHED` i dodaje sudjelovanje na portfolio svakog sudionika. |
-| **Alternativni tokovi** | **2a. Odabran umjetnik bez prihvaćene prijave:** `409 PARTICIPANT_NOT_ACCEPTED`.<br>**3a. Prilika nije u `SELECTION`:** `409 INVALID_STATUS_TRANSITION`.<br>**4a. Ispravak:** organizator kasnije mijenja rezultate istim obrascem, a promjena se prikazuje i na portfoliju. |
+| **Alternativni tokovi** | **2a. Odabran umjetnik bez prihvaćene prijave ili s obrisanim računom:** `409 PARTICIPANT_NOT_ACCEPTED`.<br>**3a. Prilika nije u `SELECTION` ili `FINISHED`:** `409 INVALID_STATUS_TRANSITION`.<br>**4a. Ispravak:** organizator kasnije mijenja rezultate istim obrascem; `publishedAt` ostaje nepromijenjen, a promjena se prikazuje i na portfoliju.<br>**4b. Zapis rezultata nije usklađen sa statusom prilike:** API vraća `409 INVALID_STATUS_TRANSITION` i ništa ne mijenja. |
 | **Rezultat** | Rezultati su objavljeni na detalju prilike, a prilika je završena. |
+
+#### Pregled rezultata prilike
+
+| Element specifikacije | Opis |
+| --- | --- |
+| **Primarni akter** | Posjetitelj, umjetnik, organizator, administrator |
+| **Povezani zahtjevi** | FR-07; RES-01 |
+| **Preduvjeti** | Prilika je vidljiva pozivatelju i za nju su objavljeni rezultati. |
+| **Glavni uspješni tok** | 1. Korisnik otvara rezultate na detalju prilike.<br>2. Sustav dohvaća `GET /api/v1/opportunities/{id}/results` i prikazuje objavu te sudionike poredane po plasmanu, a zatim po imenu.<br>3. Obrisani račun prikazuje se kao `"Obrisani korisnik"` bez avatara. |
+| **Alternativni tokovi** | **1a. Prilika ne postoji, rezultati nisu objavljeni ili pozivatelj nema pravo vidjeti priliku:** API vraća `404 NOT_FOUND`.<br>**1b. Prilika je arhivirana:** rezultate i dalje vidi umjetnik koji se prijavio na priliku; neprijavljenom posjetitelju rezultati nisu vidljivi. |
+| **Rezultat** | Korisnik vidi objavljene rezultate u granicama pravila vidljivosti prilike. |
 
 #### Dodavanje događanja u Google kalendar
 

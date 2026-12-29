@@ -296,6 +296,20 @@ tablica `applications` čita samo kroz `ix_app_opp_status`, a ne cijela.
 
 </details>
 
+**Scenarij:** UC-08 — objava i pregled rezultata prilike (RES-01).
+
+**PlantUML izvor sekvencijskog dijagrama:** [`docs/puml/4-8-artconnect-results-publish-SD.puml`](puml/4-8-artconnect-results-publish-SD.puml).
+
+`ResultsController` provjerava ulogu i CSRF, a `ResultService` zaključava
+priliku prije nego što učita status i rezultat. U istoj transakciji provjerava
+vlasništvo, dopušten status, jedinstvenost ulaza, prihvaćene prijave i status
+računa umjetnika te mijenja rezultat, sudjelovanja i status prilike. Ispravak
+plasmana najprije oslobađa zauzete rangove (`NULL` + `flush`) kako parcijalni
+jedinstveni indeks ne bi odbio zamjenu mjesta. Događaj
+`ResultsPublishedEvent(opportunityId)` objavljuje se tek nakon commita.
+Javni GET primjenjuje postojeću politiku vidljivosti prilike, a rezultate i
+sudionike s korisnicima dohvaća bez N+1 upita.
+
 ### 4.4.2 Reprezentativni UML dijagram stanja
 
 **Cilj:** Prikazati važna stanja jednog domenskog objekta ili eksplicitno upravljanog načina rada sustava te događaje ili uvjete koji ih mijenjaju.
@@ -312,8 +326,9 @@ jednoj transakciji sprema status i `updatedAt`. Prvo otvaranje postavlja
 i nedopušten par daju `INVALID_STATUS_TRANSITION`; otvaranje na isteku roka ili
 nakon njega daje `DEADLINE_PASSED`. Svi organizatori smatraju se
 odobrenima (odobravanje organizatora je izvan opsega); klasa ima ulaz za provjeru odobrenja pri prvoj objavi koji se ne koristi.
-`FINISHED` prikazuje zaseban zadatak RES-01-BE1.
-Ugovor rute opisan je u [API dokumentaciji prilika](api/opportunities.md#post-opportunitiesopportunityidstatus).
+`SELECTION → FINISHED` ostvaruje objava rezultata RES-01; ispravak rezultata
+ne mijenja status. Ugovor objave i dohvata opisan je u
+[API dokumentaciji rezultata](api/results.md).
 Pravila pokriva [jedinični test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityStatusMachineTest.java),
 a spremanje i HTTP odgovore [integracijski test](../backend/src/test/java/hr/fer/artconnect/opportunity/OpportunityStatusIntegrationTest.java).
 

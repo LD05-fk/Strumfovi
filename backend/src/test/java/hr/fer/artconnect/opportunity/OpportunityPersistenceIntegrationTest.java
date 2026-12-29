@@ -95,7 +95,7 @@ class OpportunityPersistenceIntegrationTest extends IntegrationTestBase {
                 "SELECT count(*) FROM opportunity_art_fields WHERE opportunity_id = ? AND art_field_id = ?",
                 Integer.class, id, artField.getId())).isEqualTo(1);
 
-        var dto = mapper.toDto(loaded, profiles.findById(organizerId).orElseThrow());
+        var dto = mapper.toDto(loaded, profiles.findById(organizerId).orElseThrow(), null, false);
         var json = objectMapper.readTree(objectMapper.writeValueAsString(dto));
         assertThat(json.get("id").asString()).isEqualTo(id.toString());
         assertThat(json.get("status").asString()).isEqualTo("PREPARATION");

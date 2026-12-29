@@ -15,11 +15,12 @@ ArtConnect ima jedan REST API. Ovdje su zajednička pravila, a pojedine rute opi
 | Šifrarnici i postavke | [catalog.md](catalog.md) | Područja umjetnosti, vrste prilika, javne postavke |
 | Prilike | [opportunities.md](opportunities.md) | Objava, uređivanje, pretraga, statusi, arhiviranje, brisanje, geokodiranje |
 | Prijave | [applications.md](applications.md) | Stavke prijave, pravila valjanosti, predaja, moje prijave i detalj prijave |
+| Rezultati | [results.md](results.md) | Objava, ispravak i javni dohvat rezultata prilike |
 | Administracija | [admin.md](admin.md) | Popis korisnika, skrivanje sadržaja, uređivanje šifrarnika |
 
-**2. ciklus:** prijave na prilike, rezultati, Google kalendar, statistika, mjesečni izvještaji i ostatak administracije. Te domene dokumentiraju se uz implementaciju.
+**2. ciklus:** prijave na prilike, Google kalendar, statistika, mjesečni izvještaji i ostatak administracije. Te domene dokumentiraju se uz implementaciju.
 
-**OpenAPI:** [openapi.yaml](openapi.yaml) je strojno čitljiva snimka API-ja generirana iz koda (springdoc) za predaju 1. ciklusa. Sadrži putanje, parametre i oblike podataka. Potpuna poslovna pravila i kodovi grešaka opisani su u datotekama pojedinih domena. Ne održava se uz svaki PR, nego se ponovno generira pred predaju.
+**OpenAPI:** [openapi.yaml](openapi.yaml) je strojno čitljiva snimka API-ja generirana iz koda (springdoc), uz poslovne operacije drugog ciklusa održavane zajedno s implementacijom. Sadrži putanje, parametre, sheme i odgovore. Potpuna poslovna pravila i kodovi grešaka opisani su u datotekama pojedinih domena.
 
 ## Prijava, sesija i CSRF
 

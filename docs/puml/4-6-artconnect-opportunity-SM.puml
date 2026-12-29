@@ -8,7 +8,7 @@ OPEN --> CLOSED : zatvori prijave
 OPEN --> CLOSED : rok istekao [deadline <= sada]\n(posao svake minute)
 CLOSED --> OPEN : ponovno otvori [deadline > sada]
 CLOSED --> SELECTION : započni odabir
-SELECTION --> FINISHED : objava rezultata (RES-01-BE1)
+SELECTION --> FINISHED : objava rezultata (RES-01)
 
 note right of PREPARATION
   Prva objava postavlja publishedAt.
@@ -27,6 +27,6 @@ end note
 
 note right of FINISHED
   FINISHED nije dopušten cilj rute za status.
-  Objavu rezultata dodaje zaseban zadatak.
+  Organizator-vlasnik može ispravljati objavljene rezultate.
 end note
 @enduml

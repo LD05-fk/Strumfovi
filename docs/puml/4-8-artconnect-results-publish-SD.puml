@@ -1,0 +1,89 @@
+@startuml
+title ArtConnect — objava i pregled rezultata prilike
+
+actor Organizator
+actor Posjetitelj
+participant ResultsController as API
+participant ResultService as Rezultati
+participant OpportunityRepository as Prilike
+participant ApplicationRepository as Prijave
+participant OpportunityResultRepository as Objava
+participant ParticipationRepository as Sudjelovanja
+participant OpportunityVisibilityPolicy as Vidljivost
+database PostgreSQL as Baza
+participant ApplicationEventPublisher as Događaji
+
+== PUT objava ili ispravak ==
+Organizator -> API: PUT /opportunities/{id}/results\nX-XSRF-TOKEN + ResultsInput
+API -> API: @PreAuthorize ORGANIZER + @Valid
+API -> Rezultati: publish(opportunityId, input)
+Rezultati -> Prilike: findByIdForUpdate(id)
+Prilike -> Baza: SELECT opportunity FOR UPDATE
+Baza --> Prilike: zaključan redak / nema retka
+alt prilika ne postoji
+  Prilike --> Rezultati: prazno
+  Rezultati --> API: 404 NOT_FOUND
+else prilika postoji
+  Rezultati -> Rezultati: provjeri vlasnika pa status
+  alt nije vlasnik
+    Rezultati --> API: 403 FORBIDDEN
+  else status nije SELECTION ili FINISHED
+    Rezultati --> API: 409 INVALID_STATUS_TRANSITION
+  else dopušten status
+    Rezultati -> Objava: findById(id)\n(nakon zaključavanja)
+    Objava -> Baza: SELECT opportunity_results
+    Baza --> Objava: postojeći rezultat ili nema retka
+    alt SELECTION + postojeći rezultat ili FINISHED + nema rezultata
+      Rezultati -> Rezultati: WARN nekonzistentno stanje
+      Rezultati --> API: 409 INVALID_STATUS_TRANSITION
+    else stanje usklađeno
+      Rezultati -> Prijave: findAcceptedArtistIds(id, artistIds)
+      Prijave -> Baza: SELECT accepted applications\nza sve zadane ID-jeve
+      Baza --> Prijave: prihvaćeni umjetnici
+      Rezultati -> Baza: dohvat korisničkih računa u grupi
+      alt neprihvaćeni ili obrisani umjetnik
+        Rezultati --> API: 409 PARTICIPANT_NOT_ACCEPTED
+      else svi sudionici dopušteni
+        alt prvi upis (SELECTION)
+          Rezultati -> Objava: INSERT opportunity_results
+          Rezultati -> Sudjelovanja: INSERT participations
+          Rezultati -> Prilike: status = FINISHED, updated_at = now
+        else ispravak (FINISHED)
+          Rezultati -> Objava: UPDATE announcement, updated_at
+          Rezultati -> Sudjelovanja: ukloni/dodaj sudionike\nzamijeni rangove uz NULL + flush
+        end
+        Rezultati -> Baza: flush promjena
+        Rezultati -> Baza: COMMIT
+        Rezultati -> Događaji: publish ResultsPublishedEvent(id)\n(afterCommit)
+        Rezultati --> API: Results
+        API --> Organizator: 200 OK
+      end
+    end
+  end
+end
+
+== GET rezultata ==
+Posjetitelj -> API: GET /opportunities/{id}/results
+API -> Rezultati: get(opportunityId)
+Rezultati -> Prilike: findById(id)
+Prilike -> Baza: SELECT opportunity
+Baza --> Prilike: prilika / nema retka
+Rezultati -> Vidljivost: canView(opportunity, viewer)
+alt prilika ne postoji ili nije vidljiva
+  Rezultati --> API: 404 NOT_FOUND
+else vidljiva prilika
+  Rezultati -> Objava: findById(id)
+  Objava -> Baza: SELECT opportunity_results
+  Baza --> Objava: rezultat / nema retka
+  alt rezultati nisu objavljeni
+    Rezultati --> API: 404 NOT_FOUND
+  else rezultat postoji
+    Rezultati -> Sudjelovanja: findAllByOpportunity_Id\n(fetch artist)
+    Sudjelovanja -> Baza: jedan SELECT sudionika + korisnika
+    Baza --> Sudjelovanja: sudionici
+    Rezultati -> Rezultati: mapiraj obrisane račune\nporedaj po rangu pa imenu
+    Rezultati --> API: Results
+    API --> Posjetitelj: 200 OK
+  end
+end
+@enduml
