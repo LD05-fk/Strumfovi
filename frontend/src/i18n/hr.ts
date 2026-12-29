@@ -68,6 +68,7 @@ export const hr = {
     changeRoleTitle: 'Promijeni ulogu',
     currentRole: 'Korisnik',
     newRole: 'Nova uloga',
+    roleConsequences: 'Posljedice promjene uloge:',
     roleConsequencesOrganizer:
       'Posljedice promjene iz uloge organizatora:',
     roleConsequencesArtist:
@@ -78,11 +79,16 @@ export const hr = {
       'Od ulaska u ulogu umjetnika stvara se zapis umjetničkog profila ako nedostaje.',
     roleOrganizerBullets: [
       'sve otvorene prilike se zatvaraju;',
-      'odobrenje organizatora se uklanja.',
+      'odobrenje organizatora se uklanja;',
+      'korisnik se odjavljuje sa svih uređaja.',
     ] as readonly string[],
     roleArtistBullets: [
       'aktivne prijave prelaze u „Povučena”;',
-      'ostale prijave ostaju nepromijenjene.',
+      'ostale prijave ostaju nepromijenjene;',
+      'korisnik se odjavljuje sa svih uređaja.',
+    ] as readonly string[],
+    roleBullets: [
+      'korisnik se odjavljuje sa svih uređaja.',
     ] as readonly string[],
     roleSuccess: 'Uloga je promijenjena.',
     blockTitle: 'Blokirati korisnika?',

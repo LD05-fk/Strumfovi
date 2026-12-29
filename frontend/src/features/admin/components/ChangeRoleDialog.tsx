@@ -149,6 +149,16 @@ export function ChangeRoleDialog({
                 </ul>
               </Alert>
             )}
+            {user?.role !== 'ORGANIZER' && user?.role !== 'ARTIST' && (
+              <Alert severity="warning" sx={{ mt: 2 }}>
+                <strong>{hr.admin.roleConsequences}</strong>
+                <ul style={{ marginBottom: 0 }}>
+                  {hr.admin.roleBullets.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </Alert>
+            )}
             {role === 'ORGANIZER' && user?.role !== 'ORGANIZER' && (
               <Alert severity="warning" sx={{ mt: 2 }}>
                 {hr.admin.roleConsequencesTargetOrganizer}

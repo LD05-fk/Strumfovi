@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiFetch } from '../../api/client'
 import { toAdminUsersApiQuery } from './adminSearchParams'
 import type {
@@ -19,6 +24,7 @@ export function useAdminUsers(
     queryFn: () =>
       apiFetch<AdminUsersPage>(`/admin/users?${query}`),
     enabled: options.enabled ?? true,
+    placeholderData: keepPreviousData,
   })
 }
 

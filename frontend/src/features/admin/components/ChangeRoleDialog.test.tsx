@@ -33,6 +33,34 @@ const user: AdminUser = {
 }
 
 describe('ChangeRoleDialog', () => {
+  it.each(['ARTIST', 'ORGANIZER', 'ADMIN'] as const)(
+    'za ulogu %s navodi da se korisnik odjavljuje',
+    (role) => {
+      vi.mocked(useNotify).mockReturnValue(vi.fn())
+      vi.mocked(useChangeAdminUserRole).mockReturnValue({
+        mutate: vi.fn(),
+        reset: vi.fn(),
+        isPending: false,
+        error: null,
+      } as unknown as ReturnType<typeof useChangeAdminUserRole>)
+
+      render(
+        <ThemeProvider theme={theme}>
+          <ChangeRoleDialog
+            open
+            user={{ ...user, role }}
+            trigger={null}
+            onClose={vi.fn()}
+          />
+        </ThemeProvider>,
+      )
+
+      expect(
+        screen.getByText('korisnik se odjavljuje sa svih uređaja.'),
+      ).toBeInTheDocument()
+    },
+  )
+
   it.each([
     ['SAME_ROLE', 'Korisniku je već dodijeljena ta uloga.'],
     ['LAST_ADMIN', 'Ne možete ukloniti ulogu zadnjem administratoru.'],

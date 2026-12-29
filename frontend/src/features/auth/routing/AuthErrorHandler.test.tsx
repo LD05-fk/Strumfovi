@@ -9,7 +9,12 @@ import { isProtectedRoutePath } from './routeAccess'
 
 function LocationDisplay() {
   const location = useLocation()
-  return <div data-testid="location">{location.pathname}</div>
+  return (
+    <div data-testid="location">
+      {location.pathname}
+      {location.search}
+    </div>
+  )
 }
 
 function renderHandler(route: string) {
@@ -46,7 +51,9 @@ describe('AuthErrorHandler', () => {
     })
 
     await waitFor(() => {
-      expect(screen.getByTestId('location')).toHaveTextContent('/')
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        /^\/\?error=USER_BLOCKED$/,
+      )
     })
     expect(setQueryData).toHaveBeenCalledWith(['me'], null)
   })

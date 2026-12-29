@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../../test/renderWithProviders'
@@ -70,8 +70,10 @@ describe('UsersPage', () => {
     )
 
     expect(router.state.location.pathname).toBe('/admin/users')
-    expect(router.state.location.search).toBe(
-      '?q=ana&role=ARTIST&status=ACTIVE',
+    await waitFor(() =>
+      expect(router.state.location.search).toBe(
+        '?q=ana&role=ARTIST&status=ACTIVE',
+      ),
     )
   })
 })

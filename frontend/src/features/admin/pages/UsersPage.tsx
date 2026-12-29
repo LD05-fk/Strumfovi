@@ -49,6 +49,8 @@ export function UsersPage() {
     user: AdminUser
     trigger: HTMLElement
   } | null>(null)
+  // Korisnik ostaje zapamćen i nakon zatvaranja, da se sadržaj ne promijeni tijekom animacije.
+  const [blockDialogOpen, setBlockDialogOpen] = useState(false)
   const [blockDialog, setBlockDialog] = useState<{
     user: AdminUser
     trigger: HTMLElement
@@ -61,6 +63,11 @@ export function UsersPage() {
       page: 'page' in change ? (change.page ?? 1) : 1,
     }
     setSearchParams(toAdminUsersQuery(next))
+  }
+
+  function openBlockDialog(user: AdminUser, trigger: HTMLElement) {
+    setBlockDialog({ user, trigger })
+    setBlockDialogOpen(true)
   }
 
   function clearFilters() {
@@ -128,9 +135,7 @@ export function UsersPage() {
               onChangeRole={(user, trigger) =>
                 setRoleDialog({ user, trigger })
               }
-              onBlockToggle={(user, trigger) =>
-                setBlockDialog({ user, trigger })
-              }
+              onBlockToggle={openBlockDialog}
             />
           </Box>
         ) : (
@@ -140,9 +145,7 @@ export function UsersPage() {
             onChangeRole={(user, trigger) =>
               setRoleDialog({ user, trigger })
             }
-            onBlockToggle={(user, trigger) =>
-              setBlockDialog({ user, trigger })
-            }
+            onBlockToggle={openBlockDialog}
           />
         )}
 
@@ -183,10 +186,10 @@ export function UsersPage() {
         onClose={() => setRoleDialog(null)}
       />
       <BlockUserDialog
-        open={blockDialog !== null}
+        open={blockDialogOpen}
         user={blockDialog?.user ?? null}
         trigger={blockDialog?.trigger ?? null}
-        onClose={() => setBlockDialog(null)}
+        onClose={() => setBlockDialogOpen(false)}
       />
     </Stack>
   )
