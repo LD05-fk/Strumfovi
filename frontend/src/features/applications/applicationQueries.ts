@@ -18,6 +18,9 @@ export const requirementsQueryKey = (opportunityId: string) =>
 export const applicationQueryKey = (applicationId: string) =>
   ['application', applicationId] as const
 
+export const opportunityApplicationsQueryKey = (opportunityId: string) =>
+  ['opportunityApplications', opportunityId] as const
+
 export const myApplicationsQueryKey = ['myApplications'] as const
 
 export function useRequirements(opportunityId: string) {
@@ -49,9 +52,17 @@ export function useReplaceRequirements() {
         },
       ),
     onSuccess: async (_response, { opportunityId }) => {
-      await queryClient.invalidateQueries({
-        queryKey: requirementsQueryKey(opportunityId),
-      })
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: requirementsQueryKey(opportunityId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: opportunityApplicationsQueryKey(opportunityId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['my-opportunities'],
+        }),
+      ])
     },
   })
 }
