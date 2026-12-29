@@ -95,10 +95,19 @@ React aplikacija u `frontend/src/`, organizirana po značajkama i zajedničkim k
 | `components/layout/`                    | `AppLayout`: zaglavlje, navigacija prema ulozi, mobilni Drawer, poveznica za preskok na sadržaj, `<Outlet />`, podnožje i naslov stranice                                                                                    |
 | `components/state/`                     | Zajedničke komponente učitavanja, praznog i greška stanja; stranice 403/404; statusni chipovi i globalni Snackbar (`useNotify`)                                                                                              |
 | `features/<značajka>/`                  | Stranice, komponente i hookovi jedne funkcionalnosti, npr. početna stranica u `features/home/` ili `features/opportunities/`                                                                                                 |
+| `features/admin/`                       | Administratorska ljuska i stranica korisnika: `AdminLayout`, URL filtri, tablica/kartice, dijalozi promjene uloge i blokiranja te React Query pozivi nad `/api/v1/admin/users`                                            |
 | `features/opportunities/components/map` | Zajednička **MapView** komponenta **(Leaflet + OpenStreetMap)** s podrškom za dinamičko učitavanje **(React.lazy)**, prikaz pojedinačnih/višestrukih oznaka te **DraggableMarkerMap** varijanta za odabir lokacije u obrascu |
 | `i18n/hr.ts`                            | Zajednički tekstovi sučelja na hrvatskom; značajke mogu imati vlastite tekstove                                                                                                                                              |
 
 Dok AUTH-01-FE1 ne isporuči hook za dohvat trenutnog korisnika, izgled prikazuje posjetiteljsku navigaciju. Statusi prilika i prijava definirani su zasebno.
+
+#### Administratorske rute
+
+Rute `/admin` i `/admin/*` dostupne su samo korisnicima s ulogom `ADMIN`. `/admin` preusmjerava na `/admin/users`, a stranica korisnika učitava se lijeno unutar `AdminLayout` komponente. Layout prikazuje podnavigaciju, a glavna stavka „Administracija” u aplikacijskom zaglavlju vodi izravno na `/admin/users`. Buduće administratorske stranice dodaju se kao zasebne rute i stavke `ADMIN_NAV_ITEMS` bez uklanjanja postojeće zaštite.
+
+Na početnoj stranici polje `?error=USER_BLOCKED` prikazuje poruku „Vaš račun je blokiran”. Sva API poziva emitiraju postojeću centralnu događajuću grešku; `403 USER_BLOCKED` u `AuthErrorHandler` briše stanje `/me` i preusmjerava korisnika na početnu stranicu.
+
+Stranica `/admin/users` čuva `q`, `role`, `status`, `organizerApproval` i `page` u URL-u. Popis koristi `GET /api/v1/admin/users`, promjenu uloge `POST /api/v1/admin/users/{userId}/role`, blokiranje `POST /api/v1/admin/users/{userId}/block` i odblokiranje `POST /api/v1/admin/users/{userId}/unblock`. Klijentska validacija ograničava pretragu na 100 znakova i enum vrijednosti na vrijednosti API ugovora.
 
 Svi pozivi backenda idu kroz `apiFetch` iz `api/client.ts`, nikad kroz vlastiti `fetch`, kako bi CSRF i obrada grešaka bili na jednom mjestu. Putanje, polja i kodovi grešaka uzimaju se iz API dokumentacije tima.
 
