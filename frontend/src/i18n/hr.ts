@@ -114,8 +114,8 @@ export const hr = {
   },
 
   applicationStatus: {
-    SUBMITTED: 'Poslana',
-    UNDER_REVIEW: 'U razmatranju',
+    SUBMITTED: 'Predana',
+    UNDER_REVIEW: 'U pregledu',
     NEEDS_INFO: 'Potrebna dopuna',
     ACCEPTED: 'Prihvaćena',
     REJECTED: 'Odbijena',
@@ -562,23 +562,6 @@ export const hr = {
   },
 
   applications: {
-    my: {
-      pageTitle: 'Moje prijave',
-      title: 'Moje prijave',
-      statusFilter: 'Status prijave',
-      allStatuses: 'Svi statusi',
-      emptyNoFilterTitle: 'Još nemate prijava',
-      emptyNoFilterDescription:
-        'Pregledajte prilike i prijavite se na natječaj koji vam odgovara.',
-      browseOpportunities: 'Pregledaj prilike',
-      emptyFilteredTitle: 'Nema prijava',
-      emptyFilteredDescription: 'Nema prijava s odabranim statusom.',
-      pagination: 'Stranice mojih prijava',
-      submittedAt: (date: string) => `Predano: ${date}`,
-      decidedAt: (date: string) => `Odlučeno: ${date}`,
-      eventStart: (date: string) => `Početak događaja: ${date}`,
-      needsInfoHighlight: 'Potrebna dopuna',
-    },
     requirements: {
       title: 'Zahtjevi prijave',
       label: 'Naziv stavke',
@@ -643,6 +626,23 @@ export const hr = {
       emptyDetail: 'Prijava ne zahtijeva priloge.',
       maximum: (count: number) => `najviše ${count}`,
       detailTitle: 'Što treba priložiti',
+    },
+    my: {
+      pageTitle: 'Moje prijave',
+      title: 'Moje prijave',
+      statusFilter: 'Status prijave',
+      allStatuses: 'Svi statusi',
+      emptyNoFilterTitle: 'Još nemate prijava',
+      emptyNoFilterDescription:
+        'Pregledajte prilike i prijavite se na natječaj koji vam odgovara.',
+      browseOpportunities: 'Pregledaj prilike',
+      emptyFilteredTitle: 'Nema prijava',
+      emptyFilteredDescription: 'Nema prijava s odabranim statusom.',
+      pagination: 'Stranice mojih prijava',
+      submittedAt: (date: string) => `Predano: ${date}`,
+      decidedAt: (date: string) => `Odlučeno: ${date}`,
+      eventStart: (date: string) => `Početak događaja: ${date}`,
+      needsInfoHighlight: 'Potrebna dopuna',
     },
     apply: {
       submit: 'Prijavi se',
@@ -714,8 +714,8 @@ export const hr = {
       needsInfoTitle: 'Organizator traži dopunu',
       rejectedTitle: 'Razlog odbijanja',
       missingRequirements: 'Nedostaju ove stavke',
-      missingRequirementUnavailable: 'Naziv stavke više nije dostupan',
       unavailable: 'Više nije dostupno',
+      notAttached: 'Nije priloženo',
       statusMessage: 'Poruka organizatora',
       history: 'Povijest statusa',
       historySystem: 'Automatski (sustav)',

@@ -17,12 +17,12 @@ const statuses: ApplicationStatus[] = [
   'WITHDRAWN',
 ]
 
-type StatusFilterProps = {
+type MyApplicationsStatusFilterProps = {
   value?: ApplicationStatus
   onChange: (status?: ApplicationStatus) => void
 }
 
-export function StatusFilter({ value, onChange }: StatusFilterProps) {
+export function MyApplicationsStatusFilter({ value, onChange }: MyApplicationsStatusFilterProps) {
   const handleChange = (event: SelectChangeEvent<string>) => {
     const nextValue = event.target.value
     onChange(nextValue === '' ? undefined : (nextValue as ApplicationStatus))

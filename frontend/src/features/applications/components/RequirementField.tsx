@@ -51,6 +51,7 @@ type RequirementFieldProps = {
   index: number
   artistId: string
   publicSettings: PublicSettings
+  initialArtworkLabels?: Record<string, string>
   isSubmitting?: boolean
   onUploadingChange?: (isUploading: boolean) => void
 }
@@ -269,6 +270,7 @@ export function RequirementField({
   index,
   artistId,
   publicSettings,
+  initialArtworkLabels = {},
   isSubmitting = false,
   onUploadingChange,
 }: RequirementFieldProps) {
@@ -288,7 +290,8 @@ export function RequirementField({
   const [uploadError, setUploadError] = useState<string>()
   const [uploadingName, setUploadingName] = useState<string>()
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [artworkLabels, setArtworkLabels] = useState<Record<string, string>>({})
+  const [artworkLabels, setArtworkLabels] =
+    useState<Record<string, string>>(initialArtworkLabels)
 
   if (!item) return null
 

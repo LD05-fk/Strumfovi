@@ -44,8 +44,10 @@ type ApplicationFormProps = {
   mode?: 'submit' | 'resubmit'
   applicationId?: string
   initialValues?: ApplicationFormValues
+  initialArtworkLabels?: Record<string, string>
   onResubmitSuccess?: (application: ApplicationDto) => void
   onResubmitConflict?: () => void
+  onCancel?: () => void
 }
 
 export function ApplicationForm({
@@ -57,8 +59,10 @@ export function ApplicationForm({
   mode = 'submit',
   applicationId,
   initialValues,
+  initialArtworkLabels,
   onResubmitSuccess,
   onResubmitConflict,
+  onCancel,
 }: ApplicationFormProps) {
   const [submissionAlert, setSubmissionAlert] = useState<string>()
   const [alreadyAppliedId, setAlreadyAppliedId] = useState<string>()
@@ -134,8 +138,9 @@ export function ApplicationForm({
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         if (mode === 'resubmit' && error.code === 'INVALID_STATUS_TRANSITION') {
-          setSubmissionAlert(hr.applications.detail.changedInBetween)
-          onResubmitConflict?.()
+          // stranica prikazuje poruku jer se obrazac uklanja čim stigne novi status
+          if (onResubmitConflict) onResubmitConflict()
+          else setSubmissionAlert(hr.applications.detail.changedInBetween)
           return
         }
 
@@ -287,6 +292,7 @@ export function ApplicationForm({
               requirement={requirement}
               index={index}
               artistId={artistId}
+              initialArtworkLabels={initialArtworkLabels}
               publicSettings={publicSettings}
               isSubmitting={busy}
               onUploadingChange={handleUploadingChange}
@@ -343,8 +349,12 @@ export function ApplicationForm({
               variant="outlined"
               fullWidth
               disabled={busy}
-              component={RouterLink}
-              to={`/opportunities/${opportunity.id}`}
+              {...(onCancel
+                ? { onClick: onCancel }
+                : {
+                    component: RouterLink,
+                    to: `/opportunities/${opportunity.id}`,
+                  })}
             >
               {hr.applications.apply.cancel}
             </Button>

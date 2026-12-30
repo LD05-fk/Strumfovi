@@ -261,10 +261,19 @@ export function ApplicationDetailPage() {
     detail.missingRequirementIds.includes(requirement.id),
   )
 
+  // detalj vide i organizator i administrator, ali akcije pripadaju samo umjetniku
+  const isOwner = currentUser.data?.id === detail.artist.id
+  const canResubmit = isOwner && detail.status === 'NEEDS_INFO'
   const canWithdraw =
-    detail.status === 'SUBMITTED' ||
-    detail.status === 'UNDER_REVIEW' ||
-    detail.status === 'NEEDS_INFO'
+    isOwner &&
+    (detail.status === 'SUBMITTED' ||
+      detail.status === 'UNDER_REVIEW' ||
+      detail.status === 'NEEDS_INFO')
+  const artworkLabels = Object.fromEntries(
+    detail.items.flatMap(({ artwork }) =>
+      artwork ? [[artwork.id, artwork.title]] : [],
+    ),
+  )
 
   const handleWithdraw = async () => {
     setTransitionAlert(undefined)
@@ -293,6 +302,7 @@ export function ApplicationDetailPage() {
   }
 
   const handleResubmitConflict = async () => {
+    setTransitionAlert(hr.applications.detail.changedInBetween)
     await application.refetch()
   }
 
@@ -303,14 +313,16 @@ export function ApplicationDetailPage() {
         spacing={1}
         sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
       >
-        <Button
-          component={RouterLink}
-          to="/applications"
-          variant="text"
-          sx={{ alignSelf: 'flex-start', px: 0 }}
-        >
-          {hr.applications.detail.backToApplications}
-        </Button>
+        {isOwner && (
+          <Button
+            component={RouterLink}
+            to="/applications"
+            variant="text"
+            sx={{ alignSelf: 'flex-start', px: 0 }}
+          >
+            {hr.applications.detail.backToApplications}
+          </Button>
+        )}
 
         <Button
           component={RouterLink}
@@ -323,19 +335,7 @@ export function ApplicationDetailPage() {
       </Stack>
 
       {transitionAlert && (
-        <Alert
-          severity="error"
-          role="alert"
-          action={
-            <Button
-              color="inherit"
-              size="small"
-              onClick={() => void application.refetch()}
-            >
-              {hr.common.retry}
-            </Button>
-          }
-        >
+        <Alert severity="error" role="alert">
           {transitionAlert}
         </Alert>
       )}
@@ -421,17 +421,6 @@ export function ApplicationDetailPage() {
               </Box>
             </Box>
           )}
-
-          {detail.status === 'NEEDS_INFO' &&
-            detail.requirements.some(
-              (requirement) =>
-                !detail.missingRequirementIds.includes(requirement.id),
-            ) &&
-            missingRequirements.length === 0 && (
-              <Typography color="text.secondary" sx={{ mt: 1 }}>
-                {hr.applications.detail.missingRequirementUnavailable}
-              </Typography>
-            )}
         </CardContent>
       </Card>
 
@@ -461,7 +450,7 @@ export function ApplicationDetailPage() {
 
                       {items.length === 0 ? (
                         <Typography color="text.secondary">
-                          {hr.applications.detail.unavailable}
+                          {hr.applications.detail.notAttached}
                         </Typography>
                       ) : (
                         <Stack spacing={1}>
@@ -493,13 +482,13 @@ export function ApplicationDetailPage() {
         </CardContent>
       </Card>
 
-      {(detail.status === 'NEEDS_INFO' || canWithdraw) && (
+      {(canResubmit || canWithdraw) && (
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
           spacing={1}
           sx={{ alignItems: { xs: 'stretch', sm: 'flex-start' } }}
         >
-          {detail.status === 'NEEDS_INFO' && (
+          {canResubmit && (
             <Button
               variant="contained"
               onClick={() => setResubmitOpen((open) => !open)}
@@ -521,7 +510,7 @@ export function ApplicationDetailPage() {
       )}
 
       {resubmitOpen &&
-        detail.status === 'NEEDS_INFO' &&
+        canResubmit &&
         currentUser.data &&
         publicSettings.data && (
           <Card>
@@ -534,8 +523,13 @@ export function ApplicationDetailPage() {
                 mode="resubmit"
                 applicationId={detail.id}
                 initialValues={applicationFormValuesFromDto(detail)}
+                initialArtworkLabels={artworkLabels}
                 onResubmitConflict={() => void handleResubmitConflict()}
-                onResubmitSuccess={() => setResubmitOpen(false)}
+                onResubmitSuccess={() => {
+                  setTransitionAlert(undefined)
+                  setResubmitOpen(false)
+                }}
+                onCancel={() => setResubmitOpen(false)}
               />
             </CardContent>
           </Card>

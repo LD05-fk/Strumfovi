@@ -9,8 +9,8 @@ import { LoadingState } from '../../../components/state/LoadingState'
 import { hr } from '../../../i18n/hr'
 import { useMyApplications } from '../applicationQueries'
 import type { ApplicationStatus } from '../types'
-import { ApplicationSummaryCard } from '../components/ApplicationSummaryCard'
-import { StatusFilter } from '../components/StatusFilter'
+import { MyApplicationCard } from '../components/MyApplicationCard'
+import { MyApplicationsStatusFilter } from '../components/MyApplicationsStatusFilter'
 
 const statuses: ApplicationStatus[] = [
   'SUBMITTED',
@@ -91,7 +91,7 @@ export function MyApplicationsPage() {
         {hr.applications.my.title}
       </Typography>
 
-      <StatusFilter
+      <MyApplicationsStatusFilter
         value={status}
         onChange={(nextStatus) =>
           updateParams({
@@ -144,7 +144,7 @@ export function MyApplicationsPage() {
             }}
           >
             {applications.data.data.map((application) => (
-              <ApplicationSummaryCard
+              <MyApplicationCard
                 key={application.id}
                 application={application}
               />

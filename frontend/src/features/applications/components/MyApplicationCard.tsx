@@ -12,7 +12,7 @@ import { hr } from '../../../i18n/hr'
 import type { ApplicationSummary } from '../types'
 import { ApplicationStatusChip } from './ApplicationStatusChip'
 
-type ApplicationSummaryCardProps = {
+type MyApplicationCardProps = {
   application: ApplicationSummary
 }
 
@@ -21,9 +21,9 @@ function formatDateTime(value: string | null) {
   return dayjs(value).tz(OPPORTUNITY_TIME_ZONE).format('DD.MM.YYYY. HH:mm')
 }
 
-export function ApplicationSummaryCard({
+export function MyApplicationCard({
   application,
-}: ApplicationSummaryCardProps) {
+}: MyApplicationCardProps) {
   const submittedAt = formatDateTime(application.submittedAt)
   const decidedAt = formatDateTime(application.decidedAt)
   const eventStart = formatDateTime(application.opportunity.eventStart)
