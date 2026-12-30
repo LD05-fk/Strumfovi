@@ -33,6 +33,7 @@ import {
   type CatalogOption,
   type CatalogReference,
   type OpportunityFormValues,
+  type OpportunityStatus,
 } from '../types'
 import { createOpportunitySchema } from './opportunitySchema'
 import { LocationPicker } from './LocationPicker'
@@ -47,6 +48,7 @@ type OpportunityFormProps = {
   existingType?: CatalogReference
   existingArtFields?: CatalogReference[]
   opportunityId?: string
+  status?: OpportunityStatus
   applicationMaxFiles: number
 }
 
@@ -129,6 +131,7 @@ export function OpportunityForm({
   existingType,
   existingArtFields = [],
   opportunityId,
+  status,
   applicationMaxFiles,
 }: OpportunityFormProps) {
   const {
@@ -192,6 +195,9 @@ export function OpportunityForm({
     0,
   )
 
+  // Prilika u pripremi još nije objavljena, pa ne može imati prijave.
+  const showChangeWarning = status !== undefined && status !== 'PREPARATION'
+
   const fileLimitExceeded = fileCount > applicationMaxFiles
 
   const submitForm = async (values: OpportunityFormValues) => {
@@ -219,11 +225,14 @@ export function OpportunityForm({
         })
       }
 
+      let affectedApplications: number
+
       try {
-        await replaceRequirements.mutateAsync({
+        const result = await replaceRequirements.mutateAsync({
           opportunityId: saved.id,
           input: requirementsUpdate,
         })
+        affectedApplications = result.affectedApplications
       } catch (error) {
         const savedId = saved.id
         // Prilika je već stvorena: prelazak na uređivanje ne smije zaustaviti
@@ -291,7 +300,10 @@ export function OpportunityForm({
 
       allowNavigationRef.current = true
       reset(toOpportunityFormValues(saved, values.requirements))
-      notify(hr.applications.requirements.saved, 'success')
+      notify(
+        hr.applications.requirements.saved(affectedApplications),
+        'success',
+      )
       navigate(`/opportunities/${saved.id}`)
     } catch (error) {
       if (
@@ -556,6 +568,7 @@ export function OpportunityForm({
               register={register}
               errors={errors}
               applicationMaxFiles={applicationMaxFiles}
+              showChangeWarning={showChangeWarning}
               disabled={isSubmitting || replaceRequirements.isPending}
             />
           </Box>
@@ -568,6 +581,11 @@ export function OpportunityForm({
             <Button
               type="submit"
               variant="contained"
+              aria-describedby={
+                showChangeWarning
+                  ? 'application-requirements-change-warning'
+                  : undefined
+              }
               disabled={
                 isSubmitting ||
                 replaceRequirements.isPending ||

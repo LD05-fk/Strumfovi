@@ -663,7 +663,22 @@ export const hr = {
       moveDown: 'Pomakni dolje',
       remove: 'Ukloni',
       saveError: 'Zahtjevi nisu spremljeni. Pokušajte ponovno.',
-      saved: 'Zahtjevi spremljeni',
+      changeWarning:
+        'Ako izmjena znači da neke predane prijave više ne zadovoljavaju zahtjeve, one će automatski prijeći u „Potrebna dopuna” s porukom o tome što nedostaje.',
+      saved: (affectedApplications: number) => {
+        if (affectedApplications === 0) return 'Zahtjevi spremljeni.'
+
+        const moved =
+          affectedApplications % 100 >= 11 && affectedApplications % 100 <= 14
+            ? 'prijava prebačeno'
+            : affectedApplications % 10 === 1
+              ? 'prijava prebačena'
+              : affectedApplications % 10 >= 2 && affectedApplications % 10 <= 4
+                ? 'prijave prebačene'
+                : 'prijava prebačeno'
+
+        return `Zahtjevi spremljeni. ${affectedApplications} ${moved} u „Potrebna dopuna”.`
+      },
       countStepper: {
         label: 'Najviše',
         decrease: 'Smanji',
