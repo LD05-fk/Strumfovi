@@ -2,7 +2,12 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiFetch } from '../../api/client'
 import { createWrapper } from '../../test/renderWithProviders'
-import { useReplaceRequirements, useRequirements } from './applicationQueries'
+import {
+  useResubmitApplication,
+  useWithdrawApplication,
+  useReplaceRequirements,
+  useRequirements,
+} from './applicationQueries'
 
 vi.mock('../../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../api/client')>()
@@ -83,6 +88,47 @@ describe('applicationQueries', () => {
           ],
         },
       },
+    )
+  })
+  it('dopunjenu prijavu šalje PUT pozivom i invalidira ključeve', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({
+      id: 'application-1',
+      status: 'SUBMITTED',
+      opportunity: { id: 'opportunity-1' },
+    })
+
+    const { result } = renderHook(
+      () => useResubmitApplication('application-1'),
+      { wrapper: createWrapper() },
+    )
+
+    await result.current.mutateAsync({
+      items: [],
+    })
+
+    expect(apiFetch).toHaveBeenCalledWith('/applications/application-1', {
+      method: 'PUT',
+      json: { items: [] },
+    })
+  })
+
+  it('povlačenje šalje POST pozivom i invalidira ključeve', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({
+      id: 'application-1',
+      status: 'WITHDRAWN',
+      opportunity: { id: 'opportunity-1' },
+    })
+
+    const { result } = renderHook(
+      () => useWithdrawApplication('application-1'),
+      { wrapper: createWrapper() },
+    )
+
+    await result.current.mutateAsync()
+
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/applications/application-1/withdraw',
+      { method: 'POST' },
     )
   })
 })

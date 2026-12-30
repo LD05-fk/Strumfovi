@@ -30,7 +30,7 @@ import { MyOpportunitiesPage } from './features/opportunities/pages/MyOpportunit
 import { ApplicationApplyPage } from './features/applications/pages/ApplicationApplyPage'
 import { ApplicationDetailPage } from './features/applications/pages/ApplicationDetailPage'
 import { OrganizerStatisticsPage } from './features/statistics/OrganizerStatisticsPage'
-import { MyApplicationsPage } from './features/applications/components/MyApplicationsPage'
+import { MyApplicationsPage } from './features/applications/pages/MyApplicationsPage'
 import { RequireAuth } from './features/auth/routing/RequireAuth'
 
 type PageProps = {

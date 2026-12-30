@@ -72,9 +72,13 @@ export function ApplicationSummaryCard({
             </Typography>
           )}
 
-          {decidedAt && (
+          {decidedAt ? (
             <Typography color="text.secondary">
               {hr.applications.my.decidedAt(decidedAt)}
+            </Typography>
+          ) : (
+            <Typography color="text.secondary">
+              {hr.applications.my.decidedAt('―')}
             </Typography>
           )}
 
