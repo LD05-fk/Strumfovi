@@ -41,6 +41,18 @@ const UsersPage = lazy(() =>
     })),
 )
 
+const CatalogsPage = lazy(() =>
+    import('./features/admin/pages/CatalogsPage').then((module) => ({
+        default: module.CatalogsPage,
+    })),
+)
+
+const SettingsPage = lazy(() =>
+    import('./features/admin/pages/SettingsPage').then((module) => ({
+        default: module.SettingsPage,
+    })),
+)
+
 type PageProps = {
     title: string
 }
@@ -232,6 +244,22 @@ const router = createBrowserRouter(
                     element={
                         <Suspense fallback={<LoadingState lines={3} />}>
                             <UsersPage />
+                        </Suspense>
+                    }
+                />
+                <Route
+                    path="catalogs"
+                    element={
+                        <Suspense fallback={<LoadingState lines={3} />}>
+                            <CatalogsPage />
+                        </Suspense>
+                    }
+                />
+                <Route
+                    path="settings"
+                    element={
+                        <Suspense fallback={<LoadingState lines={3} />}>
+                            <SettingsPage />
                         </Suspense>
                     }
                 />
