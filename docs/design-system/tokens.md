@@ -64,9 +64,9 @@ Naslov početne stranice koristi h1: 36/44 px na sm i šire, 28/36 px na xs. Opi
 
 | Status | Tekst | Pozadina | Tekst boja | Kontrast |
 |---|---|---|---|---|
-| `SUBMITTED` | Poslana | `#DBEAFE` | `#1E40AF` | 7.2 |
-| `UNDER_REVIEW` | U razmatranju | `#FEF3C7` | `#92400E` | 6.4 |
-| `NEEDS_INFO` | Potrebne informacije | `#FEF3C7` | `#92400E` | 6.4 |
+| `SUBMITTED` | Predana | `#DBEAFE` | `#1E40AF` | 7.2 |
+| `UNDER_REVIEW` | U pregledu | `#FEF3C7` | `#92400E` | 6.4 |
+| `NEEDS_INFO` | Potrebna dopuna | `#FEF3C7` | `#92400E` | 6.4 |
 | `ACCEPTED` | Prihvaćena | `#DCFCE7` | `#166534` | 6.5 |
 | `REJECTED` | Odbijena | `#FEE2E2` | `#991B1B` | 6.8 |
 | `WITHDRAWN` | Povučena | `#E7E5E4` | `#44403C` | 8.2 |

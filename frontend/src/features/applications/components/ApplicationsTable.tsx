@@ -68,7 +68,7 @@ export function ApplicationsTable({
           {applications.map((application) => {
             const status = statusChip[application.status]
             const statusLabel =
-              hr.applications.organizer.statusLabels[application.status]
+              hr.applicationStatus[application.status]
             const artistName = application.artist.deleted
               ? hr.applications.organizer.deletedArtist
               : application.artist.displayName

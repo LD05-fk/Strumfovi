@@ -16,6 +16,8 @@ export function StatusFilter({ value, onChange }: StatusFilterProps) {
 
   return (
     <Stack
+      role="group"
+      aria-label={hr.applications.organizer.statusFilter}
       direction="row"
       spacing={1}
       useFlexGap
@@ -36,7 +38,7 @@ export function StatusFilter({ value, onChange }: StatusFilterProps) {
           onClick={() => onChange(status)}
         >
           {filterLabels[status] ??
-            hr.applications.organizer.statusLabels[status]}
+            hr.applicationStatus[status]}
         </Button>
       ))}
     </Stack>

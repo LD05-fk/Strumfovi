@@ -53,7 +53,7 @@ export function ApplicationSummaryCard({
             <Stack spacing={1}>
               <Chip
                 label={
-                  hr.applications.organizer.statusLabels[application.status]
+                  hr.applicationStatus[application.status]
                 }
                 sx={{
                   bgcolor: status.bg,

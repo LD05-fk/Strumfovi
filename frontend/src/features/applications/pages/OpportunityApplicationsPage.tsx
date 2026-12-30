@@ -2,7 +2,11 @@ import {
   Box,
   Button,
   Chip,
+  FormControl,
+  InputLabel,
+  MenuItem,
   Pagination,
+  Select,
   Stack,
   Typography,
 } from '@mui/material'
@@ -75,6 +79,7 @@ export function OpportunityApplicationsPage() {
     : 0
   const isPastLastPage =
     applications.isSuccess &&
+    !applications.isPlaceholderData &&
     applications.data.data.length === 0 &&
     page > 1
 
@@ -187,6 +192,27 @@ export function OpportunityApplicationsPage() {
         />
       ) : (
         <>
+          {/* na md se sortira u zaglavlju tablice */}
+          <FormControl sx={{ display: { md: 'none' }, maxWidth: { sm: 280 } }}>
+            <InputLabel id="applications-sort-label">
+              {hr.applications.organizer.sort}
+            </InputLabel>
+            <Select
+              labelId="applications-sort-label"
+              label={hr.applications.organizer.sort}
+              value={sort}
+              onChange={(event) =>
+                updateParams({ sort: event.target.value, page: null })
+              }
+            >
+              <MenuItem value="-submittedAt">
+                {hr.applications.organizer.sortNewest}
+              </MenuItem>
+              <MenuItem value="submittedAt">
+                {hr.applications.organizer.sortOldest}
+              </MenuItem>
+            </Select>
+          </FormControl>
           <Box sx={{ display: { xs: 'grid', md: 'none' }, gap: 1.5 }}>
             {applications.data.data.map((application) => (
               <ApplicationSummaryCard

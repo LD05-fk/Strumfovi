@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { apiFetch } from '../../api/client'
 import type {
   RequirementsResponse,
@@ -47,6 +52,8 @@ export function useOpportunityApplications(
       apiFetch<ApplicationSummaryPage>(
         `/opportunities/${encodeURIComponent(opportunityId)}/applications?${params.toString()}`,
       ),
+    // filtar ostaje prikazan (i fokusiran) dok se dohvaća novi popis
+    placeholderData: keepPreviousData,
     enabled: opportunityId.length > 0,
   })
 }

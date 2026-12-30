@@ -31,7 +31,7 @@ export function ApplicationCountsChips({
           <Chip
             key={status}
             size="small"
-            label={`${hr.applications.organizer.statusLabels[status]} ${counts[count]}`}
+            label={`${hr.applicationStatus[status]} ${counts[count]}`}
             sx={{
               bgcolor: statusChip[status].bg,
               color: statusChip[status].fg,

@@ -13,6 +13,7 @@ import { usePageTitle } from '../../../components/layout/usePageTitle'
 import { ErrorState } from '../../../components/state/ErrorState'
 import { LoadingState } from '../../../components/state/LoadingState'
 import { hr } from '../../../i18n/hr'
+import { useCurrentUser } from '../../auth/useCurrentUser'
 import { useApplication } from '../applicationQueries'
 import { statusChip } from '../../../app/theme'
 import { dayjs, OPPORTUNITY_TIME_ZONE } from '../../../app/dayjs'
@@ -20,6 +21,7 @@ import { dayjs, OPPORTUNITY_TIME_ZONE } from '../../../app/dayjs'
 export function ApplicationDetailPage() {
   const { applicationId } = useParams()
   const application = useApplication(applicationId ?? '')
+  const { data: user } = useCurrentUser()
 
   usePageTitle(hr.applications.detail.pageTitle)
 
@@ -32,13 +34,21 @@ export function ApplicationDetailPage() {
       application.error instanceof ApiError &&
       application.error.status === 404
     ) {
+      const isOrganizer = user?.role === 'ORGANIZER'
+
       return (
         <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
           <Alert severity="error" role="alert">
             {hr.applications.detail.notFound}
           </Alert>
-          <Button component={RouterLink} to="/applications" variant="outlined">
-            {hr.applications.detail.myApplications}
+          <Button
+            component={RouterLink}
+            to={isOrganizer ? '/my-opportunities' : '/applications'}
+            variant="outlined"
+          >
+            {isOrganizer
+              ? hr.opportunities.my.title
+              : hr.applications.detail.myApplications}
           </Button>
         </Stack>
       )

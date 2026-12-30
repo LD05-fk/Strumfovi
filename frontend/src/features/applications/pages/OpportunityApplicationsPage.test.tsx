@@ -147,6 +147,54 @@ describe('OpportunityApplicationsPage', () => {
     })
   })
 
+  it('na karticama nudi sortiranje i vraća na prvu stranicu', async () => {
+    const user = userEvent.setup()
+    setSuccessfulQueries(makePage([makeApplication()], 45))
+    const { router } = renderPage(
+      '/organizer/opportunities/opportunity-1/applications?page=2',
+    )
+
+    await user.click(
+      screen.getByRole('combobox', { name: hr.applications.organizer.sort }),
+    )
+    await user.click(
+      screen.getByRole('option', {
+        name: hr.applications.organizer.sortOldest,
+      }),
+    )
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('?sort=submittedAt')
+    })
+  })
+
+  it('označava skupinu filtra statusa', () => {
+    renderPage()
+
+    expect(
+      screen.getByRole('group', {
+        name: hr.applications.organizer.statusFilter,
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('ne vraća na zadnju stranicu dok prikazuje prethodni popis', () => {
+    mocks.useOpportunityApplications.mockReturnValue({
+      data: makePage([], 0),
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      isPlaceholderData: true,
+      error: null,
+      refetch: vi.fn(),
+    })
+    const { router } = renderPage(
+      '/organizer/opportunities/opportunity-1/applications?page=2',
+    )
+
+    expect(router.state.location.search).toBe('?page=2')
+  })
+
   it('čuva filtar i sortiranje u URL-u pri promjeni stranice', async () => {
     const user = userEvent.setup()
     setSuccessfulQueries(makePage([makeApplication()], 45))

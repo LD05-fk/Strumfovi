@@ -203,13 +203,20 @@ export function MyOpportunitiesPage() {
                     display: 'grid',
                     gridTemplateColumns: {
                       xs: 'minmax(0, 1fr) auto',
-                      sm: 'minmax(0, 2fr) repeat(4, minmax(0, 1fr)) auto',
+                      sm: 'repeat(3, minmax(0, 1fr))',
+                      md: 'minmax(0, 2fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr) auto',
                     },
                     gap: 2,
                     alignItems: 'center',
                   }}
                 >
-                  <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+                  <Stack
+                    spacing={0.5}
+                    sx={{
+                      minWidth: 0,
+                      gridColumn: { sm: '1 / -1', md: 'auto' },
+                    }}
+                  >
                     <Button
                       component={RouterLink}
                       to={`/opportunities/${item.id}`}
@@ -253,7 +260,10 @@ export function MyOpportunitiesPage() {
                     <Typography>{item.type.name}</Typography>
                   </Stack>
 
-                  <Stack spacing={0.5}>
+                  <Stack
+                    spacing={0.5}
+                    sx={{ gridColumn: { sm: 'span 2', md: 'auto' } }}
+                  >
                     <Typography variant="caption" color="text.secondary">
                       {hr.opportunities.my.applications}
                     </Typography>
