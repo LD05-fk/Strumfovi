@@ -195,9 +195,9 @@ export const hr = {
   },
 
   applicationStatus: {
-    SUBMITTED: 'Poslana',
-    UNDER_REVIEW: 'U razmatranju',
-    NEEDS_INFO: 'Potrebne informacije',
+    SUBMITTED: 'Predana',
+    UNDER_REVIEW: 'U pregledu',
+    NEEDS_INFO: 'Potrebna dopuna',
     ACCEPTED: 'Prihvaćena',
     REJECTED: 'Odbijena',
     WITHDRAWN: 'Povučena',
@@ -643,6 +643,32 @@ export const hr = {
   },
 
   applications: {
+    organizer: {
+      pageTitle: (title: string) => `Prijave: ${title}`,
+      pageTitleFallback: 'Prijave na priliku',
+      backToOpportunities: 'Moje prilike',
+      allExceptWithdrawn: 'Sve osim povučenih',
+      statusFilter: 'Filtar statusa',
+      statusFilterLabels: {
+        SUBMITTED: 'Predane',
+        ACCEPTED: 'Prihvaćene',
+        REJECTED: 'Odbijene',
+        WITHDRAWN: 'Povučene',
+      },
+      artist: 'Umjetnik',
+      status: 'Status',
+      submitted: 'Predano',
+      sort: 'Sortiranje',
+      sortNewest: 'Najnovije prvo',
+      sortOldest: 'Najstarije prvo',
+      decided: 'Odluka',
+      noDecision: '—',
+      deletedArtist: 'Obrisani korisnik',
+      empty: 'Još nema prijava',
+      emptyDescription:
+        'Prijave će se pojaviti ovdje kad ih umjetnici pošalju.',
+      emptyFiltered: 'Nema prijava s odabranim statusom',
+    },
     requirements: {
       title: 'Zahtjevi prijave',
       label: 'Naziv stavke',
