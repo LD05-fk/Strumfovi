@@ -9,7 +9,12 @@ import { isProtectedRoutePath } from './routeAccess'
 
 function LocationDisplay() {
   const location = useLocation()
-  return <div data-testid="location">{location.pathname}</div>
+  return (
+    <div data-testid="location">
+      {location.pathname}
+      {location.search}
+    </div>
+  )
 }
 
 function renderHandler(route: string) {
@@ -35,6 +40,24 @@ afterEach(() => {
 })
 
 describe('AuthErrorHandler', () => {
+  it('preusmjerava i briše sesiju za 403 USER_BLOCKED', async () => {
+    const setQueryData = vi.spyOn(queryClient, 'setQueryData')
+    renderHandler('/admin/users')
+
+    dispatchApiError({
+      status: 403,
+      code: 'USER_BLOCKED',
+      path: '/admin/users',
+    })
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        /^\/\?error=USER_BLOCKED$/,
+      )
+    })
+    expect(setQueryData).toHaveBeenCalledWith(['me'], null)
+  })
+
   it('navigira na onboarding za 403 ONBOARDING_REQUIRED', async () => {
     renderHandler('/opportunities')
 

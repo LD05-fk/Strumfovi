@@ -9,8 +9,12 @@ export function useCurrentUser() {
       try {
         return await apiFetch<CurrentUser>('/me')
       } catch (error) {
-        if(error instanceof ApiError && error.status === 401){
-            return null
+        // Blokiranom korisniku backend poništava sesiju, pa je i on neprijavljen.
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 || error.code === 'USER_BLOCKED')
+        ) {
+          return null
         }
         throw error
       }
