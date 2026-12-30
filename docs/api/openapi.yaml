@@ -2378,7 +2378,30 @@ components:
             $ref: '#/components/schemas/PastExhibitionDto'
         participations:
           type: array
-          items: {}
+          items:
+            $ref: '#/components/schemas/Participation'
+    Participation:
+      type: object
+      properties:
+        opportunityId:
+          type: string
+          format: uuid
+        opportunityTitle:
+          type: string
+        opportunityType:
+          $ref: '#/components/schemas/CatalogRef'
+        organizer:
+          $ref: '#/components/schemas/OrganizerSummary'
+        eventStart:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        rank:
+          type:
+          - integer
+          - 'null'
+          format: int32
     PageResponseArtworkDto:
       type: object
       properties:

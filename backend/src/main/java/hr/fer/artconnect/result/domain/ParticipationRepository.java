@@ -13,6 +13,27 @@ public interface ParticipationRepository extends JpaRepository<Participation, UU
     @EntityGraph(attributePaths = "artist")
     List<Participation> findAllByOpportunity_Id(UUID opportunityId);
 
+    /**
+     * Javno vidljiva sudjelovanja umjetnika (indeks ix_participations_artist), bez prilika skrivenih
+     * od administratora i prilika blokiranih organizatora. Arhivirane prilike ostaju. Poredak bira servis.
+     */
+    @Query("""
+            SELECT new hr.fer.artconnect.result.domain.ArtistParticipationRow(
+                opportunity.id, opportunity.title,
+                opportunityType.id, opportunityType.code, opportunityType.name,
+                organizer.id, organizer.displayName, organizer.status, organizerProfile.organizationName,
+                opportunity.eventStart, participation.resultRank, participation.createdAt)
+            FROM Participation participation
+            JOIN participation.opportunity opportunity
+            JOIN opportunity.type opportunityType
+            JOIN opportunity.organizer organizer
+            LEFT JOIN OrganizerProfile organizerProfile ON organizerProfile.userId = organizer.id
+            WHERE participation.artist.id = :artistId
+              AND opportunity.hiddenByAdmin = false
+              AND organizer.status <> hr.fer.artconnect.auth.domain.UserStatus.BLOCKED
+            """)
+    List<ArtistParticipationRow> findVisibleByArtistId(@Param("artistId") UUID artistId);
+
     @Modifying
     @Query("DELETE FROM Participation participation WHERE participation.artist.id = :artistId")
     void deleteAllByArtistId(@Param("artistId") UUID artistId);
