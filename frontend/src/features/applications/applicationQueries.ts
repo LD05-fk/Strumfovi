@@ -7,6 +7,7 @@ import type {
   ApplicationDto,
   ApplicationInput,
   ApplicationSummaryPage,
+  OpportunityApplicationsParams,
   StoredApplicationFile,
   ApplicationStatus,
 } from './types'
@@ -19,6 +20,36 @@ export const applicationQueryKey = (applicationId: string) =>
   ['application', applicationId] as const
 
 export const myApplicationsQueryKey = ['myApplications'] as const
+export const opportunityApplicationsQueryKey = (opportunityId: string) =>
+  ['opportunityApplications', opportunityId] as const
+
+export function useOpportunityApplications(
+  opportunityId: string,
+  {
+    status,
+    sort = '-submittedAt',
+    page = 1,
+  }: OpportunityApplicationsParams = {},
+) {
+  const params = new URLSearchParams({
+    sort,
+    page: String(page),
+  })
+
+  if (status) params.set('status', status)
+
+  return useQuery({
+    queryKey: [
+      ...opportunityApplicationsQueryKey(opportunityId),
+      { status, sort, page },
+    ],
+    queryFn: () =>
+      apiFetch<ApplicationSummaryPage>(
+        `/opportunities/${encodeURIComponent(opportunityId)}/applications?${params.toString()}`,
+      ),
+    enabled: opportunityId.length > 0,
+  })
+}
 
 export function useRequirements(opportunityId: string) {
   return useQuery({

@@ -30,6 +30,7 @@ import { MyOpportunitiesPage } from './features/opportunities/pages/MyOpportunit
 import { ApplicationApplyPage } from './features/applications/pages/ApplicationApplyPage'
 import { ApplicationDetailPage } from './features/applications/pages/ApplicationDetailPage'
 import { OrganizerStatisticsPage } from './features/statistics/OrganizerStatisticsPage'
+import { OpportunityApplicationsPage } from './features/applications/pages/OpportunityApplicationsPage'
 
 type PageProps = {
     title: string
@@ -102,6 +103,14 @@ const router = createBrowserRouter(
                 }
             />
             <Route
+                path="organizer/opportunities/:opportunityId/applications"
+                element={
+                  <RequireRole roles={['ORGANIZER']}>
+                    <OpportunityApplicationsPage />
+                  </RequireRole>
+                }
+            />
+            <Route
                 path="opportunities/:opportunityId"
                 element={<OpportunityDetailPage />}
             />
@@ -163,7 +172,7 @@ const router = createBrowserRouter(
             <Route
                 path="applications/:applicationId"
                 element={
-                    <RequireRole roles={['ARTIST']}>
+                    <RequireRole roles={['ARTIST', 'ORGANIZER']}>
                         <ApplicationDetailPage />
                     </RequireRole>
                 }

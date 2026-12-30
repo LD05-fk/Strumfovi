@@ -26,6 +26,7 @@ import { hr } from '../../../i18n/hr'
 import { OwnerActionsBar } from '../components/ownerActionsBar'
 import { useMyOpportunities } from '../opportunityQueries'
 import type { OpportunityStatus } from '../types'
+import { ApplicationCountsChips } from '../../applications/components/ApplicationCountsChips'
 
 const statuses: OpportunityStatus[] = [
   'PREPARATION',
@@ -257,15 +258,30 @@ export function MyOpportunitiesPage() {
                       {hr.opportunities.my.applications}
                     </Typography>
                     <Typography>{item.applicationCounts.total}</Typography>
+                    <ApplicationCountsChips counts={item.applicationCounts} />
                   </Stack>
 
-                  <OwnerActionsBar
-                    opportunityId={item.id}
-                    title={item.title}
-                    status={item.status}
-                    archived={item.archived}
-                    deadline={item.deadline}
-                  />
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    sx={{ alignItems: 'center', justifyContent: 'flex-end' }}
+                  >
+                    <Button
+                      component={RouterLink}
+                      to={`/organizer/opportunities/${item.id}/applications`}
+                      variant="outlined"
+                      size="small"
+                    >
+                      {hr.opportunities.my.applications}
+                    </Button>
+                    <OwnerActionsBar
+                      opportunityId={item.id}
+                      title={item.title}
+                      status={item.status}
+                      archived={item.archived}
+                      deadline={item.deadline}
+                    />
+                  </Stack>
                 </CardContent>
               </Card>
             ))}
