@@ -512,6 +512,22 @@ Naredbe i izvještaji opisani su u [uputama za testove](../tests/Readme.md#slike
 | AUTH-03-T2 | Prijavljen `organizator@artconnect.test`.| Promijeni naziv u „Galerija E2E”, spremi i osvježi stranicu. | Polje prikazuje „Galerija E2E”. |Prošlo.|
 | AUTH-03-T3 | Prijavljen `organizator@artconnect.test`. | Upiše 201 znak. | Vidi validacijsku grešku i spremanje se ne šalje. | Prošlo |
 
+### AUTH-04-TEST — Brisanje računa
+
+E2E izvor je [test_account_deletion.py](../tests/selenium/test_account_deletion.py), uz
+[DeleteAccountDialog](../tests/selenium/page_objects/delete_account_dialog.py) i
+[OpportunityApplicationsPage](../tests/selenium/page_objects/opportunity_applications_page.py).
+
+| ID | Zadano (Given) | Kada (When) | Tada (Then) | Ishod |
+| --- | --- | --- | --- | --- |
+| AUTH-04-E2E-01 | Prijavljen `umjetnik@artconnect.test`. | U dijalogu „Brisanje računa” upiše „obrisi” malim slovima. | Gumb „Obriši račun” ostaje onemogućen. | Prošlo |
+| AUTH-04-E2E-02 | Prijavljen `umjetnik@artconnect.test`, u dijalogu je upisano „OBRISI”. | Odabere „Odustani”. | Dijalog se zatvara, a korisnik ostaje prijavljen. | Prošlo |
+| AUTH-04-E2E-03 | Umjetnik ima javno djelo sa slikom i prijavu na `OPEN` priliku organizatora. | Upiše „OBRISI” i potvrdi. | Dolazi na `/` s porukom „Vaš račun je obrisan.” i gumbom za prijavu; profil i slika, prije brisanja javno dostupni, vraćaju 404; organizator u popisu prijava vidi autora „Obrisani korisnik”. | Prošlo |
+| AUTH-04-E2E-04 | Organizator ima priliku u statusu `OPEN`. | Obriše račun kroz dijalog. | Prilika je `CLOSED`, a organizator je „Obrisani korisnik”. | Prošlo |
+| AUTH-04-E2E-05 | `admin@artconnect.test` je jedini aktivni administrator. | Upiše „OBRISI” i potvrdi. | Dijalog prikazuje poruku za `LAST_ADMIN`, a korisnik ostaje prijavljen. | Prošlo |
+| AUTH-04-E2E-06 | Prijavljen `novi@artconnect.test` (`ONBOARDING`). | Obriše račun kroz dijalog. | Dolazi na `/` kao neprijavljen posjetitelj. | Prošlo |
+| AUTH-04-E2E-07 | Račun `umjetnik@artconnect.test` je obrisan. | Pozove se `POST /api/v1/dev/login-as` s tom adresom. | Odgovor je 404 `NOT_FOUND`. | Prošlo |
+
 ### PORT-05 — Javni portfolio i matrica vidljivosti
 
 Integracijski izvor je [PortfolioVisibilityIT](../backend/src/test/java/hr/fer/artconnect/portfolio/it/PortfolioVisibilityIT.java)
@@ -589,6 +605,22 @@ provjerava OPP-02-PERF-01.
 | ADM-01-BE5-IT-05 | Organizator s `OPEN` prilikom i umjetnik s javnim djelom. | Administrator ih blokira pa odblokira preko `/admin/users/{id}/block` i `/unblock` (`nakonOdblokiranjaSadrzajJePonovnoJavnoVidljiv`). | Tijekom blokade javne rute su 404; nakon odblokiranja detalj prilike, profil, popis, detalj djela i slika vraćaju 200, a prilika (sada `CLOSED`) je u pretrazi po statusu `CLOSED`. | Prošlo |
 
 ## 5.3 Provedena ispitivanja i rezultati
+
+### AUTH-04-TEST — lokalno izvođenje 31. 12. 2026.
+
+Zasebna prazna baza s dev seedom, backend s profilom `dev`, frontend na
+`http://localhost:5173` i Selenium (headless Chrome).
+
+`pytest tests/selenium/test_account_deletion.py --html=report.html --self-contained-html --junitxml=test-results/pytest.xml`
+— prošlo je svih **7 AUTH-04 E2E testova**. Cijeli paket
+`pytest tests/selenium -m "not external"` zatim je dao 68 prolaza i jedan
+očekivani pad (`xfail`, APP-01-E2E-09b).
+
+Usporedba baze prije i poslije pokazala je da su dev računi, profil umjetnika,
+izložbe i djela vraćeni te da nema zaostalih prilika, prijava ni datoteka. Isto
+vrijedi i kad test namjerno padne nakon brisanja računa. Zadnji administrator
+provjeren je i u bazi s još jednim aktivnim administratorom, kojeg test
+privremeno blokira.
 
 ### STAT-01 — lokalno izvođenje 27. 12. 2026.
 

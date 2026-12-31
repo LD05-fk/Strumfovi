@@ -1,7 +1,7 @@
-import subprocess
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 import pytest
+from database import execute_sql
 from page_objects.my_opportunities_page import MyOpportunitiesPage
 
 ORGANIZER = "organizator@artconnect.test"
@@ -11,33 +11,6 @@ ARTIST = "umjetnik@artconnect.test"
 def _first(payload):
     items = payload["data"] if isinstance(payload, dict) else payload
     return next(item for item in items if item.get("active", True))
-
-
-def _execute_database_sql(statement):
-    try:
-        subprocess.run(
-            [
-                "docker",
-                "compose",
-                "exec",
-                "-T",
-                "db",
-                "sh",
-                "-c",
-                'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" "$POSTGRES_DB"',
-            ],
-            input=statement,
-            text=True,
-            capture_output=True,
-            check=True,
-            timeout=15,
-        )
-    except subprocess.CalledProcessError as error:
-        stderr = error.stderr.strip() if error.stderr else "(nema stderr izlaza)"
-        raise RuntimeError(
-            f"SQL naredba nije uspjela (izlazni kod {error.returncode})."
-            f"\nstderr:\n{stderr}"
-        ) from error
 
 
 @pytest.fixture
@@ -78,7 +51,7 @@ def opportunity_with_application(base_url, login_as):
         )
         published.raise_for_status()
 
-        _execute_database_sql(
+        execute_sql(
             f"""
             DO $$
             DECLARE artist_id uuid;
@@ -95,7 +68,7 @@ def opportunity_with_application(base_url, login_as):
         yield {"id": opportunity_id, "title": title}
     finally:
         if opportunity_id is not None:
-            _execute_database_sql(
+            execute_sql(
                 f"DELETE FROM applications WHERE id = '{application_id}'::uuid;"
             )
             deleted = session.delete(

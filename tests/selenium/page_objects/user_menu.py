@@ -10,6 +10,7 @@ class UserMenu(BasePage):
     ADMINISTRATOR = (By.XPATH, "//*[normalize-space()='Administrator']")
     PROFILE_ITEM = (By.XPATH, "//li[normalize-space()='Profil']")
     LOGOUT = (By.XPATH, "//li[normalize-space()='Odjava']")
+    DELETE_ACCOUNT = (By.XPATH, "//li[normalize-space()='Obriši račun']")
 
     def open_menu(self):
         self.wait_visible(self.MENU_BUTTON)
