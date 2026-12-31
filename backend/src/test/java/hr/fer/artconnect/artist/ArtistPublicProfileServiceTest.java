@@ -19,6 +19,7 @@ import hr.fer.artconnect.auth.domain.UserRole;
 import hr.fer.artconnect.auth.domain.UserStatus;
 import hr.fer.artconnect.common.ApiException;
 import hr.fer.artconnect.common.ErrorCode;
+import hr.fer.artconnect.result.domain.ParticipationRepository;
 import hr.fer.artconnect.support.TestUsers;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -44,6 +45,9 @@ class ArtistPublicProfileServiceTest {
 
     @Mock
     PastExhibitionRepository pastExhibitions;
+
+    @Mock
+    ParticipationRepository participations;
 
     @Mock
     CurrentUserProvider currentUserProvider;
@@ -132,7 +136,7 @@ class ArtistPublicProfileServiceTest {
     private ArtistPublicProfileService service() {
         return new ArtistPublicProfileService(
                 users, artistProfiles, artistLinks, pastExhibitions,
-                new ArtistParticipationService(), currentUserProvider);
+                new ArtistParticipationService(participations), currentUserProvider);
     }
 
     private static User user(UUID id, UserRole role, UserStatus status) {

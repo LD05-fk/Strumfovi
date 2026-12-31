@@ -37,6 +37,8 @@ Zahtjevi su grupirani u deset povezanih korisničkih ciljeva. Svaki ima stabilan
 
 **Pravila vidljivosti sadržaja (FR-09).** Sadržaj blokiranog korisnika (javni profil i portfolio umjetnika, djela i njihove slike te prilike organizatora) vidi samo administrator. Prilika ili djelo koje je administrator sakrio ne pojavljuje se u javnim popisima ni u pretrazi, a detalj i slike vide samo vlasnik i administrator; to vrijedi i za organizatora prilike na koju je djelo priloženo. Ostalima takav sadržaj izgleda kao da ne postoji (`404`), a na skrivenu priliku i priliku blokiranog organizatora ne može se prijaviti. Nakon odblokiranja sadržaj korisnika odmah je ponovno javno vidljiv; skriven sadržaj ostaje skriven dok ga administrator ne vrati.
 
+**Sudjelovanja na portfoliju (FR-02, FR-07).** Sudjelovanje nastaje automatski kad organizator objavi rezultate u kojima je umjetnik sudionik i prikazuje se na njegovu javnom profilu s naslovom, vrstom i organizatorom prilike, datumom događanja i plasmanom. Umjetnik ga ne unosi niti uređuje ručno; ako ga organizator ispravkom rezultata ukloni, sudjelovanje nestaje s profila. Sudjelovanje na prilici koju je administrator sakrio ili čiji je organizator blokiran ne prikazuje se nikome, a ono na arhiviranoj prilici ostaje.
+
 **Izvan opsega (odluka tima, 6. 12. 2026.):** obavijesti unutar aplikacije (FR-10), odobravanje novih organizatora, zapisnik administratorskih radnji, grafikoni statistike, izravno umetanje događanja putem Google Calendar API-ja te povijest i ručno generiranje izvještaja. Tim ih ponovno procjenjuje nekoliko tjedana prije završne predaje.
 
 ## 2.2 Nefunkcijski zahtjevi

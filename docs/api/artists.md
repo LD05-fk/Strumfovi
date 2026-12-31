@@ -14,9 +14,9 @@ statusu `ONBOARDING`, odnosno nije odabrao ulogu.
 
 ## GET /artists/{artistId}
 
-Javno vraća profil umjetnika i njegove ručno unesene prethodne izložbe. Odgovor
-`200 OK` koristi ista polja kao `ArtistProfile`, uz `pastExhibitions` i
-`participations`:
+Javno vraća profil umjetnika, njegove ručno unesene prethodne izložbe i
+sudjelovanja iz objavljenih rezultata prilika. Odgovor `200 OK` koristi ista
+polja kao `ArtistProfile`, uz `pastExhibitions` i `participations`:
 
 ```json
 {
@@ -35,16 +35,48 @@ Javno vraća profil umjetnika i njegove ručno unesene prethodne izložbe. Odgov
       "place": "Galerija Nova, Zagreb"
     }
   ],
-  "participations": []
+  "participations": [
+    {
+      "opportunityId": "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b",
+      "opportunityTitle": "Bijenale mladih umjetnika",
+      "opportunityType": {
+        "id": "8a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+        "code": "izlozba",
+        "name": "Izložba"
+      },
+      "organizer": {
+        "id": "7f8e9d0c-1b2a-4c3d-9e8f-7a6b5c4d3e2f",
+        "displayName": "Ivana Kovač",
+        "organizationName": "Galerija Nova"
+      },
+      "eventStart": "2026-11-20T18:00:00+01:00",
+      "rank": 1
+    }
+  ]
 }
 ```
 
 `pastExhibitions` sadrži `id`, `title`, `year` i `place`, poredane po godini
 silazno, pa po vremenu stvaranja silazno. Umjetnik bez retka u
 `artist_profiles` vraća se s praznim profilom, kao kod `GET /me/artist-profile`.
-`participations` je u Fazi 1 uvijek prazan niz; stvarni podaci pune se od
-EPIC-05. Endpoint se koristi i za prikaz prethodnih izložbi vlasnika na
-`/profile`.
+`participations` nastaju automatski objavom rezultata prilike
+(`PUT /opportunities/{opportunityId}/results`, vidi [results.md](results.md)):
+jedna stavka za svaku priliku u čijim je rezultatima umjetnik sudionik. Stavka
+sadrži `opportunityId`, `opportunityTitle`, `opportunityType` (`id`, `code`,
+`name`), `organizer` (`id`, `displayName`, `organizationName`), `eventStart`
+(`null` ako prilika nema datum događanja) i `rank` (1–3, ili `null` za
+sudionika bez plasmana). Ispravak rezultata u kojem je umjetnik uklonjen briše
+i njegovo sudjelovanje.
+
+- Poredak: po `eventStart` silazno, prilike bez datuma na kraju, a zatim po
+  vremenu nastanka sudjelovanja silazno.
+- Ne vraćaju se sudjelovanja na prilikama koje je administrator sakrio ni na
+  prilikama blokiranog organizatora, bez obzira na to tko gleda profil.
+  Sudjelovanja na arhiviranim prilikama ostaju.
+- Za obrisani račun organizatora `organizer.displayName` je
+  „Obrisani korisnik”.
+
+Endpoint se koristi i za prikaz prethodnih izložbi vlasnika na `/profile`.
 
 Odgovor `404 NOT_FOUND` vraća se ako korisnik ne postoji, nema ulogu `ARTIST`
 ili je u statusu `BLOCKED`, `DELETED`, `ONBOARDING` ili `INVITED`. Administrator
