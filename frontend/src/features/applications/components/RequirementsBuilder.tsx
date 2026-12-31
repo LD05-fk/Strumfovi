@@ -17,6 +17,7 @@ type RequirementsBuilderProps = {
   register: UseFormRegister<OpportunityFormValues>
   errors: FieldErrors<OpportunityFormValues>
   applicationMaxFiles: number
+  showChangeWarning?: boolean
   disabled?: boolean
 }
 
@@ -25,6 +26,7 @@ export function RequirementsBuilder({
   register,
   errors,
   applicationMaxFiles,
+  showChangeWarning = false,
   disabled = false,
 }: RequirementsBuilderProps) {
   const { fields, append, remove, move } = useFieldArray({
@@ -101,6 +103,16 @@ export function RequirementsBuilder({
           {hr.applications.requirements.files(fileCount, applicationMaxFiles)}
         </Typography>
       </Stack>
+
+      {showChangeWarning && (
+        <Alert
+          id="application-requirements-change-warning"
+          severity="info"
+          role="status"
+        >
+          {hr.applications.requirements.changeWarning}
+        </Alert>
+      )}
 
       {requirementsError && (
         <Alert severity="error" role="alert">

@@ -145,4 +145,40 @@ describe('applicationQueries', () => {
       },
     )
   })
+
+  it('nakon zamjene zahtjeva osvježava zahtjeve, prijave prilike i „Moje prilike”', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({
+      data: [],
+      affectedApplications: 2,
+    })
+
+    const { result } = renderHook(
+      () => ({
+        replace: useReplaceRequirements(),
+        queryClient: useQueryClient(),
+      }),
+      { wrapper: createWrapper() },
+    )
+
+    const { queryClient } = result.current
+    const affectedKeys = [
+      ['requirements', 'opportunity-1'],
+      ['opportunityApplications', 'opportunity-1'],
+      ['my-opportunities', { archived: false, page: 1 }],
+    ]
+    const otherKey = ['requirements', 'opportunity-2']
+    for (const key of [...affectedKeys, otherKey]) {
+      queryClient.setQueryData(key, { data: [] })
+    }
+
+    await result.current.replace.mutateAsync({
+      opportunityId: 'opportunity-1',
+      input: { items: [] },
+    })
+
+    for (const key of affectedKeys) {
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true)
+    }
+    expect(queryClient.getQueryState(otherKey)?.isInvalidated).toBe(false)
+  })
 })

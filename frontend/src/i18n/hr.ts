@@ -37,6 +37,87 @@ export const hr = {
     home: 'Na početnu',
   },
 
+  admin: {
+    pageTitle: 'Korisnici',
+    subnav: 'Administracija',
+    searchLabel: 'Pretraga',
+    searchPlaceholder: 'Ime ili e-mail',
+    roleLabel: 'Uloga',
+    statusLabel: 'Status',
+    approvalLabel: 'Odobrenje',
+    all: 'Sve',
+    allStatus: 'Svi',
+    allApproval: 'Sva',
+    clearFilters: 'Očisti filtre',
+    tableTitle: 'Korisnici',
+    name: 'Ime',
+    email: 'E-mail',
+    role: 'Uloga',
+    status: 'Status',
+    approval: 'Odobrenje',
+    registered: 'Registriran',
+    actions: 'Radnje',
+    changeRole: 'Uloga',
+    block: 'Blokiraj',
+    unblock: 'Odblokiraj',
+    empty: 'Nema korisnika.',
+    emptyFiltered: 'Nema korisnika za odabrane filtre',
+    outOfRange: 'Nema korisnika na ovoj stranici.',
+    firstPage: 'Na prvu stranicu',
+    pagination: 'Straničenje korisnika',
+    changeRoleTitle: 'Promijeni ulogu',
+    currentRole: 'Korisnik',
+    newRole: 'Nova uloga',
+    roleConsequences: 'Posljedice promjene uloge:',
+    roleConsequencesOrganizer:
+      'Posljedice promjene iz uloge organizatora:',
+    roleConsequencesArtist:
+      'Posljedice promjene iz uloge umjetnika:',
+    roleConsequencesTargetOrganizer:
+      'Od ulaska u ulogu organizatora odobrenje postaje „Čeka odobrenje”.',
+    roleConsequencesTargetArtist:
+      'Od ulaska u ulogu umjetnika stvara se zapis umjetničkog profila ako nedostaje.',
+    roleOrganizerBullets: [
+      'sve otvorene prilike se zatvaraju;',
+      'odobrenje organizatora se uklanja;',
+      'korisnik se odjavljuje sa svih uređaja.',
+    ] as readonly string[],
+    roleArtistBullets: [
+      'aktivne prijave prelaze u „Povučena”;',
+      'ostale prijave ostaju nepromijenjene;',
+      'korisnik se odjavljuje sa svih uređaja.',
+    ] as readonly string[],
+    roleBullets: [
+      'korisnik se odjavljuje sa svih uređaja.',
+    ] as readonly string[],
+    roleSuccess: 'Uloga je promijenjena.',
+    blockTitle: 'Blokirati korisnika?',
+    unblockTitle: 'Odblokirati korisnika?',
+    blockDescription: 'Posljedice blokiranja:',
+    blockBullets: [
+      'korisnik se odjavljuje;',
+      'javni sadržaj se skriva;',
+      'otvorene prilike se zatvaraju.',
+    ] as readonly string[],
+    unblockDescription:
+      'Korisnik će se ponovno moći prijaviti. Prilike koje su zatvorene ostaju zatvorene.',
+    blockSuccess: 'Korisnik je blokiran.',
+    unblockSuccess: 'Korisnik je odblokiran.',
+    blockedAccount: 'Vaš račun je blokiran',
+    queryMax: 'Pretraga smije imati najviše 100 znakova.',
+    statuses: {
+      INVITED: 'Pozvan',
+      ONBOARDING: 'Odabir uloge',
+      ACTIVE: 'Aktivan',
+      BLOCKED: 'Blokiran',
+      DELETED: 'Obrisan',
+    },
+    approvals: {
+      PENDING: 'Čeka odobrenje',
+      APPROVED: 'Odobreno',
+    },
+  },
+
   auth: {
     loginRequiredTitle: 'Prijava potrebna',
     loginRequiredDescription:
@@ -562,6 +643,32 @@ export const hr = {
   },
 
   applications: {
+    organizer: {
+      pageTitle: (title: string) => `Prijave: ${title}`,
+      pageTitleFallback: 'Prijave na priliku',
+      backToOpportunities: 'Moje prilike',
+      allExceptWithdrawn: 'Sve osim povučenih',
+      statusFilter: 'Filtar statusa',
+      statusFilterLabels: {
+        SUBMITTED: 'Predane',
+        ACCEPTED: 'Prihvaćene',
+        REJECTED: 'Odbijene',
+        WITHDRAWN: 'Povučene',
+      },
+      artist: 'Umjetnik',
+      status: 'Status',
+      submitted: 'Predano',
+      sort: 'Sortiranje',
+      sortNewest: 'Najnovije prvo',
+      sortOldest: 'Najstarije prvo',
+      decided: 'Odluka',
+      noDecision: '—',
+      deletedArtist: 'Obrisani korisnik',
+      empty: 'Još nema prijava',
+      emptyDescription:
+        'Prijave će se pojaviti ovdje kad ih umjetnici pošalju.',
+      emptyFiltered: 'Nema prijava s odabranim statusom',
+    },
     requirements: {
       title: 'Zahtjevi prijave',
       label: 'Naziv stavke',
@@ -582,7 +689,22 @@ export const hr = {
       moveDown: 'Pomakni dolje',
       remove: 'Ukloni',
       saveError: 'Zahtjevi nisu spremljeni. Pokušajte ponovno.',
-      saved: 'Zahtjevi spremljeni',
+      changeWarning:
+        'Ako izmjena znači da neke predane prijave više ne zadovoljavaju zahtjeve, one će automatski prijeći u „Potrebna dopuna” s porukom o tome što nedostaje.',
+      saved: (affectedApplications: number) => {
+        if (affectedApplications === 0) return 'Zahtjevi spremljeni.'
+
+        const moved =
+          affectedApplications % 100 >= 11 && affectedApplications % 100 <= 14
+            ? 'prijava prebačeno'
+            : affectedApplications % 10 === 1
+              ? 'prijava prebačena'
+              : affectedApplications % 10 >= 2 && affectedApplications % 10 <= 4
+                ? 'prijave prebačene'
+                : 'prijava prebačeno'
+
+        return `Zahtjevi spremljeni. ${affectedApplications} ${moved} u „Potrebna dopuna”.`
+      },
       countStepper: {
         label: 'Najviše',
         decrease: 'Smanji',

@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../../api/client'
 import { OpportunityForm } from './OpportunityForm'
 import type { Dayjs } from 'dayjs'
-import { toOpportunityFormValues, type OpportunityDetail } from '../types'
+import {
+  toOpportunityFormValues,
+  type OpportunityDetail,
+  type OpportunityStatus,
+} from '../types'
 import { createOpportunitySchema } from './opportunitySchema'
 import { hr } from '../../../i18n/hr'
 
@@ -67,7 +71,10 @@ vi.mock('@mui/x-date-pickers/DateTimePicker', async () => {
 const typeId = '00000000-0000-4000-8000-000000000001'
 const artFieldId = '00000000-0000-4000-8000-000000000002'
 
-function renderForm() {
+const existingOpportunityId = '00000000-0000-4000-8000-000000000003'
+
+/** Bez statusa prikazuje obrazac nove prilike, a sa statusom uređivanje postojeće. */
+function renderForm(status?: OpportunityStatus) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -79,7 +86,9 @@ function renderForm() {
         element: (
           <OpportunityForm
             applicationMaxFiles={10}
-            isCreating
+            isCreating={status === undefined}
+            opportunityId={status && existingOpportunityId}
+            status={status}
             initialValues={{
               title: 'Prilika za umjetnike',
               description: 'Opis prilike.',
@@ -321,5 +330,87 @@ describe('OpportunityForm', () => {
       hr.applications.requirements.saveError,
       'error',
     )
+  })
+
+  describe('izmjena zahtjeva nakon prijava', () => {
+    it.each<OpportunityStatus>(['OPEN', 'CLOSED', 'SELECTION', 'FINISHED'])(
+      'upozorava prije spremanja kad je status prilike %s',
+      (status) => {
+        renderForm(status)
+
+        expect(
+          screen.getByText(hr.applications.requirements.changeWarning),
+        ).toBeInTheDocument()
+        expect(
+          screen.getByRole('button', { name: 'Spremi' }),
+        ).toHaveAccessibleDescription(
+          hr.applications.requirements.changeWarning,
+        )
+      },
+    )
+
+    it.each([
+      ['novu priliku', undefined],
+      ['priliku u pripremi', 'PREPARATION' as const],
+    ])('ne prikazuje upozorenje za %s', (_opis, status) => {
+      renderForm(status)
+
+      expect(
+        screen.queryByText(hr.applications.requirements.changeWarning),
+      ).not.toBeInTheDocument()
+    })
+
+    it.each([
+      [0, 'Zahtjevi spremljeni.'],
+      [1, 'Zahtjevi spremljeni. 1 prijava prebačena u „Potrebna dopuna”.'],
+      [3, 'Zahtjevi spremljeni. 3 prijave prebačene u „Potrebna dopuna”.'],
+      [5, 'Zahtjevi spremljeni. 5 prijava prebačeno u „Potrebna dopuna”.'],
+      [12, 'Zahtjevi spremljeni. 12 prijava prebačeno u „Potrebna dopuna”.'],
+    ])(
+      'nakon spremanja s %i pogođenih prijava javlja „%s”',
+      async (affectedApplications, message) => {
+        mutateAsync.mockResolvedValue({
+          id: existingOpportunityId,
+          type: { id: typeId },
+          artFields: [{ id: artFieldId }],
+          location: { type: 'ONLINE' },
+        })
+        replaceRequirementsMutateAsync.mockResolvedValue({
+          data: [],
+          affectedApplications,
+        })
+
+        const router = renderForm('OPEN')
+        fireEvent.click(screen.getByRole('button', { name: 'Spremi' }))
+
+        await waitFor(() => {
+          expect(notify).toHaveBeenCalledWith(message, 'success')
+        })
+        expect(notify).toHaveBeenCalledOnce()
+        expect(router.state.location.pathname).toBe(
+          `/opportunities/${existingOpportunityId}`,
+        )
+      },
+    )
+
+    it('kad spremanje zahtjeva ne uspije, javlja grešku i ostaje na obrascu', async () => {
+      mutateAsync.mockResolvedValue({ id: existingOpportunityId })
+      replaceRequirementsMutateAsync.mockRejectedValue(
+        new ApiError(500, {
+          code: 'INTERNAL_ERROR',
+          message: 'Došlo je do greške.',
+        }),
+      )
+
+      const router = renderForm('OPEN')
+      const initialPath = router.state.location.pathname
+      fireEvent.click(screen.getByRole('button', { name: 'Spremi' }))
+
+      await waitFor(() => {
+        expect(notify).toHaveBeenCalledWith('Došlo je do greške.', 'error')
+      })
+      expect(notify).toHaveBeenCalledOnce()
+      expect(router.state.location.pathname).toBe(initialPath)
+    })
   })
 })

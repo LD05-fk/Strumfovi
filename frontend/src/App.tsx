@@ -1,7 +1,9 @@
 import { Stack, Typography } from '@mui/material'
+import { lazy, Suspense } from 'react'
 import {
     createBrowserRouter,
     createRoutesFromElements,
+    Navigate,
     Route,
     RouterProvider,
 } from 'react-router'
@@ -9,6 +11,7 @@ import { AppLayout } from './components/layout/AppLayout'
 import { usePageTitle } from './components/layout/usePageTitle'
 import { ErrorState } from './components/state/ErrorState'
 import { ForbiddenPage } from './components/state/ForbiddenPage'
+import { LoadingState } from './components/state/LoadingState'
 import { NotFoundPage } from './components/state/NotFoundPage'
 import { NotifyProvider } from './components/state/NotifyProvider'
 import { ChooseRolePage } from './features/auth/pages/ChooseRolePage'
@@ -32,6 +35,14 @@ import { MyApplicationsPage } from './features/applications/pages/MyApplications
 import { ApplicationApplyPage } from './features/applications/pages/ApplicationApplyPage'
 import { ApplicationDetailPage } from './features/applications/pages/ApplicationDetailPage'
 import { OrganizerStatisticsPage } from './features/statistics/OrganizerStatisticsPage'
+import { OpportunityApplicationsPage } from './features/applications/pages/OpportunityApplicationsPage'
+import { AdminLayout } from './features/admin/components/AdminLayout'
+
+const UsersPage = lazy(() =>
+    import('./features/admin/pages/UsersPage').then((module) => ({
+        default: module.UsersPage,
+    })),
+)
 
 type PageProps = {
     title: string
@@ -101,6 +112,14 @@ const router = createBrowserRouter(
                     <RequireRole roles={['ORGANIZER']}>
                         <OrganizerStatisticsPage />
                     </RequireRole>
+                }
+            />
+            <Route
+                path="organizer/opportunities/:opportunityId/applications"
+                element={
+                  <RequireRole roles={['ORGANIZER']}>
+                    <OpportunityApplicationsPage />
+                  </RequireRole>
                 }
             />
             <Route
@@ -203,13 +222,32 @@ const router = createBrowserRouter(
                 }
             />
             <Route
-                path="admin/*"
+                path="admin"
                 element={
                     <RequireRole roles={['ADMIN']}>
-                        <Page title="Administracija" />
+                        <Navigate to="/admin/users" replace />
                     </RequireRole>
                 }
             />
+            <Route
+                path="admin/*"
+                element={
+                    <RequireRole roles={['ADMIN']}>
+                        <AdminLayout />
+                    </RequireRole>
+                }
+            >
+                <Route index element={<Navigate to="users" replace />} />
+                <Route
+                    path="users"
+                    element={
+                        <Suspense fallback={<LoadingState lines={3} />}>
+                            <UsersPage />
+                        </Suspense>
+                    }
+                />
+                <Route path="*" element={<NotFoundPage />} />
+            </Route>
             <Route path="403" element={<ForbiddenPage />} />
             <Route path="error" element={<ErrorPage />} />
             <Route path="*" element={<NotFoundPage />} />

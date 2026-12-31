@@ -115,6 +115,36 @@ describe('MyOpportunitiesPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('prikazuje brojeve prijava po statusima i poveznicu na njihov popis', () => {
+    setSuccessfulQuery(
+      makePage([
+        makeOpportunity({
+          applicationCounts: {
+            total: 9,
+            submitted: 5,
+            underReview: 3,
+            needsInfo: 1,
+            accepted: 0,
+            rejected: 0,
+          },
+        }),
+      ]),
+    )
+
+    renderPage()
+
+    expect(screen.getByText('9')).toBeInTheDocument()
+    expect(screen.getByText('Predana 5')).toBeInTheDocument()
+    expect(screen.getByText('U pregledu 3')).toBeInTheDocument()
+    expect(screen.getByText('Potrebna dopuna 1')).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: myTexts.applications }),
+    ).toHaveAttribute(
+      'href',
+      '/organizer/opportunities/opportunity-1/applications',
+    )
+  })
+
   it('prikazuje oznaku kada je prilika skrivena od administratora', () => {
     setSuccessfulQuery(makePage([makeOpportunity({ hiddenByAdmin: true })]))
 

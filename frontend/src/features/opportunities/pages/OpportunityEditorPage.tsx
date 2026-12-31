@@ -173,6 +173,7 @@ export function OpportunityEditorPage({ mode }: OpportunityEditorPageProps) {
         {...commonProps}
         isCreating={false}
         opportunityId={opportunity.data.id}
+        status={opportunity.data.status}
         initialValues={toOpportunityFormValues(
           opportunity.data,
           preservedRequirements ?? requirements.data.data,

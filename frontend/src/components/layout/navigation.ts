@@ -38,7 +38,7 @@ const navigationItems: Array<{
     roles: ['ORGANIZER'],
   },
   {
-    item: { label: hr.navigation.administration, to: '/admin' },
+    item: { label: hr.navigation.administration, to: '/admin/users' },
     roles: ['ADMIN'],
   },
 ]

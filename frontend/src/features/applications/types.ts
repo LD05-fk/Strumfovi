@@ -43,13 +43,16 @@ export type RequirementsResponse = {
   data: Requirement[]
 }
 
-export type ApplicationStatus =
-  | 'SUBMITTED'
-  | 'UNDER_REVIEW'
-  | 'NEEDS_INFO'
-  | 'ACCEPTED'
-  | 'REJECTED'
-  | 'WITHDRAWN'
+export const APPLICATION_STATUSES = [
+  'SUBMITTED',
+  'UNDER_REVIEW',
+  'NEEDS_INFO',
+  'ACCEPTED',
+  'REJECTED',
+  'WITHDRAWN',
+] as const
+
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number]
 
 export type StoredApplicationFile = {
   id: string
@@ -152,6 +155,12 @@ export type ApplicationSummaryPage = {
     pageSize: number
     total: number
   }
+}
+
+export type OpportunityApplicationsParams = {
+  status?: ApplicationStatus
+  sort?: 'submittedAt' | '-submittedAt'
+  page?: number
 }
 
 export type ApplicationItemEntry = {
