@@ -190,7 +190,7 @@ Detalji su u [API dokumentaciji prilika](api/opportunities.md), za [pregled orga
 | **Primarni akter** | Organizator (uvjeti), umjetnik (prijava) |
 | **Povezani zahtjevi** | FR-05 |
 | **Preduvjeti** | Prilika postoji; za predaju prijave prilika je u statusu `OPEN`. |
-| **Glavni uspješni tok** | 1. Organizator određuje što prijava mora sadržavati.<br>2. Umjetnik predaje prijavu prema tim uvjetima.<br>3. Umjetnik prati prijavu, dopunjuje je ili povlači. |
+| **Glavni uspješni tok** | 1. Organizator određuje što prijava mora sadržavati.<br>2. Umjetnik predaje prijavu prema tim uvjetima.<br>3. Umjetnik pregledava vlastite prijave, prati njihove statuse te po potrebi dopunjuje prijavu za koju je zatražena dopuna ili povlači neodlučenu prijavu. |
 | **Alternativni tokovi** | **2a. Prilika nije otvorena:** predaja nije moguća. |
 | **Rezultat** | Uvjeti su spremljeni, a prijava predana i vidljiva umjetniku i organizatoru. |
 
@@ -218,16 +218,38 @@ Detalji su u [API dokumentaciji prilika](api/opportunities.md), za [pregled orga
 | **Alternativni tokovi** | **1a. Umjetnik još nije prijavljen:** gumb vodi na `/oauth2/authorization/google`.<br>**1b. Korisnik nije ARTIST ili pokušava izravno otvoriti zaštićenu rutu:** sustav prikazuje stranicu zabrane.<br>**2a. Prilika ili zahtjevi se ne mogu dohvatiti:** prikazuje se stanje pogreške i ponovni pokušaj; obrazac se ne prikazuje s neutvrđenim ograničenjima.<br>**2b. Datoteka je prevelika ili ima neispravan MIME/nastavak:** klijentska provjera sprečava učitavanje i prikazuje poruku uz odgovarajuću stavku. Ako odgovor poslužitelja glasi `413 FILE_TOO_LARGE` ili `415 UNSUPPORTED_FILE_TYPE`, frontend isto pokazuje uz polje datoteke.<br>**2c. Nedostaje obavezna stavka, broj stavki prelazi `maxCount`, ukupni broj datoteka prelazi `applicationMaxFiles` ili neispravan je tekst/URL:** Zod validacija sprječava predaju i poruka se prikazuje uz odgovarajuće polje, karticu ili indikator datoteka.<br>**2d. POST predaje vraća `400 VALIDATION_ERROR`:** detalji `items[i].*` mapiraju se na stavku, `requirements.<requirementId>` na karticu stavke, a `items` na pokazatelj datoteka; prijava se ne predaje.<br>**2e. Prilika nije otvorena ili je rok prošao:** `409 OPPORTUNITY_NOT_OPEN` odnosno `409 DEADLINE_PASSED` prikazuju se u Alertu, predaja se onemogućuje i klijentsko stanje prilike osvježava se.<br>**2f. Umjetnik već ima aktivnu prijavu:** `409 ALREADY_APPLIED` osvježava `myApplicationId`, prikazuje Alert i poveznicu na postojeću prijavu.<br>**2g. Prilika ne postoji ili više nije javno vidljiva (skrivena, arhivirana, blokiran organizator):** `404 NOT_FOUND` prikazuje se kao pogreška bez predaje.<br>**2h. Umjetnik je ranije povukao prijavu:** nova predaja je dopuštena dok je prilika otvorena; stara prijava ostaje „Povučena”.<br>**2i. Djelo je sakrio administrator:** ne može se odabrati niti priložiti.<br>**2j. Umjetnik napušta obrazac dok ima nespremljene promjene:** React Router blokira navigaciju, a `beforeunload` traži potvrdu prije napuštanja preglednika. |
 | **Rezultat** | Prijava je predana u statusu „Predana”; detalj prijave i toast potvrđuju uspjeh, a detalj prilike i popis „Moje prijave” koriste osvježen podatak o predanoj prijavi. |
 
-#### Dopuna ili povlačenje prijave
+#### Pregled vlastitih prijava
 
 | Element specifikacije | Opis |
 | :--- | :--- |
 | **Primarni akter** | Umjetnik |
 | **Povezani zahtjevi** | FR-05; APP-03 |
-| **Preduvjeti** | Umjetnik ima neodlučenu prijavu. |
-| **Glavni uspješni tok** | 1. Umjetnik otvara prijavu i vidi status, povijest i poruku organizatora.<br>2. Ako je status „Potrebna dopuna”, šalje cijeli novi popis stavki (`PUT /api/v1/applications/{id}`). Sustav ga provjerava prema trenutnim zahtjevima prilike, zamjenjuje stare stavke novima i vraća status na „Predana”; poruka organizatora se briše, a u povijest se upisuje prijelaz „Potrebna dopuna” → „Predana”. Dopuna je moguća i nakon roka te kad prilika više nije otvorena.<br>3. Umjesto toga može povući prijavu uz potvrdu (`POST /api/v1/applications/{id}/withdraw`) iz statusa „Predana”, „U pregledu” ili „Potrebna dopuna”; status je „Povučena”, prilozi ostaju zapisani, a prijelaz se upisuje u povijest. |
-| **Alternativni tokovi** | **2a. Prijava nije u statusu „Potrebna dopuna”:** dopuna nije ponuđena (`409 INVALID_STATUS_TRANSITION`), prijava se ne mijenja.<br>**2b. Dopuna ne zadovoljava trenutne uvjete:** `400 VALIDATION_ERROR`, prijava ostaje „Potrebna dopuna”. Datoteke već priložene uz ovu prijavu smiju se ponovno navesti, a datoteke druge prijave ne smiju.<br>**2c. Datoteka više nije navedena u dopuni:** postaje nevezana i briše je čišćenje nevezanih priloga.<br>**2d. Prijava ne postoji ili pripada drugom korisniku:** `404 NOT_FOUND` odnosno `403 FORBIDDEN` (i za organizatora i administratora).<br>**3a. Prijava je već odlučena ili povučena:** povlačenje nije moguće (`409 INVALID_STATUS_TRANSITION`).<br>**3b. Nova prijava nakon povlačenja:** dopuštena dok je prilika otvorena; stara ostaje kao „Povučena”. |
-| **Rezultat** | Prijava je dopunjena i ponovno predana ili povučena. |
+| **Preduvjeti** | Umjetnik je prijavljen s ulogom `ARTIST`. |
+| **Glavni uspješni tok** | 1. Umjetnik u navigaciji odabire „Moje prijave” i otvara `/applications`. Sustav prikazuje njegove prijave (`GET /api/v1/me/applications`), zadano bez filtra statusa, po 20 prijava na stranici.<br>2. Uz svaku prijavu prikazuju se naslov prilike kao poveznica na `/applications/{id}`, tekstualni status, datum predaje, datum odluke i datum početka događanja, u zoni `Europe/Zagreb`.<br>3. Umjetnik odabire filtar statusa. Sustav dohvaća prijave s odabranim statusom i vraća prikaz na prvu stranicu.<br>4. Umjetnik prelazi na drugu stranicu ili otvara detalj prijave. Parametri filtra i stranice čuvaju se u URL-u, pa se pri povratku na popis zadržava prethodni prikaz. |
+| **Alternativni tokovi** | **2a. Umjetnik nema prijava:** prikazuje se prazno stanje s poveznicom „Pregledaj prilike” na `/opportunities`.<br>**2b. Nema prijava s odabranim statusom:** prikazuje se poruka „Nema prijava s odabranim statusom”.<br>**2c. Prijava ima status „Potrebna dopuna” (`NEEDS_INFO`):** status se dodatno ističe tekstualnom oznakom.<br>**2d. Zatražena stranica prelazi posljednju dostupnu:** nakon uspješnog dohvaćanja sustav vraća umjetnika na posljednju postojeću stranicu.<br>**2e. Dohvat prijava ne uspije:** prikazuje se poruka pogreške i mogućnost ponovnog pokušaja.<br>**2f. Korisnik nije umjetnik:** stavka „Moje prijave” nije prikazana u navigaciji, a pristup zaštićenoj ruti nije dopušten. |
+| **Rezultat** | Umjetnik vidi vlastite prijave, njihove statuse i osnovne podatke te može otvoriti detalj odabrane prijave. |
+
+#### Dopuna prijave
+
+| Element specifikacije | Opis |
+| :--- | :--- |
+| **Primarni akter** | Umjetnik |
+| **Povezani zahtjevi** | FR-05; APP-03 |
+| **Preduvjeti** | Umjetnik je prijavljen s ulogom `ARTIST` i ima vlastitu prijavu u statusu `NEEDS_INFO`. |
+| **Glavni uspješni tok** | 1. Umjetnik otvara detalj prijave (`/applications/{id}`) i vidi status „Potrebna dopuna”, poruku organizatora, nezadovoljene stavke, postojeće priloge i povijest statusa (`GET /api/v1/applications/{id}`).<br>2. Odabire „Dopuni i ponovno predaj”. Sustav prikazuje obrazac dopune s trenutnim zahtjevima prilike i postojećim odgovorima.<br>3. Umjetnik dopunjava tekstualne odgovore, poveznice i priloge te po potrebi odabire vlastita djela. Validacija odgovara ograničenjima obrasca prijave (`POST /api/v1/files` za učitavanje datoteka).<br>4. Umjetnik ponovno predaje cijeli popis stavki (`PUT /api/v1/applications/{id}`).<br>5. Sustav sprema dopunjenu prijavu u statusu „Predana” (`SUBMITTED`), briše prethodnu poruku organizatora i dodaje novi zapis u povijest statusa.<br>6. Frontend osvježava detalj prijave, popis „Moje prijave” i detalj prilike te prikazuje toast „Prijava ponovno predana”. |
+| **Alternativni tokovi** | **2a. Prijava nije u statusu „Potrebna dopuna”**: akcija dopune nije ponuđena.<br>**3a. Neispravan unos ili nedostaju obavezne stavke:** klijentska validacija sprječava predaju i prikazuje greške uz odgovarajuća polja.<br>**4a. API vraća `400 VALIDATION_ERROR`:** prikazuju se greške uz odgovarajuće stavke ili polja, a prijava ostaje nepromijenjena.<br>**4b. Status prijave promijenio se u međuvremenu:** `409 INVALID_STATUS_TRANSITION`; prikazuje se poruka „Status prijave se u međuvremenu promijenio” i ponovno se dohvaća prijava.<br>**4c. Prijava ne postoji ili pripada drugom korisniku:** `404 NOT_FOUND` odnosno `403 FORBIDDEN`.<br>**4d. Dopuna nije dopuštena za trenutačni status:** prijava ostaje nepromijenjena. |
+| **Rezultat** | Prijava je ponovno predana u statusu „Predana”, poruka organizatora je uklonjena, a povijest prikazuje prijelaz „Potrebna dopuna” → „Predana”. |
+
+#### Povlačenje prijave
+
+| Element specifikacije | Opis |
+| :--- | :--- |
+| **Primarni akter** | Umjetnik |
+| **Povezani zahtjevi** | FR-05; APP-03 |
+| **Preduvjeti** | Umjetnik je prijavljen s ulogom `ARTIST` i ima vlastitu prijavu u jednom od statusa `SUBMITTED`, `UNDER_REVIEW` ili `NEEDS_INFO`. |
+| **Glavni uspješni tok** | 1. Umjetnik otvara detalj vlastite prijave (`/applications/{id}`) i pregledava njezin status.<br>2. Odabire „Povuci prijavu”. Sustav prikazuje dijalog za potvrdu povlačenja.<br>3. Umjetnik potvrđuje povlačenje. Sustav šalje zahtjev (`POST /api/v1/applications/{id}/withdraw`).<br>4. Sustav mijenja status prijave u „Povučena” (`WITHDRAWN`) i dodaje zapis o promjeni u povijest statusa.<br>5. Frontend osvježava detalj prijave, popis „Moje prijave” i detalj prilike te prikazuje toast „Prijava povučena”. Akcije dopune i povlačenja više se ne prikazuju. |
+| **Alternativni tokovi** | **2a. Umjetnik odustane od povlačenja:** zatvaranjem dijaloga prijava ostaje nepromijenjena.<br>**3a. Status prijave promijenio se u međuvremenu:** `409 INVALID_STATUS_TRANSITION`; prikazuje se poruka „Status prijave se u međuvremenu promijenio” i ponovno se dohvaća prijava.<br>**3b. Prijava je već odlučena ili povučena:** povlačenje nije dopušteno, a prijava ostaje nepromijenjena.<br>**3c. Prijava ne postoji ili pripada drugom korisniku:** `404 NOT_FOUND` odnosno `403 FORBIDDEN`. |
+| **Rezultat** | Prijava ima status „Povučena”, promjena je zabilježena u povijesti, a akcije dopune i povlačenja više nisu dostupne. |
 
 Detalji ruta i odgovora bit će u API dokumentaciji prijava.
 

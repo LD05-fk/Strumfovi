@@ -28,8 +28,6 @@ export const opportunityApplicationsQueryKey = (opportunityId: string) =>
   ['opportunityApplications', opportunityId] as const
 
 export const myApplicationsQueryKey = ['myApplications'] as const
-export const opportunityApplicationsQueryKey = (opportunityId: string) =>
-  ['opportunityApplications', opportunityId] as const
 
 export function useOpportunityApplications(
   opportunityId: string,
@@ -181,6 +179,59 @@ export function useUploadApplicationFile() {
         method: 'POST',
         body: formData,
       })
+    },
+  })
+}
+
+export function useResubmitApplication(applicationId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: ApplicationInput) =>
+      apiFetch<ApplicationDto>(
+        `/applications/${encodeURIComponent(applicationId)}`,
+        {
+          method: 'PUT',
+          json: input,
+        },
+      ),
+    onSuccess: async (application) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: applicationQueryKey(applicationId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: myApplicationsQueryKey,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: opportunityQueryKey(application.opportunity.id),
+        }),
+      ])
+    },
+  })
+}
+
+export function useWithdrawApplication(applicationId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () =>
+      apiFetch<ApplicationDto>(
+        `/applications/${encodeURIComponent(applicationId)}/withdraw`,
+        { method: 'POST' },
+      ),
+    onSuccess: async (application) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: applicationQueryKey(applicationId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: myApplicationsQueryKey,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: opportunityQueryKey(application.opportunity.id),
+        }),
+      ])
     },
   })
 }

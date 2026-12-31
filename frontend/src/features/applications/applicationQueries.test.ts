@@ -3,7 +3,13 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiFetch } from '../../api/client'
 import { createWrapper } from '../../test/renderWithProviders'
-import { useReplaceRequirements, useRequirements } from './applicationQueries'
+import { opportunityQueryKey } from '../opportunities/opportunityQueries'
+import {
+  useResubmitApplication,
+  useWithdrawApplication,
+  useReplaceRequirements,
+  useRequirements,
+} from './applicationQueries'
 
 vi.mock('../../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../api/client')>()
@@ -16,6 +22,59 @@ vi.mock('../../api/client', async (importOriginal) => {
 
 afterEach(() => {
   vi.clearAllMocks()
+})
+
+describe('promjene prijave', () => {
+  it.each([
+    {
+      naziv: 'dopuna šalje PUT',
+      useMutate: () => {
+        const { mutateAsync } = useResubmitApplication('application-1')
+        return () => mutateAsync({ items: [] })
+      },
+      poziv: [
+        '/applications/application-1',
+        { method: 'PUT', json: { items: [] } },
+      ],
+    },
+    {
+      naziv: 'povlačenje šalje POST',
+      useMutate: () => {
+        const { mutateAsync } = useWithdrawApplication('application-1')
+        return () => mutateAsync()
+      },
+      poziv: ['/applications/application-1/withdraw', { method: 'POST' }],
+    },
+  ])('$naziv i invalidira ključeve', async ({ useMutate, poziv }) => {
+    vi.mocked(apiFetch).mockResolvedValue({
+      id: 'application-1',
+      opportunity: { id: 'opportunity-1' },
+    })
+
+    const { result } = renderHook(
+      () => ({ mutate: useMutate(), queryClient: useQueryClient() }),
+      { wrapper: createWrapper() },
+    )
+
+    const { queryClient } = result.current
+    const affectedKeys = [
+      ['application', 'application-1'],
+      ['myApplications', { page: 1, pageSize: 20 }],
+      opportunityQueryKey('opportunity-1'),
+    ]
+    const otherKey = ['application', 'application-2']
+    for (const key of [...affectedKeys, otherKey]) {
+      queryClient.setQueryData(key, {})
+    }
+
+    await result.current.mutate()
+
+    expect(apiFetch).toHaveBeenCalledWith(...poziv)
+    for (const key of affectedKeys) {
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true)
+    }
+    expect(queryClient.getQueryState(otherKey)?.isInvalidated).toBe(false)
+  })
 })
 
 describe('applicationQueries', () => {

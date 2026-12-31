@@ -10,14 +10,19 @@ import type { OpportunityDetail } from '../../opportunities/types'
 import type { PublicSettings } from '../../settings/types'
 import { ApplicationForm } from './ApplicationForm'
 
-const { submitApplication, notify } = vi.hoisted(() => ({
+const { submitApplication, resubmitApplication, notify } = vi.hoisted(() => ({
   submitApplication: vi.fn(),
+  resubmitApplication: vi.fn(),
   notify: vi.fn(),
 }))
 
 vi.mock('../applicationQueries', () => ({
   useSubmitApplication: () => ({
     mutateAsync: submitApplication,
+    isPending: false,
+  }),
+  useResubmitApplication: () => ({
+    mutateAsync: resubmitApplication,
     isPending: false,
   }),
 }))
@@ -77,6 +82,8 @@ function renderForm(
   onOpportunityRefresh: () => Promise<
     OpportunityDetail | undefined
   > = async () => opportunity,
+  mode: 'submit' | 'resubmit' = 'submit',
+  applicationId?: string,
 ) {
   const router = createMemoryRouter(
     [
@@ -89,6 +96,8 @@ function renderForm(
             publicSettings={publicSettings}
             artistId="artist-1"
             onOpportunityRefresh={onOpportunityRefresh}
+            mode={mode}
+            applicationId={applicationId}
           />
         ),
       },
@@ -211,5 +220,31 @@ describe('ApplicationForm', () => {
         name: hr.applications.apply.viewApplication,
       }),
     ).toHaveAttribute('href', '/applications/application-1')
+  })
+  it('dopunjuje prijavu PUT pozivom', async () => {
+    resubmitApplication.mockResolvedValue({
+      id: 'application-1',
+      status: 'SUBMITTED',
+      opportunity: { id: opportunity.id },
+    })
+
+    renderForm(async () => opportunity, 'resubmit', 'application-1')
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: hr.applications.detail.resubmit,
+      }),
+    )
+
+    await waitFor(() => {
+      expect(resubmitApplication).toHaveBeenCalledWith({
+        items: [],
+      })
+    })
+
+    expect(notify).toHaveBeenCalledWith(
+      hr.applications.detail.resubmitted,
+      'success',
+    )
   })
 })

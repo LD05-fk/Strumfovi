@@ -17,6 +17,7 @@ import { NotifyProvider } from './components/state/NotifyProvider'
 import { ChooseRolePage } from './features/auth/pages/ChooseRolePage'
 import { AuthErrorHandler } from './features/auth/routing/AuthErrorHandler'
 import { OnboardingOnly } from './features/auth/routing/OnboardingOnly'
+import { RequireAuth } from './features/auth/routing/RequireAuth'
 import { RequireRole } from './features/auth/routing/RequireRole'
 import { useCurrentUser } from './features/auth/useCurrentUser'
 import { ArtistProfilePage } from './features/artist-profile/ArtistProfilePage'
@@ -30,6 +31,7 @@ import { MyPortfolioPage } from './features/portfolio/MyPortfolioPage'
 import { ArtworkFormPage } from './features/portfolio/ArtworkFormPage'
 import { OpportunityDetailPage } from './features/opportunities/pages/OpportunityDetailPage'
 import { MyOpportunitiesPage } from './features/opportunities/pages/MyOpportunitiesPage'
+import { MyApplicationsPage } from './features/applications/pages/MyApplicationsPage'
 import { ApplicationApplyPage } from './features/applications/pages/ApplicationApplyPage'
 import { ApplicationDetailPage } from './features/applications/pages/ApplicationDetailPage'
 import { OrganizerStatisticsPage } from './features/statistics/OrganizerStatisticsPage'
@@ -182,16 +184,16 @@ const router = createBrowserRouter(
             <Route
                 path="applications/:applicationId"
                 element={
-                    <RequireRole roles={['ARTIST', 'ORGANIZER']}>
+                    <RequireAuth>
                         <ApplicationDetailPage />
-                    </RequireRole>
+                    </RequireAuth>
                 }
             />
             <Route
                 path="applications"
                 element={
                     <RequireRole roles={['ARTIST']}>
-                        <Page title="Moje prijave" />
+                        <MyApplicationsPage />
                     </RequireRole>
                 }
             />
