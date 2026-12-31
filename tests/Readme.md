@@ -30,6 +30,7 @@ sa Surefire i Failsafe izvještajima iz `backend/target/`.
 ## Struktura
 
 - `tests/selenium/conftest.py` – preglednik, `login_as(email)`, `cleanup`
+- `tests/selenium/database.py` – SQL za pripremu i čišćenje koje API ne omogućuje
 - `tests/selenium/page_objects/base_page.py` - temeljna klasa za sve page objekte u Selenium E2E testovima
 - `tests/selenium/page_objects/` – jedan page objekt po stranici
 - `tests/selenium` – testovi
@@ -260,4 +261,18 @@ organizatora kroz API i nakon testa briše samo nju.
 
 ```bash
 pytest tests/selenium/test_opportunities.py -k opp_03 --html=report.html --self-contained-html --junitxml=test-results/pytest.xml
+```
+
+## Brisanje računa (AUTH-04-TEST)
+
+E2E testovi `test_auth_04_*` stvarno brišu dev račune. Fixture `disposable_account`
+prije testa pročita sadržaj računa, a nakon testa (i neuspjelog) vraća isti račun
+kroz SQL te njegov profil, izložbe i djela kroz API. Fixture `only_active_admin`
+privremeno blokira ostale aktivne administratore u bazi.
+
+Slike djela i sudjelovanja dev umjetnika koje ste sami dodali u lokalnu bazu ne
+vraćaju se, a otvorene prilike dev organizatora ostaju zatvorene.
+
+```bash
+pytest tests/selenium/test_account_deletion.py --html=report.html --self-contained-html --junitxml=test-results/pytest.xml
 ```
