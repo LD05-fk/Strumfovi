@@ -9,6 +9,7 @@ import type {
 } from './types'
 
 export const artistProfileQueryKey = ['me', 'artist-profile'] as const
+export const artFieldsQueryKey = ['art-fields'] as const
 
 export function useMyArtistProfile() {
   return useQuery({
@@ -26,7 +27,7 @@ export function useArtistPublicProfile(userId: string) {
 
 export function useArtFields() {
   return useQuery({
-    queryKey: ['art-fields', { pageSize: 100 }],
+    queryKey: [...artFieldsQueryKey, { pageSize: 100 }],
     queryFn: () => apiFetch<ArtFieldPage>('/art-fields?pageSize=100'),
   })
 }

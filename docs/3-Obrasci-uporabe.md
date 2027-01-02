@@ -370,16 +370,27 @@ Sekvenca zahtjeva prikazana je u [dijagramu promjene uloge](puml/sekvenca-promje
 | **Alternativni tokovi** | **1a. Sadržaj je već skriven:** radnja „Sakrij” nije ponuđena, nudi se „Vrati”.<br>**1b. Prilika ili djelo ne postoji** → `404 NOT_FOUND`.<br>**2a. Skriveno djelo:** ne može se priložiti novoj prijavi. |
 | **Rezultat** | Sadržaj je skriven ili vraćen u javni prikaz. |
 
-#### Uređivanje šifrarnika i postavki
+#### Uređivanje šifrarnika
 
 | Element specifikacije | Opis |
 | :--- | :--- |
 | **Primarni akter** | Administrator |
 | **Povezani zahtjevi** | FR-09; ADM-04 |
 | **Preduvjeti** | Administrator je prijavljen. |
-| **Glavni uspješni tok** | 1. Administrator otvara područja umjetnosti ili vrste prilika.<br>2. Dodaje, preimenuje, deaktivira ili briše stavku.<br>3. U postavkama mijenja ograničenja učitavanja datoteka (najveća veličina i broj) (`PUT /api/v1/admin/settings`). |
-| **Alternativni tokovi** | **2a. Stavka se koristi:** brisanje vraća `409 IN_USE`; stavku je moguće deaktivirati.<br>**2b. Šifra ili naziv već postoji:** `409 DUPLICATE_CODE`.<br>**3a. Nevaljana vrijednost postavke:** `400 VALIDATION_ERROR`. |
-| **Rezultat** | Šifrarnici i postavke su ažurirani; deaktivirane stavke više se ne nude u obrascima. |
+| **Glavni uspješni tok** | 1. Administrator otvara `/admin/catalogs?tab=art-fields` ili `/admin/catalogs?tab=opportunity-types`; sustav dohvaća aktivne i neaktivne stavke iz `GET /api/v1/admin/art-fields` ili `GET /api/v1/admin/opportunity-types`.<br>2. Administrator dodaje ili uređuje stavku kroz obrazac s poljima `code`, `name`, `active` i `position` (`POST` ili `PUT /api/v1/admin/{art-fields|opportunity-types}[/{itemId}]`).<br>3. Administrator može obrisati stavku (`DELETE /api/v1/admin/{art-fields|opportunity-types}/{itemId}`).<br>4. Sustav osvježava popis i javni šifrarnik; aktivne stavke dostupne su u filtrima i obrascima. |
+| **Alternativni tokovi** | **2a. Šifra ili naziv već postoji:** `409 DUPLICATE_CODE`; greška se prikazuje uz polja šifre i naziva.<br>**2b. Neispravan unos:** `400 VALIDATION_ERROR`; `details[].field` prikazuje grešku uz odgovarajuće polje.<br>**3a. Stavka se koristi:** brisanje vraća `409 IN_USE`; administrator vidi poruku i može odabrati „Deaktiviraj”, čime se šalje `PUT` s `active: false` umjesto brisanja.<br>**3b. Stavka je u međuvremenu obrisana:** `404 NOT_FOUND`; dijalog se zatvara, a popis osvježava.<br>**4a. Dohvat ne uspije:** prikazuje se stanje pogreške s mogućnošću ponovnog pokušaja. |
+| **Rezultat** | Šifrarnici su ažurirani; deaktivirane stavke više se ne nude u filtrima i obrascima. |
+
+#### Uređivanje ograničenja uploada
+
+| Element specifikacije | Opis |
+| :--- | :--- |
+| **Primarni akter** | Administrator |
+| **Povezani zahtjevi** | FR-09; ADM-04 |
+| **Preduvjeti** | Administrator je prijavljen. |
+| **Glavni uspješni tok** | 1. Administrator otvara `/admin/settings` i pregledava spremljena ograničenja (`GET /api/v1/admin/settings`).<br>2. Mijenja veličine slika djela, slika/PDF-ova prijave u MB te najveće brojeve slika i datoteka.<br>3. Sustav pretvara veličine u bajtove, provjerava ograničenja i sprema svih pet vrijednosti (`PUT /api/v1/admin/settings`).<br>4. Nakon uspjeha sustav prikazuje „Postavke spremljene” i odmah dohvaća `GET /api/v1/settings/public`; novi limiti koriste se u portfoliju i prijavama. |
+| **Alternativni tokovi** | **1a. Dohvat ne uspije:** prikazuje se stanje pogreške s ponovnim pokušajem; obrazac se ne prikazuje s podrazumijevanim vrijednostima.<br>**2a. Nevaljan unos:** Zod validacija nakon pretvorbe u bajtove sprječava spremanje; backend `400 VALIDATION_ERROR` prikazuje detalje uz polja.<br>**2b. Veličine se unose u binarnim MB (1 MB = 1.048.576 bajtova); prihvaća se decimalni zarez, a pretvorba zaokružuje na najbliži cijeli bajt.<br>**3a. Uspješan PUT, ali neuspješan javni GET:** spremljene vrijednosti i potvrda uspjeha ostaju prikazane, a sustav javlja da javna ograničenja nisu osvježena. |
+| **Rezultat** | Postavke su ažurirane, a osvježene javne vrijednosti koriste se za provjere datoteka u portfoliju i prijavama. |
 
 ## 3.3 Provjera dosljednosti obrazaca uporabe
 

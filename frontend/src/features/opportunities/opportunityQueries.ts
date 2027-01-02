@@ -20,6 +20,8 @@ type CatalogPage = {
   }
 }
 
+export const opportunityTypesQueryKey = ['opportunity-types'] as const
+
 type SaveOpportunityVariables =
   | { kind: 'create'; input: OpportunityInput }
   | {
@@ -168,7 +170,7 @@ export function useDeleteOpportunity() {
 
 export function useOpportunityTypes() {
   return useQuery({
-    queryKey: ['opportunity-types', { pageSize: 100 }],
+    queryKey: [...opportunityTypesQueryKey, { pageSize: 100 }],
     queryFn: () => apiFetch<CatalogPage>('/opportunity-types?pageSize=100'),
   })
 }
